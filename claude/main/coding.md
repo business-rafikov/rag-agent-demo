@@ -18,7 +18,7 @@ The only place for coding rules. They come from the owner and apply to all code:
 - **MUST** keep each list in one place only. Other code reads it from there.
 - **NEVER** hard-code such lists, addresses or codes in business logic.
 - **MUST** set limits, waiting times and other numbers in `.env`, with a default value in the PHP configuration. Exception: measured values for reading documents are only in `app/config/reading.php`, because changing one needs a new import and a new check.
-- **NEVER** leave magic numbers in the code.
+- **NEVER** leave magic numbers in the code. Allowed: HTTP codes, conversions of units, and numbers that belong to a fixed format such as a date.
 
 ## Languages
 

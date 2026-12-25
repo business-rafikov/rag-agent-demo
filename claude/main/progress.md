@@ -1,6 +1,6 @@
 # Progress
 
-**Current stage:** 3-6 built and changed after the owner's review notes. Stage 7 (test questions and results) may start.
+**Current stage:** 3-6 built. All review notes of the owner so far are done; the rules from them are in [coding.md](coding.md). Stage 7 (test questions and results) starts when the review is finished.
 
 **Finished**
 - Stage 1: plan and all decisions

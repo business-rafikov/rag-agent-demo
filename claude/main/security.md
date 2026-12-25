@@ -23,6 +23,7 @@ Status: built and covered by automated tests (`app/tests`), except the settings 
 | `AI_MAX_REQUESTS_PER_IP_DAY` | 20 | Questions from one IP address, all users together |
 | `AI_MAX_AMOUNT_USD` | 1000000 | A higher price or budget counts as a typing mistake, and no paid calls are made |
 | `AI_MAX_FINDINGS_PER_QUESTION` | 5 | |
+| `MAX_REQUESTS_PER_MINUTE`, `MAX_START_REQUESTS_PER_MINUTE`, `MAX_LOGINS_PER_MINUTE` | 300, 120, 10 | Requests to the web application that cost nothing, per user or IP address |
 | `SQL_MAX_ROWS`, `SQL_MAX_SECONDS` | 100, 5 | One database query of the agent |
 | `IMPORT_MAX_…` | see `.env.example` | Size, pages, rows and time per file |
 | `AI_MAX_RETRIES` | 1 | A repeated identical tool call stops the run |
