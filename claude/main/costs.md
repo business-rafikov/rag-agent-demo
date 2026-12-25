@@ -48,6 +48,12 @@ Khmer, Hindi and Amharic usually need more tokens for the same text, so they fal
 
 Sonnet 5.6 would roughly halve this. Adding Amharic does not change the number of files or final questions, so the total stays within the range. Any run expected to exceed $5 needs approval first. The Claude API has no free tier; the minimum credit purchase is $5.
 
+## Claude subscription and API
+
+- The app needs an API key from the Claude Console. It is billed separately; the Pro plan includes no API credit.
+- Development in Claude Code uses the Pro plan's own limits, not the API budget. Heavy stages may hit those limits and pause.
+- Max, Ultra and Team plans include monthly API credit ($100, $200, up to $500), which expires each billing cycle. It cannot be used for Claude Code.
+
 ## Hosting, per month
 
 | Option | Size | Price | Note |
