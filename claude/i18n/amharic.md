@@ -1,6 +1,6 @@
 # Adding Amharic
 
-Feasible. Status: requested by the owner; the CLAUDE.md wording below needs approval.
+Approved by the owner on 2026-12-25 and added to CLAUDE.md.
 
 | Area | Finding (2026-12-25) |
 |---|---|
@@ -18,11 +18,3 @@ OCR errors on clean computer-made images at 300 dpi: Hindi 0.2%, Arabic 0.6%, Ch
 - File counts stay the same; the languages are spread over 8 instead of 7.
 - Embedding comparison: 32 questions instead of 30, 4 per language.
 - Final test: still 100 questions, 12-13 per language. Results by language become rougher.
-
-## Proposed changes to CLAUDE.md
-
-1. Languages: "English, French, Arabic, Hindi, Russian, Chinese, Khmer and Amharic."
-2. "7 languages" becomes "8 languages" everywhere.
-3. "30 questions across all 7 languages" becomes "32 questions across all 8 languages".
-4. "Check that Arabic (right-to-left), Hindi, Khmer and Amharic display correctly in PDFs."
-5. "Test keyword search separately for Chinese, Khmer and Amharic."

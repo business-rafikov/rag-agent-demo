@@ -7,7 +7,6 @@
 **Open problems**
 - BGE-M3 model files are still blocked (needed in stage 4): see dev/environment.md
 - No Anthropic or Voyage API key configured (needed from stage 3)
-- CLAUDE.md still says 7 languages; new wording in i18n/amharic.md needs approval
 - Neither embedding model is confirmed for Amharic or Khmer; test in stage 4
 - OCR quality on realistic scans, BGE-M3 speed and real cost per question are not measured yet
 

@@ -15,7 +15,7 @@ be checked.
   key are set in .env. Never expose the key to the browser.
 - A multilingual embedding model for semantic search, because the Claude API
   does not provide embeddings. Test BGE-M3 and a current Voyage AI multilingual
-  model on the 100-file sample with 30 questions across all 7 languages.
+  model on the 100-file sample with 32 questions across all 8 languages.
   Compare how often the right document is in the top 5, plus cost and speed.
   Recommend one before indexing the full dataset.
 - Docker Compose, so the project starts with one command.
@@ -69,14 +69,16 @@ Rules:
   properties, leases, sales, employees, timesheets and payroll.
 
 ### Languages
-English, French, Arabic, Hindi, Russian, Chinese and Khmer.
-- All 7 languages appear in the dataset.
+English, French, Arabic, Hindi, Russian, Chinese, Khmer and
+Amharic.
+- All 8 languages appear in the dataset.
 - About 30% of documents mix 2-3 languages the way real ones do: a bilingual
   contract, a Russian email quoting a French invoice, a Khmer note on an
   English form.
 - Names of people, suppliers and products appear in different scripts and
   spellings.
-- Check that Arabic (right-to-left), Hindi and Khmer display correctly in PDFs.
+- Check that Arabic (right-to-left), Hindi, Khmer and Amharic display
+  correctly in PDFs.
 - State in the README which languages were not checked by a native speaker.
 
 ### Generation method
@@ -95,7 +97,8 @@ the rest. Keep the answer key outside everything the agent can read.
 - Split documents by structure (clause, table, email), not only by length.
 - Store metadata: type, date, version, language, supplier, property, employee.
 - Combine vector and keyword search. Test keyword search separately for Chinese
-  and Khmer, which don't put spaces between words.
+  and Khmer, which don't put spaces between words, and for Amharic, whose words
+  change form.
 - Prefer the version valid on the relevant date and point out conflicts.
 - During import, extract key fields (parties, dates, products, quantities,
   prices, totals) into database tables, linked to the source page, so questions
@@ -136,7 +139,7 @@ Example questions:
 - Was the price increase from this supplier ever approved, and by whom?
 
 ## Testing
-Write 100 test questions with known answers, covering all 7 languages. Include
+Write 100 test questions with known answers, covering all 8 languages. Include
 20 that the documents can't answer. Report in one table:
 - correct answers
 - planted problems found and false alarms
