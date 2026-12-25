@@ -213,8 +213,9 @@ Write no code until I allow it.
   approval.
 - Save other generated documentation in claude/, in these folders: data,
   decisions, dev, features, i18n, legal, main.
-- claude/main contains: approvals.md, rejections.md, architecture.md, ui.md,
-  security.md, ai.md, progress.md.
+- claude/main contains: approvals.md, rejections.md, architecture.md,
+  database.md, ui.md, security.md, ai.md, progress.md.
+- database.md describes every database table. Update it with each schema change.
 - progress.md records the current stage, finished work, open problems and the
   next step. Read it at the start of each session and update it at the end.
 - Keep documents short. Don't repeat the same information in two places.

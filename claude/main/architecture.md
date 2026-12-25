@@ -1,6 +1,6 @@
 # Architecture
 
-Status: specification, not built. Agent and models: [ai.md](ai.md). Costs: [costs.md](costs.md). Limits and access: [security.md](security.md).
+Status: specification, not built. Agent and models: [ai.md](ai.md). Costs: [costs.md](costs.md). Limits and access: [security.md](security.md). Database schema: [database.md](database.md).
 
 ## Components (Docker Compose)
 
@@ -52,32 +52,6 @@ flowchart LR
 | pdfjs-dist | 6.5.438 | PDF view with highlights |
 
 Exact dependency versions are fixed by lock files.
-
-## Database schema
-
-Three schemas in one MariaDB server, so access can be granted separately.
-
-**company**: the audited company's own database, with its planted mess
-- suppliers, supplier_aliases, products, orders, order_lines, invoices, invoice_lines, payments, cash_ledger
-- properties, units, leases, sales
-- employees, employment_contracts, timesheets, payroll, payroll_deductions, trainings
-
-**docs**: produced by the import
-- documents: path, sha256, type, date, valid_from, valid_to, version, language(s), supplier, property, employee, ocr_confidence, status
-- pages: document, number, text, word coordinates (for highlighting)
-- chunks: document, page, kind (clause, table, email, text), text
-- search_text: InnoDB, words of all other languages and the Amharic columns (FULLTEXT)
-- search_cjk_khmer: Mroonga table with chunk ID and text, rebuildable at any time
-- embeddings: chunk, model, VECTOR. One table per model, so dimensions can differ
-- doc_parties, doc_lines, doc_totals: extracted fields with source page, method (code or OCR) and an uncertain flag
-
-**app**: the application
-- users, conversations, messages, citations
-- agent_runs, agent_steps (tool, input, documents, tokens, cost, time, error)
-- budget_periods, budget_reservations, usage_counters
-- findings (status, comment, approved_by), finding_evidence, saved_answers
-
-Differences between documents are calculated when asked. The import never stores a detected error.
 
 ## Search
 
