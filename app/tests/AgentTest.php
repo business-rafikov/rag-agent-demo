@@ -315,4 +315,18 @@ class AgentTest extends TestCase
             ->assertStatus(429);
         $this->getJson("/api/conversations/$conversation")->assertNotFound();
     }
+
+    public function test_the_model_can_be_asked_without_documents_for_comparison(): void
+    {
+        $seen = null;
+        $this->script(function ($step) use (&$seen) {
+            $seen = $step->tools;
+
+            return Simulator::text('<not_found/>');
+        });
+        config(['agent.tools' => [], 'agent.prompt' => 'without_documents']);
+        $message = $this->ask($this->user(), 'What does sand cost?')['done'][0]['message'];
+        $this->assertSame('not_found', $message['status']);
+        $this->assertSame([], $seen);
+    }
 }

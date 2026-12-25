@@ -12,6 +12,9 @@ use App\Tools\SearchDocuments;
 
 /** What the agent can use. Providers of AI: providers.php. Limits: demo.php. */
 return [
+    // File in resources/prompts with the instructions
+    'prompt' => 'agent',
+
     'tools' => [
         SearchDocuments::class,
         GetDocument::class,

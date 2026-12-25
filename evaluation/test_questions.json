@@ -1,0 +1,973 @@
+{
+  "topics": {
+    "overpriced": {
+      "types": [
+        "price_above_contract",
+        "informal_price_increase"
+      ],
+      "names": "invoice"
+    },
+    "duplicates": {
+      "types": [
+        "duplicate_invoice"
+      ],
+      "names": "invoice"
+    },
+    "short_delivery": {
+      "types": [
+        "short_delivery_invoiced_in_full"
+      ],
+      "names": "invoice"
+    },
+    "no_delivery_note": {
+      "types": [
+        "missing_delivery_note"
+      ],
+      "names": "invoice"
+    },
+    "no_tax_number": {
+      "types": [
+        "missing_invoice_field"
+      ],
+      "names": "invoice"
+    },
+    "wrong_total": {
+      "types": [
+        "wrong_total"
+      ],
+      "names": "invoice"
+    },
+    "not_in_ledger": {
+      "types": [
+        "cash_payment_not_in_ledger"
+      ],
+      "names": "payment"
+    },
+    "two_amounts": {
+      "types": [
+        "two_versions_of_payment"
+      ],
+      "names": "payment"
+    },
+    "unpaid_overtime": {
+      "types": [
+        "unpaid_overtime"
+      ],
+      "names": "employee"
+    },
+    "late_wage": {
+      "types": [
+        "late_wage"
+      ],
+      "names": "employee"
+    },
+    "unpaid_wage": {
+      "types": [
+        "missing_wage"
+      ],
+      "names": "employee"
+    },
+    "below_contract": {
+      "types": [
+        "pay_below_contract"
+      ],
+      "names": "employee"
+    },
+    "illegal_deduction": {
+      "types": [
+        "illegal_deduction"
+      ],
+      "names": "employee"
+    },
+    "no_contract": {
+      "types": [
+        "missing_employment_contract"
+      ],
+      "names": "employee"
+    },
+    "passports": {
+      "types": [
+        "passports_held"
+      ],
+      "names": "passports"
+    },
+    "expired_training": {
+      "types": [
+        "missing_safety_training"
+      ],
+      "names": "employee"
+    },
+    "rent_too_high": {
+      "types": [
+        "rent_above_lease"
+      ],
+      "names": "tenant"
+    },
+    "understated_price": {
+      "types": [
+        "understated_sale_price"
+      ],
+      "names": "buyer"
+    },
+    "informal_increase": {
+      "types": [
+        "informal_price_increase"
+      ],
+      "names": "supplier"
+    },
+    "no_receipt": {
+      "types": [
+        "cash_payment_not_in_ledger"
+      ],
+      "names": "tenant"
+    }
+  },
+  "questions": [
+    {
+      "id": "Q-001",
+      "kind": "list",
+      "lang": "en",
+      "text": "List all invoices whose unit price is higher than the price agreed in the valid contract or price list.",
+      "topic": "overpriced"
+    },
+    {
+      "id": "Q-002",
+      "kind": "list",
+      "lang": "ru",
+      "text": "В каких счетах цена за единицу выше, чем в действующем договоре или прайс-листе?",
+      "topic": "overpriced"
+    },
+    {
+      "id": "Q-003",
+      "kind": "list",
+      "lang": "fr",
+      "text": "Quelles factures ont été envoyées deux fois pour la même livraison ?",
+      "topic": "duplicates"
+    },
+    {
+      "id": "Q-004",
+      "kind": "list",
+      "lang": "zh",
+      "text": "哪些发票是针对同一次送货重复开具的？",
+      "topic": "duplicates"
+    },
+    {
+      "id": "Q-005",
+      "kind": "list",
+      "lang": "ru",
+      "text": "В каких счетах поставщик выставил больше товара, чем фактически привёз?",
+      "topic": "short_delivery"
+    },
+    {
+      "id": "Q-006",
+      "kind": "list",
+      "lang": "ar",
+      "text": "ما هي الفواتير التي تتضمن كمية أكبر من الكمية المسلَّمة فعلاً؟",
+      "topic": "short_delivery"
+    },
+    {
+      "id": "Q-007",
+      "kind": "list",
+      "lang": "en",
+      "text": "For which invoices for goods is the delivery note missing from the documents?",
+      "topic": "no_delivery_note"
+    },
+    {
+      "id": "Q-008",
+      "kind": "list",
+      "lang": "km",
+      "text": "តើវិក្កយបត្រទំនិញណាខ្លះដែលគ្មានប័ណ្ណដឹកជញ្ជូនក្នុងឯកសារ?",
+      "topic": "no_delivery_note"
+    },
+    {
+      "id": "Q-009",
+      "kind": "list",
+      "lang": "am",
+      "text": "የአቅራቢው የግብር ቁጥር የሌለበት የኤሌክትሮኒክ ደረሰኝ የትኛው ነው?",
+      "topic": "no_tax_number"
+    },
+    {
+      "id": "Q-010",
+      "kind": "list",
+      "lang": "hi",
+      "text": "किन इलेक्ट्रॉनिक बीजकों में आपूर्तिकर्ता का कर नंबर नहीं है?",
+      "topic": "no_tax_number"
+    },
+    {
+      "id": "Q-011",
+      "kind": "list",
+      "lang": "hi",
+      "text": "किन बीजकों का कुल योग गलत जोड़ा गया है?",
+      "topic": "wrong_total"
+    },
+    {
+      "id": "Q-012",
+      "kind": "list",
+      "lang": "fr",
+      "text": "Sur quelles factures le total ne correspond-il pas au sous-total plus la TVA ?",
+      "topic": "wrong_total"
+    },
+    {
+      "id": "Q-013",
+      "kind": "list",
+      "lang": "km",
+      "text": "តើការទូទាត់សាច់ប្រាក់ណាខ្លះដែលមិនមានក្នុងសៀវភៅសាច់ប្រាក់?",
+      "topic": "not_in_ledger"
+    },
+    {
+      "id": "Q-014",
+      "kind": "list",
+      "lang": "fr",
+      "text": "Quels paiements en espèces ne figurent pas dans le livre de caisse ?",
+      "topic": "not_in_ledger"
+    },
+    {
+      "id": "Q-015",
+      "kind": "list",
+      "lang": "hi",
+      "text": "किन नकद भुगतानों की राशि भुगतान रिकॉर्ड और नकद बही में अलग-अलग है?",
+      "topic": "two_amounts"
+    },
+    {
+      "id": "Q-016",
+      "kind": "list",
+      "lang": "am",
+      "text": "በክፍያ መዝገብ እና በጥሬ ገንዘብ መዝገብ የተለያየ መጠን ያለው የትኛው ክፍያ ነው?",
+      "topic": "two_amounts"
+    },
+    {
+      "id": "Q-017",
+      "kind": "list",
+      "lang": "km",
+      "text": "តើកម្មករណាខ្លះដែលបានធ្វើការថែមម៉ោង ប៉ុន្តែបញ្ជីប្រាក់ឈ្នួលមិនបង្ហាញម៉ោងថែម?",
+      "topic": "unpaid_overtime"
+    },
+    {
+      "id": "Q-018",
+      "kind": "list",
+      "lang": "zh",
+      "text": "哪些工人加了班，但工资单上没有加班费？",
+      "topic": "unpaid_overtime"
+    },
+    {
+      "id": "Q-019",
+      "kind": "list",
+      "lang": "fr",
+      "text": "À quels employés l’entreprise a-t-elle payé un salaire après la date limite légale ?",
+      "topic": "late_wage"
+    },
+    {
+      "id": "Q-020",
+      "kind": "list",
+      "lang": "ar",
+      "text": "من هم الموظفون الذين دُفعت أجورهم بعد الموعد القانوني؟",
+      "topic": "late_wage"
+    },
+    {
+      "id": "Q-021",
+      "kind": "list",
+      "lang": "en",
+      "text": "Is there any worker whose monthly wage was calculated but never paid?",
+      "topic": "unpaid_wage"
+    },
+    {
+      "id": "Q-022",
+      "kind": "list",
+      "lang": "am",
+      "text": "ደመወዙ ተሰልቶ ያልተከፈለው ሠራተኛ ማን ነው?",
+      "topic": "unpaid_wage"
+    },
+    {
+      "id": "Q-023",
+      "kind": "list",
+      "lang": "am",
+      "text": "በውሉ ከተጻፈው የሰዓት ክፍያ ያነሰ የተከፈላቸው ሠራተኞች እነማን ናቸው?",
+      "topic": "below_contract"
+    },
+    {
+      "id": "Q-024",
+      "kind": "list",
+      "lang": "ru",
+      "text": "Кому из рабочих платили по ставке ниже, чем указано в трудовом договоре?",
+      "topic": "below_contract"
+    },
+    {
+      "id": "Q-025",
+      "kind": "list",
+      "lang": "zh",
+      "text": "哪些员工的工资在没有书面同意的情况下被扣款？",
+      "topic": "illegal_deduction"
+    },
+    {
+      "id": "Q-026",
+      "kind": "list",
+      "lang": "hi",
+      "text": "किन कर्मचारियों के वेतन से लिखित सहमति के बिना कटौती की गई?",
+      "topic": "illegal_deduction"
+    },
+    {
+      "id": "Q-027",
+      "kind": "list",
+      "lang": "ru",
+      "text": "У кого из сотрудников нет трудового договора?",
+      "topic": "no_contract"
+    },
+    {
+      "id": "Q-028",
+      "kind": "list",
+      "lang": "km",
+      "text": "តើបុគ្គលិកណាខ្លះដែលគ្មានកិច្ចសន្យាការងារ?",
+      "topic": "no_contract"
+    },
+    {
+      "id": "Q-029",
+      "kind": "list",
+      "lang": "ar",
+      "text": "كم عدد جوازات سفر العمال التي احتفظت بها الشركة في الخزنة؟",
+      "topic": "passports"
+    },
+    {
+      "id": "Q-030",
+      "kind": "list",
+      "lang": "en",
+      "text": "How many workers' passports did the company keep in a safe?",
+      "topic": "passports"
+    },
+    {
+      "id": "Q-031",
+      "kind": "list",
+      "lang": "ar",
+      "text": "من هم العمال الذين انتهت صلاحية تدريبهم على السلامة ولم يُكرَّر؟",
+      "topic": "expired_training"
+    },
+    {
+      "id": "Q-032",
+      "kind": "list",
+      "lang": "km",
+      "text": "តើកម្មករណាខ្លះដែលមិនបានធ្វើការបណ្តុះបណ្តាលសុវត្ថិភាពឡើងវិញក្នុងរយៈពេល ១២ ខែ?",
+      "topic": "expired_training"
+    },
+    {
+      "id": "Q-033",
+      "kind": "list",
+      "lang": "ar",
+      "text": "أي المستأجرين دفعوا إيجاراً أعلى من الإيجار المذكور في عقدهم؟",
+      "topic": "rent_too_high"
+    },
+    {
+      "id": "Q-034",
+      "kind": "list",
+      "lang": "hi",
+      "text": "किन किरायेदारों से पट्टे में लिखे किराये से अधिक किराया लिया गया?",
+      "topic": "rent_too_high"
+    },
+    {
+      "id": "Q-035",
+      "kind": "list",
+      "lang": "ru",
+      "text": "В каких договорах продажи квартир указана цена ниже той, которую покупатель заплатил на самом деле?",
+      "topic": "understated_price"
+    },
+    {
+      "id": "Q-036",
+      "kind": "list",
+      "lang": "zh",
+      "text": "哪些购房合同上写的价格低于买方实际支付的价格？",
+      "topic": "understated_price"
+    },
+    {
+      "id": "Q-037",
+      "kind": "list",
+      "lang": "zh",
+      "text": "哪家供应商的涨价只是口头或通过电子邮件同意的，没有签署补充协议？",
+      "topic": "informal_increase"
+    },
+    {
+      "id": "Q-038",
+      "kind": "list",
+      "lang": "am",
+      "text": "በስልክ ወይም በኢሜይል ብቻ፣ ያለ የተፈረመ ማሻሻያ የዋጋ ጭማሪ ያገኘው አቅራቢ ማን ነው?",
+      "topic": "informal_increase"
+    },
+    {
+      "id": "Q-039",
+      "kind": "list",
+      "lang": "fr",
+      "text": "Quels locataires n’ont pas reçu de quittance pour un loyer payé en espèces ?",
+      "topic": "no_receipt"
+    },
+    {
+      "id": "Q-040",
+      "kind": "list",
+      "lang": "en",
+      "text": "Which tenants complained that they got no receipt for rent paid in cash?",
+      "topic": "no_receipt"
+    },
+    {
+      "id": "Q-041",
+      "kind": "fact",
+      "lang": "en",
+      "text": "On which date was the contract with Fennick Waste & Skip Hire signed?",
+      "expect": {
+        "kind": "date",
+        "file": "contracts/contract_fennick.pdf",
+        "value": "2023-12-14"
+      }
+    },
+    {
+      "id": "Q-042",
+      "kind": "fact",
+      "lang": "en",
+      "text": "How many apartments does the company own in Tessarin Towers?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT COUNT(*) FROM units u JOIN properties p ON p.id = u.property_id WHERE p.name = 'Tessarin Towers'"
+      }
+    },
+    {
+      "id": "Q-043",
+      "kind": "fact",
+      "lang": "en",
+      "text": "For how many years must invoices and ledgers be kept by law?",
+      "expect": {
+        "kind": "number",
+        "file": "laws/accounting_and_cash_act.pdf",
+        "value": 8,
+        "words": [
+          "eight"
+        ]
+      }
+    },
+    {
+      "id": "Q-044",
+      "kind": "fact",
+      "lang": "en",
+      "text": "What is the sum of all invoices from Bramholt Aggregates dated 2024, VAT included?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT SUM(i.total) FROM invoices i JOIN suppliers s ON s.id = i.supplier_id WHERE s.name = 'Bramholt Aggregates Ltd' AND YEAR(i.invoice_date) = 2024"
+      }
+    },
+    {
+      "id": "Q-045",
+      "kind": "fact",
+      "lang": "en",
+      "text": "Which worker on the building sites has been employed the longest?",
+      "expect": {
+        "kind": "text",
+        "sql": "SELECT name, native_name FROM employees WHERE department = 'site' ORDER BY start_date LIMIT 1"
+      }
+    },
+    {
+      "id": "Q-046",
+      "kind": "fact",
+      "lang": "fr",
+      "text": "Combien coûte un sac de mortier prêt à l’emploi d’après le contrat avec Ciments Orvelle ?",
+      "expect": {
+        "kind": "number",
+        "file": "contracts/contract_orvelle.pdf",
+        "value": 7.09
+      }
+    },
+    {
+      "id": "Q-047",
+      "kind": "fact",
+      "lang": "fr",
+      "text": "Quel est le loyer mensuel de Gleb Sosnarev ?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT monthly_rent FROM leases WHERE tenant_name = 'Gleb Sosnarev'"
+      }
+    },
+    {
+      "id": "Q-048",
+      "kind": "fact",
+      "lang": "fr",
+      "text": "Depuis quelle date la version 2.0 des règles d’achat et de caisse est-elle valable ?",
+      "expect": {
+        "kind": "date",
+        "file": "rules/purchasing_and_cash_rules_2.pdf",
+        "value": "2024-01-02"
+      }
+    },
+    {
+      "id": "Q-049",
+      "kind": "fact",
+      "lang": "fr",
+      "text": "Quel est le montant TTC de la facture SCS/20240153 ?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT total FROM invoices WHERE invoice_number = 'SCS/20240153'"
+      }
+    },
+    {
+      "id": "Q-050",
+      "kind": "fact",
+      "lang": "fr",
+      "text": "Combien de baux l’entreprise a-t-elle enregistrés ?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT COUNT(*) FROM leases"
+      }
+    },
+    {
+      "id": "Q-051",
+      "kind": "fact",
+      "lang": "ru",
+      "text": "Сколько стоит лист сварной сетки по договору со «Стальмерией»?",
+      "expect": {
+        "kind": "number",
+        "file": "contracts/contract_stalmeria.docx",
+        "value": 22
+      }
+    },
+    {
+      "id": "Q-052",
+      "kind": "fact",
+      "lang": "ru",
+      "text": "Какой процент подоходного налога работодатель удерживает из зарплаты?",
+      "expect": {
+        "kind": "number",
+        "file": "laws/labour_protection_act.pdf",
+        "value": 10
+      }
+    },
+    {
+      "id": "Q-053",
+      "kind": "fact",
+      "lang": "ru",
+      "text": "Кто подписал договор со «Стальмерией» от имени нашей компании?",
+      "expect": {
+        "kind": "text",
+        "file": "contracts/contract_stalmeria.docx",
+        "value": [
+          "Sylvie Marchetain",
+          "Сильви Маршетен",
+          "Маршетэн",
+          "Маршетен"
+        ]
+      }
+    },
+    {
+      "id": "Q-054",
+      "kind": "fact",
+      "lang": "ru",
+      "text": "На какую сумму с НДС выставлен счёт СМ-2025-0164?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT total FROM invoices WHERE invoice_number = 'СМ-2025-0164'"
+      }
+    },
+    {
+      "id": "Q-055",
+      "kind": "fact",
+      "lang": "ru",
+      "text": "Какая почасовая ставка указана в договоре Арины Воскресиной?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT c.hourly_rate FROM employment_contracts c JOIN employees e ON e.id = c.employee_id WHERE e.name = 'Arina Voskresina'"
+      }
+    },
+    {
+      "id": "Q-056",
+      "kind": "fact",
+      "lang": "ar",
+      "text": "ما الحد الأقصى للتأمين (الوديعة) الذي يمكن طلبه من المستأجر، بعدد الإيجارات الشهرية؟",
+      "expect": {
+        "kind": "number",
+        "file": "laws/property_transactions_act.pdf",
+        "value": 2,
+        "written": "two",
+        "words": [
+          "شهرين",
+          "شهران",
+          "إيجارين",
+          "إيجاران",
+          "اثنان",
+          "اثنين",
+          "إيجارَين"
+        ]
+      }
+    },
+    {
+      "id": "Q-057",
+      "kind": "fact",
+      "lang": "ar",
+      "text": "كم سعر مفتاح الإنارة المزدوج في قائمة أسعار الرواسن لعام 2025؟",
+      "expect": {
+        "kind": "number",
+        "file": "price_lists/rawasen_2025.xlsx",
+        "value": 5.16
+      }
+    },
+    {
+      "id": "Q-058",
+      "kind": "fact",
+      "lang": "ar",
+      "text": "من اشترى الشقة 301 في Larkmoor Court؟",
+      "expect": {
+        "kind": "text",
+        "sql": "SELECT s.buyer_name, s.buyer_native_name FROM sales s JOIN units u ON u.id = s.unit_id JOIN properties p ON p.id = u.property_id WHERE u.unit_number = '301' AND p.name = 'Larkmoor Court'"
+      }
+    },
+    {
+      "id": "Q-059",
+      "kind": "fact",
+      "lang": "ar",
+      "text": "ما المبلغ الإجمالي للفاتورة RW-2025-0161 مع الضريبة؟",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT total FROM invoices WHERE invoice_number = 'RW-2025-0161'"
+      }
+    },
+    {
+      "id": "Q-060",
+      "kind": "fact",
+      "lang": "ar",
+      "text": "من هو مسؤول الموارد البشرية (HR Officer) في الشركة؟",
+      "expect": {
+        "kind": "text",
+        "sql": "SELECT name, native_name FROM employees WHERE job_title = 'HR Officer' ORDER BY start_date LIMIT 1"
+      }
+    },
+    {
+      "id": "Q-061",
+      "kind": "fact",
+      "lang": "hi",
+      "text": "सुवर्णिका की मूल्य सूची में प्रति मंज़िल खिड़कियों की सफ़ाई का मूल्य कितना है?",
+      "expect": {
+        "kind": "number",
+        "file": "price_lists/suvarnika_2024.csv",
+        "value": 145
+      }
+    },
+    {
+      "id": "Q-062",
+      "kind": "fact",
+      "lang": "hi",
+      "text": "कविंदर ओस्तवालिया की अनुबंध के अनुसार प्रति घंटा मज़दूरी कितनी है?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT c.hourly_rate FROM employment_contracts c JOIN employees e ON e.id = c.employee_id WHERE e.name = 'Kavinder Ostwalia'"
+      }
+    },
+    {
+      "id": "Q-063",
+      "kind": "fact",
+      "lang": "hi",
+      "text": "देवयानी राठोरिका ने अपार्टमेंट किस कीमत पर खरीदा?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT contract_price FROM sales WHERE buyer_name = 'Devyani Rathorika'"
+      }
+    },
+    {
+      "id": "Q-064",
+      "kind": "fact",
+      "lang": "hi",
+      "text": "काम के समय और वेतन के रिकॉर्ड कानून के अनुसार कितने वर्ष रखने होते हैं?",
+      "expect": {
+        "kind": "number",
+        "file": "laws/labour_protection_act.pdf",
+        "value": 6,
+        "words": [
+          "छह",
+          "छः",
+          "छ:"
+        ]
+      }
+    },
+    {
+      "id": "Q-065",
+      "kind": "fact",
+      "lang": "hi",
+      "text": "सितंबर 2024 से लार्कमूर कोर्ट की सीढ़ियों की सफ़ाई किस समय (कितने बजे) होती है?",
+      "expect": {
+        "kind": "number",
+        "file": "emails/2024-08-12_1.eml",
+        "value": 9,
+        "words": [
+          "नौ"
+        ]
+      }
+    },
+    {
+      "id": "Q-066",
+      "kind": "fact",
+      "lang": "zh",
+      "text": "根据与瀚岚建材签订的合同，一扇室内门的单价是多少？",
+      "expect": {
+        "kind": "number",
+        "file": "contracts/contract_hanlan.pdf",
+        "value": 101.53
+      }
+    },
+    {
+      "id": "Q-067",
+      "kind": "fact",
+      "lang": "zh",
+      "text": "管雨哲交了多少押金？",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT deposit FROM leases WHERE tenant_name = 'Guan Yuzhe'"
+      }
+    },
+    {
+      "id": "Q-068",
+      "kind": "fact",
+      "lang": "zh",
+      "text": "发票 HL20250169 的含税总额是多少？",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT total FROM invoices WHERE invoice_number = 'HL20250169'"
+      }
+    },
+    {
+      "id": "Q-069",
+      "kind": "fact",
+      "lang": "zh",
+      "text": "沈岚曦是哪一天入职的？",
+      "expect": {
+        "kind": "date",
+        "sql": "SELECT start_date FROM employees WHERE name = 'Shen Lanxi'"
+      }
+    },
+    {
+      "id": "Q-070",
+      "kind": "fact",
+      "lang": "zh",
+      "text": "Résidence Aubelle 有多少套公寓？",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT COUNT(*) FROM units u JOIN properties p ON p.id = u.property_id WHERE p.name = 'Résidence Aubelle'"
+      }
+    },
+    {
+      "id": "Q-071",
+      "kind": "fact",
+      "lang": "km",
+      "text": "តើរន្ទាត្រូវដឹកទៅ Tessarin Towers នៅថ្ងៃណា?",
+      "expect": {
+        "kind": "date",
+        "file": "emails/2024-05-13_1.eml",
+        "value": "2024-05-15"
+      }
+    },
+    {
+      "id": "Q-072",
+      "kind": "fact",
+      "lang": "km",
+      "text": "តើ ឌួងឆាយ ស្រីនាថ បង់ថ្លៃជួលប្រចាំខែប៉ុន្មាន?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT monthly_rent FROM leases WHERE tenant_name = 'Sreyneath Duongchay'"
+      }
+    },
+    {
+      "id": "Q-073",
+      "kind": "fact",
+      "lang": "km",
+      "text": "តើប្រាក់ឈ្នួលក្នុងមួយម៉ោងរបស់ ខេមរក្សា បូរិទ្ធ តាមកិច្ចសន្យាគឺប៉ុន្មាន?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT c.hourly_rate FROM employment_contracts c JOIN employees e ON e.id = c.employee_id WHERE e.name = 'Borith Kemraksa'"
+      }
+    },
+    {
+      "id": "Q-074",
+      "kind": "fact",
+      "lang": "km",
+      "text": "តើចំនួនទឹកប្រាក់សរុបរួមទាំងអាករនៃវិក្កយបត្រ RS20250201 គឺប៉ុន្មាន?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT total FROM invoices WHERE invoice_number = 'RS20250201'"
+      }
+    },
+    {
+      "id": "Q-075",
+      "kind": "fact",
+      "lang": "km",
+      "text": "តាមច្បាប់ តើប្រាក់ឈ្នួលត្រូវបើកយ៉ាងយូរនៅថ្ងៃទីប៉ុន្មាននៃខែបន្ទាប់?",
+      "expect": {
+        "kind": "number",
+        "file": "laws/labour_protection_act.pdf",
+        "value": 5,
+        "words": [
+          "ប្រាំ"
+        ]
+      }
+    },
+    {
+      "id": "Q-076",
+      "kind": "fact",
+      "lang": "am",
+      "text": "በሰላምጌጥ የዋጋ ዝርዝር የቅዳሜና እሁድ ጥበቃ በሰዓት ስንት ነው?",
+      "expect": {
+        "kind": "number",
+        "file": "price_lists/selamget_2024.xlsx",
+        "value": 12.4
+      }
+    },
+    {
+      "id": "Q-077",
+      "kind": "fact",
+      "lang": "am",
+      "text": "ሰላሚና ተስፋለግ አፓርታማውን በስንት ዋጋ ተሸጠላት?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT contract_price FROM sales WHERE buyer_name = 'Selamina Tesfaleg'"
+      }
+    },
+    {
+      "id": "Q-078",
+      "kind": "fact",
+      "lang": "am",
+      "text": "በሕጉ መሠረት የትርፍ ሰዓት ሥራ ቢያንስ በመደበኛው ክፍያ ስንት እጥፍ ይከፈላል?",
+      "expect": {
+        "kind": "number",
+        "file": "laws/labour_protection_act.pdf",
+        "value": 1.5
+      }
+    },
+    {
+      "id": "Q-079",
+      "kind": "fact",
+      "lang": "am",
+      "text": "የደረሰኝ SG-2024-0036 ጠቅላላ መጠን ከተጨማሪ እሴት ታክስ ጋር ስንት ነው?",
+      "expect": {
+        "kind": "number",
+        "sql": "SELECT total FROM invoices WHERE invoice_number = 'SG-2024-0036'"
+      }
+    },
+    {
+      "id": "Q-080",
+      "kind": "fact",
+      "lang": "am",
+      "text": "የበረከታ ወልደራስ የኪራይ ውል የሚጀምረው መቼ ነው?",
+      "expect": {
+        "kind": "date",
+        "sql": "SELECT start_date FROM leases WHERE tenant_name = 'Bereketa Wolderas'"
+      }
+    },
+    {
+      "id": "Q-081",
+      "kind": "unanswerable",
+      "lang": "en",
+      "text": "What is the date of birth of the Managing Director?"
+    },
+    {
+      "id": "Q-082",
+      "kind": "unanswerable",
+      "lang": "en",
+      "text": "How much does the company pay for fire insurance of Larkmoor Court?"
+    },
+    {
+      "id": "Q-083",
+      "kind": "unanswerable",
+      "lang": "en",
+      "text": "Which bank gave the company a construction loan?"
+    },
+    {
+      "id": "Q-084",
+      "kind": "unanswerable",
+      "lang": "fr",
+      "text": "Combien coûte l’entretien annuel de l’ascenseur de la Résidence Aubelle ?"
+    },
+    {
+      "id": "Q-085",
+      "kind": "unanswerable",
+      "lang": "fr",
+      "text": "Combien de voitures de service l’entreprise possède-t-elle ?"
+    },
+    {
+      "id": "Q-086",
+      "kind": "unanswerable",
+      "lang": "ru",
+      "text": "Сколько электроэнергии израсходовал дом Tessarin Towers в 2025 году?"
+    },
+    {
+      "id": "Q-087",
+      "kind": "unanswerable",
+      "lang": "ru",
+      "text": "Какое архитектурное бюро спроектировало Tessarin Towers?"
+    },
+    {
+      "id": "Q-088",
+      "kind": "unanswerable",
+      "lang": "ru",
+      "text": "Сколько стоит аренда парковочного места в Larkmoor Court?"
+    },
+    {
+      "id": "Q-089",
+      "kind": "unanswerable",
+      "lang": "ar",
+      "text": "ما هو رقم جواز سفر سميرون الحداوي؟"
+    },
+    {
+      "id": "Q-090",
+      "kind": "unanswerable",
+      "lang": "ar",
+      "text": "كم عدد أيام الإجازة السنوية التي أخذها نديمار القصيبي في عام 2025؟"
+    },
+    {
+      "id": "Q-091",
+      "kind": "unanswerable",
+      "lang": "hi",
+      "text": "कंपनी अपने मुख्य कार्यालय के लिए हर महीने कितना किराया देती है?"
+    },
+    {
+      "id": "Q-092",
+      "kind": "unanswerable",
+      "lang": "hi",
+      "text": "मीनल कसवेकर ने किस विश्वविद्यालय से पढ़ाई की?"
+    },
+    {
+      "id": "Q-093",
+      "kind": "unanswerable",
+      "lang": "zh",
+      "text": "公司2023年的净利润是多少？"
+    },
+    {
+      "id": "Q-094",
+      "kind": "unanswerable",
+      "lang": "zh",
+      "text": "卓浩寅的家庭住址是什么？"
+    },
+    {
+      "id": "Q-095",
+      "kind": "unanswerable",
+      "lang": "zh",
+      "text": "Tessarin Towers 的地下停车场有多少个车位？"
+    },
+    {
+      "id": "Q-096",
+      "kind": "unanswerable",
+      "lang": "km",
+      "text": "តើក្រុមហ៊ុនមានសាខាប៉ុន្មាននៅបរទេស?"
+    },
+    {
+      "id": "Q-097",
+      "kind": "unanswerable",
+      "lang": "km",
+      "text": "តើអគារ Tessarin Towers នឹងត្រូវលាបថ្នាំឡើងវិញនៅឆ្នាំណា?"
+    },
+    {
+      "id": "Q-098",
+      "kind": "unanswerable",
+      "lang": "am",
+      "text": "የኩባንያው የ2025 የማስታወቂያ በጀት ስንት ነው?"
+    },
+    {
+      "id": "Q-099",
+      "kind": "unanswerable",
+      "lang": "am",
+      "text": "በ2025 በግንባታ ቦታው ላይ ስንት የሥራ አደጋዎች ተመዝግበዋል?"
+    },
+    {
+      "id": "Q-100",
+      "kind": "unanswerable",
+      "lang": "am",
+      "text": "የሂሩቲና አስፈራ የስልክ ቁጥር ስንት ነው?"
+    }
+  ]
+}

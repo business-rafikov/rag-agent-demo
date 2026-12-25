@@ -171,7 +171,7 @@ final class AskQuestion
         $notFound = (bool) preg_match('#<not_found\s*/?>#u', $raw);
         $refused = (bool) preg_match('#<refused\s*/?>#u', $raw);
         $text = $citations->check(preg_replace('#</?(?:not_found|refused)\s*/?>#u', '', $raw));
-        if ($notFound && !$run->searched) {
+        if ($notFound && !$run->searched && config('agent.tools')) {
             // "Not found" is only true if something was searched. Small models also say it after failed queries.
             throw new RunStopped(
                 AnswerStatus::Incomplete,
