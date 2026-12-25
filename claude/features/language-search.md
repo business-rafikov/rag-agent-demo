@@ -34,21 +34,24 @@ Exact matches always rank above loose ones, because loose matching also finds un
 
 ## Combined result
 
-Results of all indexes and of vector search are merged by rank. Meaning has weight 2, codes 3, each keyword list 1.
+Results of all indexes and of vector search are merged by rank. Codes have weight 3, meaning and each keyword list 1.
 
-## Results (sample, 103 files, 2026-12-25)
+## Results (2026-12-25)
 
 32 development questions, 4 per language, written by the AI and not checked by native speakers. Counted: is a right document among the first 5?
 
-| Method | Right document first | In the top 5 | Time per question |
+| Full dataset, 3,063 files | Right document first | In the top 5 | Time per question |
 |---|---|---|---|
-| Meaning and keywords (used) | 25 of 32 | **32 of 32** | 63 ms |
-| Meaning only | 26 of 32 | 32 of 32 | 60 ms |
-| Keywords only | 21 of 32 | 26 of 32 | 3 ms |
+| **Meaning and keywords (used)** | 20 of 32 | **29 of 32** | about 0.1 s |
+| The same, meaning counts twice (as before) | 24 of 32 | 27 of 32 | about 0.1 s |
+| Meaning only | 24 of 32 | 27 of 32 | about 0.1 s |
+| Keywords only | 17 of 32 | 22 of 32 | 4 ms |
+| Before: with the vector index, meaning counts twice | 21 of 32 | 23 of 32 | 62 ms |
 
-- Keywords only: English and Arabic 4 of 4, the other languages 3 of 4 each. The missed questions are in one language and the document in another, which keywords cannot connect.
-- Six single words each in Chinese, Khmer and Amharic: every passage that contains the word was found, and ranked before all others.
-- Keywords did not improve this small test. They are kept for exact numbers and names, and for the case that the embedding model is not available.
-- **100 files are an easy test.** With 3,000 files many more documents are similar, so stage 8 must measure again.
+- With the sample of 103 files the earlier settings found 32 of 32. More files make search harder.
+- The vector index lost right documents, so all passages are compared now: [../decisions/001-database.md](../decisions/001-database.md).
+- The settings were chosen with these same 32 questions, so the result is slightly too good. The 100 final test questions were not used.
+- Not found: a Chinese question about a price in an English contract, a Khmer question about the deposit for a flat (rental invoices for scaffolding came first), and an Amharic question for invoices of guard services (e-mails about them came first).
+- Six single words each in Chinese, Khmer and Amharic: all passages with the word were found, or the first 30, and always ranked before others.
 
 MariaDB settings: `innodb_ft_min_token_size=1`, stopwords off, Mroonga plugin loaded at start.

@@ -82,12 +82,11 @@ return new class extends Migration {
         DB::statement(
             'ALTER TABLE docs.search_asian_spaceless ADD FULLTEXT ft_body (body) COMMENT \'tokenizer "TokenBigramSplitSymbolAlphaDigit"\'',
         );
-        // No foreign key: rows deleted through one stay in the vector index of MariaDB 12.3, and searches then find nothing.
+        // No vector index: it missed right passages among many similar ones; comparing all takes 17 ms (claude/decisions/001-database.md).
         Schema::create('docs.embeddings_bge_m3', function (Blueprint $t): void {
             $t->unsignedInteger('chunk_id')->primary();
             $t->char('content_hash', 64);
             $t->vector('embedding', 1024);
-            $t->vectorIndex('embedding')->operatorClass('distance=cosine');
         });
 
         Schema::create('docs.doc_parties', function (Blueprint $t): void {

@@ -50,7 +50,7 @@ Employees:
 - `chunks`: passages of a document, the unit that is searched and cited: page, kind (clause, table, email or text) and text.
 - `search_text`: keyword index for languages that put spaces between words, including the prepared Amharic columns (InnoDB, FULLTEXT).
 - `search_asian_spaceless`: keyword index for Asian languages written without spaces between words, now Chinese and Khmer. It indexes short groups of neighbouring characters (n-grams) and uses Mroonga. It can be rebuilt from `chunks` at any time.
-- `embeddings_bge_m3`: the embedding of each passage (VECTOR). Each embedding model gets its own table, because the number of dimensions can differ. It has no foreign key: rows deleted through one stayed in the vector index of MariaDB 12.3, and searches then found nothing.
+- `embeddings_bge_m3`: the embedding of each passage (VECTOR). Each embedding model gets its own table, because the number of dimensions can differ. It has no vector index: [../decisions/001-database.md](../decisions/001-database.md). The import deletes an embedding together with its passage.
 - `doc_parties`: people and companies named in a document, with their role.
 - `doc_lines`: products, quantities and prices read from a document.
 - `doc_totals`: totals, order number, delivery note number and service period read from a document.

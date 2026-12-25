@@ -5,6 +5,4 @@ innodb_ft_min_token_size = 1
 innodb_ft_enable_stopword = OFF
 innodb_buffer_pool_size = 512M
 max_allowed_packet = 64M
-# More candidates per vector search than the default of 20
-mhnsw_ef_search = 100
 skip-name-resolve

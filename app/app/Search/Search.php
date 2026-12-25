@@ -41,24 +41,17 @@ class Search
     public function byMeaning(string $query, Filters $filters): array
     {
         $vector = $this->embedder->embed([$query], config('demo.embeddings.search_seconds'))[0];
-        $base = fn() => $filters->apply(
-            DB::table(config('demo.embeddings.table') . ' as e')
-                ->join('docs.chunks as c', 'c.id', '=', 'e.chunk_id')
-                ->join('docs.documents as d', 'd.id', '=', 'c.document_id'),
-        );
-        if (!$filters->isEmpty()) {
-            // With filters all remaining passages are compared, so that none is missed. Raw SQL: "+ 0" keeps MariaDB from using the vector index.
-            return $base()
-                ->orderByRaw('VEC_DISTANCE_COSINE(e.embedding, UNHEX(?)) + 0', [bin2hex($vector)])
-                ->limit($this->candidates())
-                ->pluck('c.id')
-                ->all();
-        }
+        $passages = DB::table(config('demo.embeddings.table') . ' as e')
+            ->join('docs.chunks as c', 'c.id', '=', 'e.chunk_id')
+            ->join('docs.documents as d', 'd.id', '=', 'c.document_id');
 
-        return DB::table(config('demo.embeddings.table'))
-            ->orderByVectorDistance('embedding', array_values(unpack('g*', $vector)))
+        // All passages are compared, without a vector index: with many similar documents an index missed the right ones.
+        // Raw SQL, because Laravel's method sends the vector as text, which MariaDB then reads again for every passage.
+        return $filters
+            ->apply($passages)
+            ->orderByRaw('VEC_DISTANCE_COSINE(e.embedding, UNHEX(?))', [bin2hex($vector)])
             ->limit($this->candidates())
-            ->pluck('chunk_id')
+            ->pluck('c.id')
             ->all();
     }
 

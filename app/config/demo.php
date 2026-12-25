@@ -133,10 +133,10 @@ return [
     'search' => [
         // Best passages taken from each index before the lists are merged
         'candidates' => (int) env('SEARCH_CANDIDATES', 30),
-        // Reduces the advantage of the first places when lists are merged; 60 is the usual value.
-        'rank_constant' => 60,
-        // Meaning counts twice as much as one keyword list, because it works across languages. Codes such as "PO-2024-4667" count most.
-        'weights' => ['meaning' => 2.0, 'codes' => 3.0, 'words' => 1.0],
+        // Reduces the advantage of the first places when lists are merged. 10 was better than the usual 60 in our test.
+        'rank_constant' => 10,
+        // Codes such as "PO-2024-4667" count most. Tested values: claude/features/language-search.md
+        'weights' => ['meaning' => 1.0, 'codes' => 3.0, 'words' => 1.0],
         // Drafts and documents not valid on the date in question move down by this factor.
         'doubtful' => 0.6,
         'results' => (int) env('SEARCH_RESULTS', 8),
