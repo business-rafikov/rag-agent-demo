@@ -1,6 +1,6 @@
 # Sample dataset
 
-Everything is invented. Story and decisions: [../decisions/003-open-questions.md](../decisions/003-open-decisions.md). How to create and check it: [../dev/generator.md](../dev/generator.md).
+Everything is invented. Story and decisions: [../decisions/003-open-questions.md](../decisions/003-open-questions.md). How to create and check it: [../dev/generator.md](../dev/generator.md).
 
 ## Files
 

@@ -7,7 +7,7 @@
 | Push to `main` | Allowed: branch unprotected, dry run succeeded |
 | Docker Hub, Packagist, npm, PyPI, GitHub | Reachable |
 | Paid AI APIs | No key configured |
-| Debian packages | Reachable since the owner allowed it. Test image built with Tesseract 5.5.0 and all 7 languages |
+| Debian packages | Reachable since the owner allowed it. Test image built with Tesseract 5.5.0 and all 8 languages (Amharic added and tried on one sample scan) |
 | Hugging Face (BGE-M3) | Reachable, model files included |
 | MariaDB packages (`archive.mariadb.org`, `hasky.mariadb.org`) | Reachable since the owner allowed them; image with Mroonga built |
 | Storage | Temporary: only pushed work survives |
