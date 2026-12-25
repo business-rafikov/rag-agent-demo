@@ -1,16 +1,15 @@
 # Demo script: 2 minutes
 
-Status: draft. The screens exist; the exact questions are checked when the full dataset is ready. Until then the app holds 103 files, not 3,000.
-
 A plan for the person who presents the app: what to click and what to say.
 
 ## Preparation
 
 1. Start the app and wait until all documents are ready.
 2. Log in and check the remaining budget on the admin page.
-3. Ask questions 2 to 4 below in advance, each in its own conversation, and leave them open in the list. An answer can take half a minute or longer, so only question 1 is asked live.
+3. Ask questions 2 to 4 below in advance, each in its own conversation, and leave them open in the list. An answer can take half a minute or longer, with a free local model several minutes, so only question 1 is asked live.
 4. Check that every answer is correct and every citation opens.
-5. Have a second person read the Arabic question and answer, if possible.
+5. If no paid model is set, use the saved answers for all questions: the free local model gives too many wrong answers for a presentation.
+6. Have a second person read the Arabic question and answer, if possible.
 
 ## Script
 
