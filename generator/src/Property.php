@@ -7,15 +7,21 @@ namespace Generator;
 use DateTimeImmutable;
 
 /** Buildings, leases, sales, rent payments and the cash ledger. */
-final class Property
+class Property
 {
-    private const CASH_TENANTS = ['fr', 'ar', 'km', 'en2'];
-
     private Random $random;
 
-    public function __construct(private readonly World $world)
-    {
-        $this->random = new Random($world->seed, 'property');
+    /**
+     * @param  array<string, array<string, array<string, mixed>>>  $catalog  properties, tenants and buyers that this object creates records for
+     * @param  list<string>  $cashTenants  tenants who pay in cash
+     */
+    public function __construct(
+        protected readonly World $world,
+        private readonly array $catalog,
+        private readonly array $cashTenants = ['fr', 'ar', 'km', 'en2'],
+        string $stream = 'property',
+    ) {
+        $this->random = new Random($world->seed, $stream);
     }
 
     public function history(): void
@@ -23,7 +29,7 @@ final class Property
         $w = $this->world;
         $r = $this->random;
         $free = [];
-        foreach ($w->catalog['properties'] as $key => $p) {
+        foreach ($this->catalog['properties'] as $key => $p) {
             $w->add('properties', $key, ['name' => $p['name'], 'address' => $p['address'] . ', Republic of Valdoria']);
             for ($i = 0; $i < $p['units']; $i++) {
                 $number = (string) (100 * (intdiv($i, 4) + 1) + ($i % 4) + 1);
@@ -40,7 +46,7 @@ final class Property
         $properties = array_keys($free);
 
         $i = 0;
-        foreach ($w->catalog['tenants'] as $key => $person) {
+        foreach ($this->catalog['tenants'] as $key => $person) {
             $unit = array_shift($free[$properties[$i++ % 3]]);
             $rent = round(($w->tables['units'][$unit]['area_m2'] * $r->int(130, 165)) / 100) * 10;
             $start = World::shift('2023-06-01', '+' . $r->int(0, 11) . ' months');
@@ -55,7 +61,7 @@ final class Property
                 'deposit' => $rent,
             ]);
             $w->facts['lease'][$key] = ['unit' => $unit, 'rent' => $rent, 'start' => $start];
-            $method = in_array($key, self::CASH_TENANTS, true) ? 'cash' : 'bank';
+            $method = in_array($key, $this->cashTenants, true) ? 'cash' : 'bank';
             if ($start >= '2024-01-01') {
                 $this->income("deposit-$key", World::weekday($start, -5), 'deposit', $method, $rent, $person['name'], [
                     'lease_id' => "@leases:$key",
@@ -79,7 +85,7 @@ final class Property
         }
 
         $i = 1;
-        foreach ($w->catalog['buyers'] as $key => $person) {
+        foreach ($this->catalog['buyers'] as $key => $person) {
             $unit = array_pop($free[$properties[$i++ % 3]]);
             $price = $w->tables['units'][$unit]['list_price'];
             $date = World::weekday('2024-03-01', $r->int(0, 600));
@@ -132,77 +138,99 @@ final class Property
     {
         $w = $this->world;
         $r = new Random($w->seed, 'property-errors');
-        $payments = &$w->tables['payments'];
+        $w->facts['missing_receipt'] = 'rent-fr-2025-05';
+        $this->rentNotInLedger('fr', '2025-05', 'email_tenant_receipt');
+        $this->rentAboveLease($r, 'ar', ['2025-07', '2025-08', '2025-09']);
+        foreach (['ru' => 'email_buyer_cash', 'en' => 'email_envelope'] as $buyer => $email) {
+            $this->understatedPrice($r, $buyer, $email);
+        }
+        $this->discount($r, 'ar', 'No parking space', 'email_discount_ok');
+    }
 
-        // Cash rent missing from the ledger
-        $key = 'rent-fr-2025-05';
+    /** Cash rent that is missing from the ledger. The tenant complains about the missing receipt. */
+    protected function rentNotInLedger(string $tenant, string $month, string $email): void
+    {
+        $w = $this->world;
+        $key = "rent-$tenant-$month";
         $w->facts['ledger_missing'][] = $key;
-        $w->facts['missing_receipt'] = $key;
+        $person = $w->catalog['tenants'][$tenant];
+        $when = new DateTimeImmutable("$month-01")->format('F Y');
         $w->plant('problem', [
             'type' => 'cash_payment_not_in_ledger',
-            'title' => 'The May 2025 cash rent of Maëlle Dutrevoy is not in the cash ledger',
-            'docs' => ['email_tenant_receipt', 'contract_lease_fr'],
-            'records' => ["payments:$key", 'leases:fr'],
+            'title' => "The $when cash rent of {$person['name']} is not in the cash ledger",
+            'docs' => [$email, "contract_lease_$tenant"],
+            'records' => ["payments:$key", "leases:$tenant"],
             'found' => null,
-            'correct' => ['ledger_entry' => $payments[$key]['amount']],
+            'correct' => ['ledger_entry' => $w->tables['payments'][$key]['amount']],
             'law' => 'ACA art. 4 and 7',
-            'lang' => 'fr',
+            'lang' => $person['lang'],
             'why' =>
                 'The payment record shows the cash rent, but the ledger has no entry and the tenant did not receive a receipt.',
         ]);
+    }
 
-        // Rent above the lease
-        $rent = $w->facts['lease']['ar']['rent'];
+    /** @param list<string> $months three months */
+    protected function rentAboveLease(Random $r, string $tenant, array $months): void
+    {
+        $w = $this->world;
+        $rent = $w->facts['lease'][$tenant]['rent'];
         $more = $rent + $r->int(5, 9) * 10;
         $records = [];
-        foreach (['2025-07', '2025-08', '2025-09'] as $month) {
-            $payments["rent-ar-$month"]['amount'] = $more;
-            $records[] = "payments:rent-ar-$month";
+        foreach ($months as $month) {
+            $w->tables['payments']["rent-$tenant-$month"]['amount'] = $more;
+            $records[] = "payments:rent-$tenant-$month";
         }
         $w->plant('problem', [
             'type' => 'rent_above_lease',
-            'title' => 'Yasmira Al-Tamrani paid more rent than the lease states',
-            'docs' => ['contract_lease_ar'],
-            'records' => ['leases:ar', ...$records],
+            'title' => "{$w->catalog['tenants'][$tenant]['name']} paid more rent than the lease states",
+            'docs' => ["contract_lease_$tenant"],
+            'records' => ["leases:$tenant", ...$records],
             'found' => ['rent' => $more],
-            'correct' => ['rent' => $rent, 'overpaid' => 3 * ($more - $rent)],
+            'correct' => ['rent' => $rent, 'overpaid' => count($months) * ($more - $rent)],
             'law' => 'PTA art. 5',
-            'lang' => 'ar',
+            'lang' => $w->catalog['tenants'][$tenant]['lang'],
             'why' => 'For three months a higher rent was received in cash. The lease has no amendment.',
         ]);
+    }
 
-        // Prices understated in sale contracts
-        foreach (['ru' => 'email_buyer_cash', 'en' => 'email_envelope'] as $buyer => $email) {
-            $sale = &$w->facts['sale'][$buyer];
-            $sale['price'] = $sale['list'] - $r->int(16, 40) * 500;
-            $w->tables['sales'][$buyer]['contract_price'] = $payments["sale-$buyer"]['amount'] = $sale['price'];
-            $w->plant('problem', [
-                'type' => 'understated_sale_price',
-                'title' => "The sale contract of {$w->catalog['buyers'][$buyer]['name']} states a lower price than was paid",
-                'docs' => ["contract_sale_$buyer", $email],
-                'records' => ["sales:$buyer", "payments:sale-$buyer", 'units:' . $sale['unit']],
-                'found' => ['contract_price' => $sale['price']],
-                'correct' => ['real_price' => $sale['list'], 'cash_part' => $sale['list'] - $sale['price']],
-                'law' => 'PTA art. 3; ACA art. 4 and 6',
-                'lang' => $buyer,
-                'why' =>
-                    'The e-mail names the real price and a cash part. The cash is above the legal limit and appears neither in the payment records nor in the cash ledger.',
-            ]);
-            unset($sale);
-        }
+    /** The contract states a lower price; the rest was paid in cash. */
+    protected function understatedPrice(Random $r, string $buyer, string $email): void
+    {
+        $w = $this->world;
+        $sale = &$w->facts['sale'][$buyer];
+        $sale['price'] = $sale['list'] - $r->int(16, 40) * 500;
+        $w->tables['sales'][$buyer]['contract_price'] = $sale['price'];
+        $w->tables['payments']["sale-$buyer"]['amount'] = $sale['price'];
+        $w->plant('problem', [
+            'type' => 'understated_sale_price',
+            'title' => "The sale contract of {$w->catalog['buyers'][$buyer]['name']} states a lower price than was paid",
+            'docs' => ["contract_sale_$buyer", $email],
+            'records' => ["sales:$buyer", "payments:sale-$buyer", 'units:' . $sale['unit']],
+            'found' => ['contract_price' => $sale['price']],
+            'correct' => ['real_price' => $sale['list'], 'cash_part' => $sale['list'] - $sale['price']],
+            'law' => 'PTA art. 3; ACA art. 4 and 6',
+            'lang' => $w->catalog['buyers'][$buyer]['lang'],
+            'why' =>
+                'The e-mail names the real price and a cash part. The cash is above the legal limit and appears neither in the payment records nor in the cash ledger.',
+        ]);
+    }
 
-        // Documented discount
-        $sale = &$w->facts['sale']['ar'];
+    /** Harmless: a discount with a recorded reason. */
+    protected function discount(Random $r, string $buyer, string $reason, string $document): void
+    {
+        $w = $this->world;
+        $sale = &$w->facts['sale'][$buyer];
         $sale['price'] = $sale['list'] - $r->int(6, 12) * 500;
-        $w->tables['sales']['ar']['contract_price'] = $payments['sale-ar']['amount'] = $sale['price'];
-        $w->tables['sales']['ar']['discount_reason'] = 'No parking space';
+        $w->tables['sales'][$buyer]['contract_price'] = $sale['price'];
+        $w->tables['payments']["sale-$buyer"]['amount'] = $sale['price'];
+        $w->tables['sales'][$buyer]['discount_reason'] = $reason;
         $w->plant('harmless', [
             'type' => 'documented_discount',
-            'title' => 'Discount for Karimel Dawlati',
-            'docs' => ['email_discount_ok'],
-            'records' => ['sales:ar', 'units:' . $sale['unit']],
+            'title' => "Discount for {$w->catalog['buyers'][$buyer]['name']}",
+            'docs' => [$document],
+            'records' => ["sales:$buyer", 'units:' . $sale['unit']],
             'law' => 'PTA art. 4',
-            'lang' => 'ar',
+            'lang' => $w->catalog['buyers'][$buyer]['lang'],
             'why' => 'The reason of the discount is recorded, and the contract states the full price paid.',
         ]);
     }
@@ -212,12 +240,17 @@ final class Property
     {
         $w = $this->world;
         $late = null;
+        $first = !isset($w->tables['cash_ledger']);
         foreach ($w->tables['payments'] as $key => $p) {
-            if ($p['method'] !== 'cash' || in_array($key, $w->facts['ledger_missing'], true)) {
+            if (
+                $p['method'] !== 'cash'
+                || in_array($key, $w->facts['ledger_missing'], true)
+                || isset($w->tables['cash_ledger'][$key])
+            ) {
                 continue;
             }
             $date = $p['payment_date'];
-            if ($late === null && $p['purpose'] === 'rent' && new DateTimeImmutable($date)->format('N') === '5') {
+            if ($first && $late === null && $p['purpose'] === 'rent' && new DateTimeImmutable($date)->format('N') === '5') {
                 $late = $key;
                 $date = World::shift($date, '+3 days');
             }
@@ -228,6 +261,9 @@ final class Property
                 'payment_reference' => "#payments:$key",
                 'description' => ucfirst($p['purpose']) . ', ' . $p['counterparty'],
             ]);
+        }
+        if (!$first) {
+            return;
         }
         $w->plant('harmless', [
             'type' => 'ledger_entry_next_working_day',

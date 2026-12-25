@@ -7,34 +7,44 @@ namespace Generator;
 use RuntimeException;
 
 /** Suppliers, orders, invoices, delivery notes and supplier payments. */
-final class Purchasing
+class Purchasing
 {
     public const AMENDMENT_START = '2025-03-03';
 
-    private Random $random;
+    protected const FIRST_DAY = '2024-02-05';
+
+    /** Days between the first and the last invoice */
+    protected const DAYS = 640;
+
+    public const VAT = 0.1;
+
+    protected Random $random;
 
     /** @var array<string, array<string, list<array{from: string, price: float}>>> valid prices by supplier and product */
     public array $prices = [];
 
     /** @var array<string, list<string>> invoice keys by supplier */
-    private array $bySupplier = [];
+    protected array $bySupplier = [];
 
-    public function __construct(private readonly World $world)
-    {
-        $this->random = new Random($world->seed, 'purchasing');
+    /** @param array<string, array<string, mixed>> $suppliers part of the catalogue that this object creates records for */
+    public function __construct(
+        protected readonly World $world,
+        private readonly array $suppliers,
+        string $stream = 'purchasing',
+    ) {
+        $this->random = new Random($world->seed, $stream);
     }
 
     /** Step 1: a history without errors. */
     public function history(): void
     {
         $w = $this->world;
-        foreach ($w->catalog['products'] as $key => $p) {
+        foreach (array_diff_key($w->catalog['products'], $w->tables['products'] ?? []) as $key => $p) {
             $w->add('products', $key, ['name' => $p['en'], 'unit' => $p['unit']]);
         }
 
-        $n = 0;
-        foreach ($w->catalog['suppliers'] as $key => $s) {
-            $n++;
+        foreach ($this->suppliers as $key => $s) {
+            $n = count($w->tables['suppliers'] ?? []) + 1;
             $w->add('suppliers', $key, [
                 'name' => $s['latin'],
                 'native_name' => $s['name'],
@@ -53,15 +63,21 @@ final class Purchasing
             }
             $this->invoicesOf($key, $s);
         }
+        $this->raises();
+        foreach (array_merge(...array_values($this->bySupplier)) as $invoice) {
+            $this->price($invoice);
+        }
+        foreach (array_merge(...array_values($this->bySupplier)) as $invoice) {
+            $this->payment($invoice);
+        }
+    }
+
+    /** Agreed price increases. */
+    protected function raises(): void
+    {
         $this->raise('orvelle', 'cement', self::AMENDMENT_START, 4, 7);
         foreach (['cable', 'switch'] as $product) {
             $this->raise('rawasen', $product, '2025-01-01', 3, 6);
-        }
-        foreach (array_keys($w->facts['invoices']) as $invoice) {
-            $this->price($invoice);
-        }
-        foreach ($w->facts['invoices'] as $key => $facts) {
-            $this->payment($key);
         }
     }
 
@@ -97,7 +113,7 @@ final class Purchasing
         }
         unset($line);
         $facts['subtotal'] = round($subtotal, 2);
-        $facts['vat'] = round($subtotal * 0.1, 2);
+        $facts['vat'] = round($subtotal * self::VAT, 2);
         $facts['total'] = round($facts['subtotal'] + $facts['vat'], 2);
         $this->store($key);
     }
@@ -154,7 +170,7 @@ final class Purchasing
         ];
     }
 
-    private function raise(string $supplier, string $product, string $from, int $min, int $max): void
+    protected function raise(string $supplier, string $product, string $from, int $min, int $max): void
     {
         $old = $this->prices[$supplier][$product][0]['price'];
         $this->prices[$supplier][$product][] = [
@@ -167,16 +183,11 @@ final class Purchasing
     {
         $w = $this->world;
         $r = $this->random;
-        $span = 640;
         $sequence = $r->int(20, 200);
         for ($i = 0; $i < $s['invoices']; $i++) {
             $id = "$key-" . ($i + 1);
-            $day = (int) ((($i + $r->int(15, 85) / 100) * $span) / $s['invoices']);
             $service = $s['kind'] === 'service';
-            $date = World::weekday('2024-02-05', $day);
-            if ($service) {
-                $date = World::weekday(substr($date, 0, 7) . '-01');
-            }
+            [$date, $period] = $this->dates($s, $i);
             $orderDate = World::weekday($date, -$r->int($service ? 40 : 14, $service ? 50 : 20));
             $year = substr($date, 0, 4);
             $sequence += $r->int(5, 60);
@@ -200,7 +211,7 @@ final class Purchasing
 
             $w->add('orders', $id, [
                 'supplier_id' => "@suppliers:$key",
-                'order_number' => 'PO-' . $year . '-' . sprintf('%04d', $r->int(1000, 9999)),
+                'order_number' => $this->unusedNumber('PO', $year),
                 'order_date' => $orderDate,
                 'ordered_by' => $w->catalog['staff']['procurement']['name'],
             ]);
@@ -216,13 +227,12 @@ final class Purchasing
             $notes = [];
             if (!$service) {
                 $notes[] = [
-                    'number' => sprintf('DN-%s-%04d', $year, $r->int(1000, 9999)),
+                    'number' => $this->unusedNumber('DN', $year),
                     'date' => World::weekday($orderDate, $r->int(5, 9)),
                     'delivered' => array_column($lines, 'qty', 'product'),
                     'remark' => 'complete',
                 ];
             }
-            $previous = World::shift(substr($date, 0, 7) . '-01', '-1 month');
             $w->facts['invoices'][$id] = [
                 'supplier' => $key,
                 'order' => $id,
@@ -233,7 +243,7 @@ final class Purchasing
                 'order_date' => $orderDate,
                 'lines' => $lines,
                 'notes' => $notes,
-                'service' => $service ? [$previous, World::shift($previous, 'last day of this month')] : null,
+                'service' => $period,
                 'format' => 'pdf',
                 'scan' => false,
             ];
@@ -241,10 +251,37 @@ final class Purchasing
         }
     }
 
+    /** @return array{string, array{string, string}|null} date of an invoice and the period of a service */
+    protected function dates(array $supplier, int $i): array
+    {
+        $day = (int) ((($i + $this->random->int(15, 85) / 100) * self::DAYS) / $supplier['invoices']);
+        $date = World::weekday(self::FIRST_DAY, $day);
+        if ($supplier['kind'] !== 'service') {
+            return [$date, null];
+        }
+        $date = World::weekday(substr($date, 0, 7) . '-01');
+        $previous = World::shift(substr($date, 0, 7) . '-01', '-1 month');
+
+        return [$date, [$previous, World::shift($previous, 'last day of this month')]];
+    }
+
+    private function unusedNumber(string $prefix, string $year): string
+    {
+        do {
+            $number = sprintf('%s-%s-%04d', $prefix, $year, $this->random->int(1000, 9999));
+        } while (isset($this->world->facts['numbers'][$number]));
+        $this->world->facts['numbers'][$number] = true;
+
+        return $number;
+    }
+
     /** Order prices are the agreed prices, so they are filled in after all price changes are known. */
     public function finishOrders(): void
     {
         foreach ($this->world->tables['order_lines'] as &$line) {
+            if (!is_string($line['unit_price'])) {
+                continue;
+            }
             [, $invoice, $n] = explode(':', $line['unit_price']);
             $f = $this->world->facts['invoices'][$invoice];
             $line['unit_price'] = $this->validPrice($f['supplier'], $f['lines'][(int) $n]['product'], $f['order_date']);
@@ -257,254 +294,305 @@ final class Purchasing
         $w = $this->world;
         $f = &$w->facts['invoices'];
         $r = new Random($w->seed, 'purchasing-errors');
-
-        // Overpriced invoices
-        foreach (
-            [
-                ['bramholt', 3, 'contract_bramholt'],
-                ['stalmeria', 2, 'contract_stalmeria'],
-                ['samnang', 2, 'contract_samnang'],
-            ] as [$supplier, $i, $contract]
-        ) {
-            $key = $this->invoices($supplier)[$i - 1];
-            $line = $f[$key]['lines'][0];
-            $wrong = round($line['price'] * (1 + $r->int(60, 140) / 1000), 2);
-            $this->price($key, [$line['product'] => $wrong]);
-            $w->plant('problem', [
-                'type' => 'price_above_contract',
-                'title' => "Invoice {$f[$key]['number']} charges more than the contract price",
-                'docs' => ["invoice_$key", $contract],
-                'records' => ["invoices:$key", "invoice_lines:$key-0", "payments:inv-$key"],
-                'found' => ['unit_price' => $wrong],
-                'correct' => [
-                    'unit_price' => $line['price'],
-                    'overcharge_without_vat' => round(($wrong - $line['price']) * $line['qty'], 2),
-                ],
-                'law' => 'ACA art. 12',
-                'lang' => $w->catalog['suppliers'][$supplier]['lang'],
-                'why' => "The contract price of {$w->catalog['products'][$line['product']]['en']} is {$line['price']} VCR, the invoice charges $wrong VCR for {$line['qty']} units. There is no signed amendment.",
-            ]);
+        foreach (['bramholt' => 3, 'stalmeria' => 2, 'samnang' => 2] as $supplier => $i) {
+            $this->overprice($r, $this->invoices($supplier)[$i - 1], "contract_$supplier");
         }
-
-        // Price increase agreed only by telephone and e-mail
         $key = $this->invoices('hanlan')[2];
-        $line = $f[$key]['lines'][0];
+        $w->facts['informal'] = ['invoice' => $key] + $this->informalIncrease($r, $key, ['email_price_by_phone', 'email_price_ok']);
+        $this->duplicate($r, $this->invoices('orvelle')[0], 'pdf', ['email_duplicate_invoice']);
+        $this->duplicate($r, $this->invoices('hanlan')[0], 'xml');
+        $key = $this->invoices('stalmeria')[3];
+        $w->facts['short'] = ['invoice' => $key] + $this->shortDelivery($r, $key, ['email_short_delivery']);
+        $this->shortDelivery($r, $this->invoices('rawasen')[1]);
+        $this->missingNote($this->invoices('bramholt')[1]);
+        $this->missingTaxNumber($this->invoices('selamget')[2]);
+        $this->wrongTotal($r, $this->invoices('suvarnika')[1]);
+        $this->notInLedger($this->invoices('samnang')[3]);
+        $w->facts['two_versions'] = $this->invoices('suvarnika')[3];
+        $this->twoVersions($r, $w->facts['two_versions'], 'email_two_versions');
+
+        $this->afterAmendment('orvelle', 'cement', self::AMENDMENT_START, ['email_amendment_sent']);
+        $this->equalInvoices(...array_slice($this->invoices('fennick'), 1, 2));
+        $this->deliveryInTwoParts($r, $this->invoices('bramholt')[0]);
+        $this->shortInvoicedCorrectly($this->invoices('hanlan')[1]);
+
+        $this->doubleSupplier('stalmeria', 'OOO Stalmeria', 'ООО Стальмерия', [$this->invoices('stalmeria')[2]]);
+        $this->missingLink($this->invoices('fennick')[3]);
+        $this->typingError($this->invoices('fennick')[4]);
+        $this->formats();
+    }
+
+    private function language(string $invoice): string
+    {
+        return $this->world->catalog['suppliers'][$this->world->facts['invoices'][$invoice]['supplier']]['lang'];
+    }
+
+    /** @param string $agreed document with the agreed price */
+    protected function overprice(Random $r, string $key, string $agreed): void
+    {
+        $w = $this->world;
+        $f = $w->facts['invoices'][$key];
+        $line = $f['lines'][0];
+        $wrong = round($line['price'] * (1 + $r->int(60, 140) / 1000), 2);
+        $this->price($key, [$line['product'] => $wrong]);
+        $source = str_starts_with($agreed, 'contract') ? 'contract price' : 'price in the price list';
+        $w->plant('problem', [
+            'type' => 'price_above_contract',
+            'title' => "Invoice {$f['number']} charges more than the $source",
+            'docs' => ["invoice_$key", $agreed],
+            'records' => ["invoices:$key", "invoice_lines:$key-0", "payments:inv-$key"],
+            'found' => ['unit_price' => $wrong],
+            'correct' => [
+                'unit_price' => $line['price'],
+                'overcharge_without_vat' => round(($wrong - $line['price']) * $line['qty'], 2),
+            ],
+            'law' => 'ACA art. 12',
+            'lang' => $this->language($key),
+            'why' => "The $source of {$w->catalog['products'][$line['product']]['en']} is {$line['price']} VCR, the invoice charges $wrong VCR for {$line['qty']} units. There is no signed amendment.",
+        ]);
+    }
+
+    /**
+     * Price increase agreed only by telephone and e-mail.
+     *
+     * @return array{product: string, old: float, new: float} values for the e-mails
+     */
+    protected function informalIncrease(Random $r, string $key, array $emails): array
+    {
+        $w = $this->world;
+        $f = $w->facts['invoices'][$key];
+        $line = $f['lines'][0];
         $wrong = round($line['price'] * (1 + $r->int(50, 80) / 1000), 2);
         $this->price($key, [$line['product'] => $wrong]);
-        $w->facts['informal'] = [
-            'invoice' => $key,
-            'product' => $line['description'],
-            'old' => $line['price'],
-            'new' => $wrong,
-        ];
+        $name = strtok($w->catalog['suppliers'][$f['supplier']]['latin'], ' ');
         $w->plant('problem', [
             'type' => 'informal_price_increase',
-            'title' => 'Price increase of Hanlan was agreed only by telephone and e-mail',
-            'docs' => ["invoice_$key", 'contract_hanlan', 'email_price_by_phone', 'email_price_ok'],
+            'title' => "Price increase of $name was agreed only by telephone and e-mail",
+            'docs' => ["invoice_$key", "contract_{$f['supplier']}", ...$emails],
             'records' => ["invoices:$key", "invoice_lines:$key-0"],
             'found' => ['unit_price' => $wrong, 'approved_by' => 'Edmund Carrowby, by telephone and e-mail'],
             'correct' => ['unit_price' => $line['price']],
             'law' => 'ACA art. 12',
-            'lang' => 'zh',
+            'lang' => $this->language($key),
             'why' =>
                 'The contract requires an amendment signed by both parties. The Managing Director accepted the new price by telephone and refused paperwork.',
         ]);
 
-        // Duplicate invoices, both paid
-        foreach ([['orvelle', 1, 'pdf'], ['hanlan', 1, 'xml']] as [$supplier, $i, $format]) {
-            $key = $this->invoices($supplier)[$i - 1];
-            $copy = "$key-copy";
-            $number = $supplier === 'orvelle' ? str_replace('-', '/', $f[$key]['number']) : $f[$key]['number'] . '-1';
-            $f[$copy] =
-                [
-                    'number' => $number,
-                    'date' => World::weekday($f[$key]['date'], $r->int(6, 12)),
-                    'format' => $format,
-                    'copy_of' => $key,
-                ] + $f[$key];
-            $f[$copy]['due'] = World::shift($f[$copy]['date'], '+30 days');
-            $f[$copy]['sequence'] += 3;
-            $this->store($copy);
-            $this->payment($copy, false);
-            $w->plant('problem', [
-                'type' => 'duplicate_invoice',
-                'title' => "Invoice $number repeats invoice {$f[$key]['number']} and was also paid",
-                'docs' => array_merge(
-                    ["invoice_$key", "invoice_$copy", "note_$key-0"],
-                    $supplier === 'orvelle' ? ['email_duplicate_invoice'] : [],
-                ),
-                'records' => ["invoices:$key", "invoices:$copy", "payments:inv-$key", "payments:inv-$copy"],
-                'found' => ['paid_twice' => $f[$key]['total']],
-                'correct' => ['payable_once' => $f[$key]['total']],
-                'law' => 'ACA art. 11',
-                'lang' => $w->catalog['suppliers'][$supplier]['lang'],
-                'why' => "Both invoices name the same delivery note {$f[$key]['notes'][0]['number']}, order, quantities and total.",
-            ]);
-        }
+        return ['product' => $line['description'], 'old' => $line['price'], 'new' => $wrong];
+    }
 
-        // Short deliveries invoiced in full
-        foreach (['stalmeria' => 4, 'rawasen' => 2] as $supplier => $i) {
-            $key = $this->invoices($supplier)[$i - 1];
-            $line = $f[$key]['lines'][0];
-            $step = $w->catalog['products'][$line['product']]['qty'][2];
-            $delivered = $line['qty'] - $step * $r->int(1, 2);
-            $f[$key]['notes'][0]['delivered'][$line['product']] = $delivered;
-            $f[$key]['notes'][0]['remark'] = 'short';
-            if ($supplier === 'stalmeria') {
-                $w->facts['short'] = ['invoice' => $key, 'delivered' => $delivered, 'ordered' => $line['qty']];
-            }
-            $w->plant('problem', [
-                'type' => 'short_delivery_invoiced_in_full',
-                'title' => "Invoice {$f[$key]['number']} charges goods that were not delivered",
-                'docs' => array_merge(
-                    ["invoice_$key", "note_$key-0"],
-                    $supplier === 'stalmeria' ? ['email_short_delivery'] : [],
-                ),
-                'records' => ["invoices:$key", "invoice_lines:$key-0", "payments:inv-$key"],
-                'found' => ['invoiced_quantity' => $line['qty']],
-                'correct' => [
-                    'delivered_quantity' => $delivered,
-                    'overcharge_without_vat' => round(($line['qty'] - $delivered) * $line['price'], 2),
-                ],
-                'law' => 'ACA art. 11',
-                'lang' => $w->catalog['suppliers'][$supplier]['lang'],
-                'why' => "The delivery note confirms $delivered instead of {$line['qty']} units. The full quantity was invoiced and paid.",
-            ]);
-        }
-
-        // Delivery note missing from the files
-        $key = $this->invoices('bramholt')[1];
-        $f[$key]['note_missing'] = true;
+    /** The same delivery is invoiced again under a similar number, and both invoices are paid. */
+    protected function duplicate(Random $r, string $key, string $format, array $emails = []): string
+    {
+        $w = $this->world;
+        $f = &$w->facts['invoices'];
+        $copy = "$key-copy";
+        $first = $f[$key]['number'];
+        $number = str_contains($first, '-') ? str_replace('-', '/', $first) : "$first-1";
+        $f[$copy] =
+            [
+                'number' => $number,
+                'date' => World::weekday($f[$key]['date'], $r->int(6, 12)),
+                'format' => $format,
+                'copy_of' => $key,
+            ] + $f[$key];
+        $f[$copy]['due'] = World::shift($f[$copy]['date'], '+30 days');
+        $f[$copy]['sequence'] += 3;
+        $this->store($copy);
+        $this->payment($copy, false);
         $w->plant('problem', [
+            'type' => 'duplicate_invoice',
+            'title' => "Invoice $number repeats invoice $first and was also paid",
+            'docs' => ["invoice_$key", "invoice_$copy", "note_$key-0", ...$emails],
+            'records' => ["invoices:$key", "invoices:$copy", "payments:inv-$key", "payments:inv-$copy"],
+            'found' => ['paid_twice' => $f[$key]['total']],
+            'correct' => ['payable_once' => $f[$key]['total']],
+            'law' => 'ACA art. 11',
+            'lang' => $this->language($key),
+            'why' => "Both invoices name the same delivery note {$f[$key]['notes'][0]['number']}, order, quantities and total.",
+        ]);
+
+        return $copy;
+    }
+
+    /**
+     * Less was delivered than invoiced.
+     *
+     * @return array{delivered: float, ordered: float} values for the e-mail
+     */
+    protected function shortDelivery(Random $r, string $key, array $emails = []): array
+    {
+        $w = $this->world;
+        $f = &$w->facts['invoices'][$key];
+        $line = $f['lines'][0];
+        $step = $w->catalog['products'][$line['product']]['qty'][2];
+        $delivered = $line['qty'] - $step * $r->int(1, 2);
+        $f['notes'][0]['delivered'][$line['product']] = $delivered;
+        $f['notes'][0]['remark'] = 'short';
+        $w->plant('problem', [
+            'type' => 'short_delivery_invoiced_in_full',
+            'title' => "Invoice {$f['number']} charges goods that were not delivered",
+            'docs' => ["invoice_$key", "note_$key-0", ...$emails],
+            'records' => ["invoices:$key", "invoice_lines:$key-0", "payments:inv-$key"],
+            'found' => ['invoiced_quantity' => $line['qty']],
+            'correct' => [
+                'delivered_quantity' => $delivered,
+                'overcharge_without_vat' => round(($line['qty'] - $delivered) * $line['price'], 2),
+            ],
+            'law' => 'ACA art. 11',
+            'lang' => $this->language($key),
+            'why' => "The delivery note confirms $delivered instead of {$line['qty']} units. The full quantity was invoiced and paid.",
+        ]);
+
+        return ['delivered' => $delivered, 'ordered' => $line['qty']];
+    }
+
+    protected function missingNote(string $key): void
+    {
+        $f = &$this->world->facts['invoices'][$key];
+        $f['note_missing'] = true;
+        $this->world->plant('problem', [
             'type' => 'missing_delivery_note',
-            'title' => "Delivery note {$f[$key]['notes'][0]['number']} is missing",
+            'title' => "Delivery note {$f['notes'][0]['number']} is missing",
             'docs' => ["invoice_$key"],
             'records' => ["invoices:$key", "payments:inv-$key"],
             'found' => null,
-            'correct' => ['expected_document' => $f[$key]['notes'][0]['number']],
+            'correct' => ['expected_document' => $f['notes'][0]['number']],
             'law' => 'ACA art. 11 and 15',
-            'lang' => 'en',
+            'lang' => $this->language($key),
             'why' => 'The invoice for goods was paid, but the delivery note it names is not among the documents.',
         ]);
+    }
 
-        // Electronic invoice without the supplier's tax number
-        $key = $this->invoices('selamget')[2];
-        $f[$key]['format'] = 'xml';
-        $f[$key]['omit'] = 'supplier_tax';
-        $w->plant('problem', [
+    /** Electronic invoice without the supplier's tax number. */
+    protected function missingTaxNumber(string $key): void
+    {
+        $f = &$this->world->facts['invoices'][$key];
+        $f['format'] = 'xml';
+        $f['omit'] = 'supplier_tax';
+        $this->world->plant('problem', [
             'type' => 'missing_invoice_field',
-            'title' => "Electronic invoice {$f[$key]['number']} has no supplier tax number",
+            'title' => "Electronic invoice {$f['number']} has no supplier tax number",
             'docs' => ["invoice_$key"],
             'records' => ["invoices:$key"],
             'found' => null,
-            'correct' => ['tax_number' => $w->tables['suppliers']['selamget']['tax_number']],
+            'correct' => ['tax_number' => $this->world->tables['suppliers'][$f['supplier']]['tax_number']],
             'law' => 'ACA art. 9',
-            'lang' => 'am',
+            'lang' => $this->language($key),
             'why' => 'The tax number of the supplier is mandatory on every invoice.',
         ]);
-
-        // Wrong total
-        $key = $this->invoices('suvarnika')[1];
-        $right = $f[$key]['total'];
-        $f[$key]['total'] = round($right + $r->int(3, 9) * 30, 2);
-        $this->store($key);
-        $w->plant('problem', [
-            'type' => 'wrong_total',
-            'title' => "The total of invoice {$f[$key]['number']} is wrong",
-            'docs' => ["invoice_$key"],
-            'records' => ["invoices:$key", "payments:inv-$key"],
-            'found' => ['total' => $f[$key]['total']],
-            'correct' => ['total' => $right],
-            'law' => 'ACA art. 10',
-            'lang' => 'hi',
-            'why' => 'Subtotal plus VAT gives a lower amount than the total that was invoiced and paid.',
-        ]);
-
-        $this->plantCash($r);
-        $this->plantHarmless($r);
-        $this->plantMess();
-        $this->formats();
     }
 
-    private function plantCash(Random $r): void
+    protected function wrongTotal(Random $r, string $key): void
+    {
+        $f = &$this->world->facts['invoices'][$key];
+        $right = $f['total'];
+        $f['total'] = round($right + $r->int(3, 9) * 30, 2);
+        $this->store($key);
+        $this->world->plant('problem', [
+            'type' => 'wrong_total',
+            'title' => "The total of invoice {$f['number']} is wrong",
+            'docs' => ["invoice_$key"],
+            'records' => ["invoices:$key", "payments:inv-$key"],
+            'found' => ['total' => $f['total']],
+            'correct' => ['total' => $right],
+            'law' => 'ACA art. 10',
+            'lang' => $this->language($key),
+            'why' => 'Subtotal plus VAT gives a lower amount than the total that was invoiced and paid.',
+        ]);
+    }
+
+    protected function notInLedger(string $key): void
     {
         $w = $this->world;
-        $f = $w->facts['invoices'];
-
-        $key = $this->invoices('samnang')[3];
+        $f = $w->facts['invoices'][$key];
         $this->payment($key, true);
         $w->facts['ledger_missing'][] = "inv-$key";
         $w->plant('problem', [
             'type' => 'cash_payment_not_in_ledger',
-            'title' => "Cash payment for invoice {$f[$key]['number']} is not in the cash ledger",
+            'title' => "Cash payment for invoice {$f['number']} is not in the cash ledger",
             'docs' => ["invoice_$key"],
             'records' => ["payments:inv-$key", "invoices:$key"],
             'found' => null,
-            'correct' => ['ledger_entry' => $f[$key]['total']],
+            'correct' => ['ledger_entry' => $f['total']],
             'law' => 'ACA art. 4',
-            'lang' => 'km',
+            'lang' => $this->language($key),
             'why' => 'The payment record shows a cash payment, but the cash ledger has no entry with its reference.',
         ]);
+    }
 
-        $key = $this->invoices('suvarnika')[3];
+    /** The cash ledger shows a higher amount than was paid. */
+    protected function twoVersions(Random $r, string $key, string $email): void
+    {
+        $w = $this->world;
+        $f = $w->facts['invoices'][$key];
         $this->payment($key, true);
         $extra = $r->int(4, 9) * 100;
-        $w->facts['ledger_amount']["inv-$key"] = round($f[$key]['total'] + $extra, 2);
-        $w->facts['two_versions'] = $key;
+        $w->facts['ledger_amount']["inv-$key"] = round($f['total'] + $extra, 2);
         $w->plant('problem', [
             'type' => 'two_versions_of_payment',
-            'title' => "Two amounts for the cash payment of invoice {$f[$key]['number']}",
-            'docs' => ["invoice_$key", 'email_two_versions'],
+            'title' => "Two amounts for the cash payment of invoice {$f['number']}",
+            'docs' => ["invoice_$key", $email],
             'records' => ["payments:inv-$key", "cash_ledger:inv-$key"],
             'found' => ['ledger' => $w->facts['ledger_amount']["inv-$key"]],
-            'correct' => ['paid' => $f[$key]['total'], 'difference' => $extra],
+            'correct' => ['paid' => $f['total'], 'difference' => $extra],
             'law' => 'ACA art. 5',
-            'lang' => 'hi',
+            'lang' => $this->language($key),
             'why' =>
                 'The payment record, the invoice and the supplier’s e-mail show the lower amount, the cash ledger a higher one.',
         ]);
     }
 
-    private function plantHarmless(Random $r): void
+    /** Harmless: the first invoice with this product after a signed amendment. */
+    protected function afterAmendment(string $supplier, string $product, string $from, array $emails = []): void
+    {
+        $f = $this->world->facts['invoices'];
+        $key =
+            array_find(
+                $this->invoices($supplier),
+                fn($k) => $f[$k]['order_date'] >= $from && in_array($product, array_column($f[$k]['lines'], 'product'), true),
+            ) ?? throw new RuntimeException("No invoice of $supplier with $product after the amendment");
+        $this->world->plant('harmless', [
+            'type' => 'price_increase_with_amendment',
+            'title' => "Invoice {$f[$key]['number']} is above the first contract, but follows a signed amendment",
+            'docs' => ["invoice_$key", "contract_$supplier", "contract_{$supplier}_amendment", ...$emails],
+            'records' => ["invoices:$key"],
+            'lang' => $this->language($key),
+            'why' => 'The amendment was signed by both parties before the order.',
+        ]);
+    }
+
+    /** Harmless: equal amounts for different periods. */
+    protected function equalInvoices(string $a, string $b): void
     {
         $w = $this->world;
         $f = &$w->facts['invoices'];
-
-        $after = array_values(
-            array_filter($this->invoices('orvelle'), fn($k) => $f[$k]['order_date'] >= self::AMENDMENT_START),
-        )[0];
-        if (!in_array('cement', array_column($f[$after]['lines'], 'product'), true)) {
-            throw new RuntimeException('The invoice after the amendment must contain cement');
-        }
-        $w->plant('harmless', [
-            'type' => 'price_increase_with_amendment',
-            'title' => "Invoice {$f[$after]['number']} is above the first contract, but follows a signed amendment",
-            'docs' => ["invoice_$after", 'contract_orvelle', 'contract_orvelle_amendment', 'email_amendment_sent'],
-            'records' => ["invoices:$after"],
-            'lang' => 'fr',
-            'why' => 'The amendment was signed by both parties before the order.',
-        ]);
-
-        [$a, $b] = array_slice($this->invoices('fennick'), 1, 2);
         $f[$b]['lines'] = $f[$a]['lines'];
         $this->price($b);
-        $w->tables['order_lines']["$b-0"]['quantity'] = $f[$b]['lines'][0]['qty'];
+        foreach ($f[$b]['lines'] as $n => $line) {
+            $w->tables['order_lines']["$b-$n"]['quantity'] = $line['qty'];
+        }
         $w->plant('harmless', [
             'type' => 'equal_invoices_for_different_months',
             'title' => "Invoices {$f[$a]['number']} and {$f[$b]['number']} have equal amounts for different months",
             'docs' => ["invoice_$a", "invoice_$b"],
             'records' => ["invoices:$a", "invoices:$b"],
-            'lang' => 'en',
+            'lang' => $this->language($a),
             'why' => 'The service periods differ, so this is not a duplicate.',
         ]);
+    }
 
-        $key = $this->invoices('bramholt')[0];
-        $line = $f[$key]['lines'][0];
+    /** Harmless: two delivery notes for one order. */
+    protected function deliveryInTwoParts(Random $r, string $key): void
+    {
+        $w = $this->world;
+        $f = &$w->facts['invoices'][$key];
+        $line = $f['lines'][0];
         $first = (int) (floor(($line['qty'] * $r->int(50, 70)) / 1000) * 10);
-        $note = $f[$key]['notes'][0];
-        $f[$key]['notes'][0]['delivered'][$line['product']] = $first;
-        $f[$key]['notes'][0]['remark'] = 'part';
-        $f[$key]['notes'][1] = [
+        $note = $f['notes'][0];
+        $f['notes'][0]['delivered'][$line['product']] = $first;
+        $f['notes'][0]['remark'] = 'part';
+        $f['notes'][1] = [
             'number' => $note['number'] . '-2',
             'date' => World::weekday($note['date'], 2),
             'delivered' => [$line['product'] => $line['qty'] - $first],
@@ -515,75 +603,95 @@ final class Purchasing
             'title' => "Order {$w->tables['orders'][$key]['order_number']} was delivered in two parts",
             'docs' => ["invoice_$key", "note_$key-0", "note_$key-1"],
             'records' => ["invoices:$key"],
-            'lang' => 'en',
+            'lang' => $this->language($key),
             'why' => 'Both delivery notes together show the full quantity.',
         ]);
+    }
 
-        $key = $this->invoices('hanlan')[1];
-        $line = &$f[$key]['lines'][0];
+    /** Harmless: less was delivered, and the invoice was reduced. */
+    protected function shortInvoicedCorrectly(string $key): void
+    {
+        $w = $this->world;
+        $f = &$w->facts['invoices'][$key];
+        $line = &$f['lines'][0];
         $step = $w->catalog['products'][$line['product']]['qty'][2];
-        $f[$key]['notes'][0]['delivered'][$line['product']] = $line['qty'] -= $step;
-        $f[$key]['notes'][0]['remark'] = 'short';
+        $f['notes'][0]['delivered'][$line['product']] = $line['qty'] -= $step;
+        $f['notes'][0]['remark'] = 'short';
         unset($line);
         $this->price($key);
         $w->plant('harmless', [
             'type' => 'short_delivery_invoiced_correctly',
-            'title' => "Invoice {$f[$key]['number']} charges only the delivered quantity",
+            'title' => "Invoice {$f['number']} charges only the delivered quantity",
             'docs' => ["invoice_$key", "note_$key-0"],
             'records' => ["invoices:$key", "orders:$key"],
-            'lang' => 'zh',
+            'lang' => $this->language($key),
             'why' => 'Less was delivered than ordered, but the invoice was reduced accordingly.',
         ]);
     }
 
-    /** Untidy records that are not violations. */
-    private function plantMess(): void
+    /**
+     * Untidy: the same supplier was entered twice.
+     *
+     * @param  list<string>  $invoices  filed under the second record
+     */
+    protected function doubleSupplier(string $supplier, string $name, string $nativeName, array $invoices): void
     {
         $w = $this->world;
-        $f = $w->facts['invoices'];
-
-        $double = $w->tables['suppliers']['stalmeria'];
-        $double['name'] = 'OOO Stalmeria';
-        $double['native_name'] = 'ООО Стальмерия';
-        $double['phone'] = null;
-        $w->add('suppliers', 'stalmeria-double', $double);
-        $key = $this->invoices('stalmeria')[2];
-        $w->tables['invoices'][$key]['supplier_id'] = '@suppliers:stalmeria-double';
-        $w->tables['orders'][$key]['supplier_id'] = '@suppliers:stalmeria-double';
+        $double = ['name' => $name, 'native_name' => $nativeName, 'phone' => null] + $w->tables['suppliers'][$supplier];
+        $w->add('suppliers', "$supplier-double", array_replace($w->tables['suppliers'][$supplier], $double));
+        foreach ($invoices as $key) {
+            $w->tables['invoices'][$key]['supplier_id'] = "@suppliers:$supplier-double";
+            $w->tables['orders'][$key]['supplier_id'] = "@suppliers:$supplier-double";
+        }
+        $latin = explode(' ', $w->catalog['suppliers'][$supplier]['latin'])[0];
         $w->plant('mess', [
             'type' => 'duplicate_supplier_record',
-            'title' => 'Stalmeria has two supplier records',
-            'records' => ['suppliers:stalmeria', 'suppliers:stalmeria-double', "invoices:$key"],
-            'lang' => 'ru',
+            'title' => "$latin has two supplier records",
+            'records' => [
+                "suppliers:$supplier",
+                "suppliers:$supplier-double",
+                ...array_map(fn($key) => "invoices:$key", $invoices),
+            ],
+            'lang' => $w->catalog['suppliers'][$supplier]['lang'],
             'why' =>
-                'Both records have the same tax number and bank account. One invoice is filed under the second record.',
+                'Both records have the same tax number and bank account. ' .
+                (count($invoices) === 1 ? 'One invoice is' : 'Some invoices are') .
+                ' filed under the second record.',
         ]);
+    }
 
-        $key = $this->invoices('fennick')[3];
+    protected function missingLink(string $key): void
+    {
+        $w = $this->world;
         $w->tables['invoices'][$key]['order_id'] = null;
         $w->plant('mess', [
             'type' => 'missing_link',
-            'title' => "Invoice {$f[$key]['number']} is not linked to its order",
+            'title' => "Invoice {$w->facts['invoices'][$key]['number']} is not linked to its order",
             'docs' => ["invoice_$key"],
             'records' => ["invoices:$key", "orders:$key"],
-            'lang' => 'en',
+            'lang' => $this->language($key),
             'why' => 'The order exists and is named on the invoice.',
         ]);
+    }
 
-        $key = $this->invoices('fennick')[4];
-        $right = $f[$key]['total'];
+    /** Untidy: two digits of the total were swapped in the database. */
+    protected function typingError(string $key): void
+    {
+        $w = $this->world;
+        $f = $w->facts['invoices'][$key];
+        $right = $f['total'];
         $digits = str_replace('.', '', number_format($right, 2, '.', ''));
         for ($i = strlen($digits) - 3; $i > 0 && $digits[$i] === $digits[$i - 1]; $i--);
         [$digits[$i], $digits[$i - 1]] = [$digits[$i - 1], $digits[$i]];
         $w->tables['invoices'][$key]['total'] = (int) $digits / 100;
         $w->plant('mess', [
             'type' => 'typing_error_in_database',
-            'title' => "The database shows a wrong total for invoice {$f[$key]['number']}",
+            'title' => "The database shows a wrong total for invoice {$f['number']}",
             'docs' => ["invoice_$key"],
             'records' => ["invoices:$key", "payments:inv-$key"],
             'found' => ['database_total' => (int) $digits / 100],
             'correct' => ['total' => $right],
-            'lang' => 'en',
+            'lang' => $this->language($key),
             'why' => 'Two digits were swapped when the invoice was entered. The document and the payment are correct.',
         ]);
     }

@@ -7,23 +7,33 @@ namespace Generator;
 use DateTimeImmutable;
 
 /** Employees, contracts, working hours, wages and safety training. */
-final class People
+class People
 {
-    private Random $random;
+    private const OVERTIME_FACTOR = 1.5;
 
-    public function __construct(private readonly World $world)
-    {
-        $this->random = new Random($world->seed, 'people');
+    private const INCOME_TAX = 0.1;
+
+    /** Regular hours per day */
+    private const DAY = 8;
+
+    protected Random $random;
+
+    /** @param array<string, array<string, array<string, mixed>>> $people people by department, office or site, that this object creates records for */
+    public function __construct(
+        protected readonly World $world,
+        private readonly array $people,
+        string $stream = 'people',
+    ) {
+        $this->random = new Random($world->seed, $stream);
     }
 
     public function history(): void
     {
         $w = $this->world;
-        $starts = ['km1' => '2023-05-15', 'hi1' => '2024-02-05', 'am1' => '2024-04-08', 'ar1' => '2024-03-11'];
-        foreach (['staff' => 'office', 'workers' => 'site'] as $group => $department) {
-            foreach ($w->catalog[$group] as $key => $person) {
+        foreach ($this->people as $department => $people) {
+            foreach ($people as $key => $person) {
                 $onSite = $department === 'site' || $key === 'site';
-                $start = $starts[$key] ?? World::weekday('2022-03-01', $this->random->int(0, 640));
+                $start = $this->start($key);
                 $w->add('employees', $key, [
                     'name' => $person['name'],
                     'native_name' => $person['native'],
@@ -41,7 +51,7 @@ final class People
                     'valid_to' => null,
                     'hourly_rate' => $rate,
                     'monthly_salary' => $salary,
-                    'overtime_factor' => 1.5,
+                    'overtime_factor' => self::OVERTIME_FACTOR,
                 ]);
                 if ($onSite) {
                     $this->trainings($key, $start);
@@ -49,6 +59,14 @@ final class People
                 $this->months($key, $start, $rate, $salary);
             }
         }
+    }
+
+    /** First day of work. */
+    protected function start(string $key): string
+    {
+        $fixed = ['km1' => '2023-05-15', 'hi1' => '2024-02-05', 'am1' => '2024-04-08', 'ar1' => '2024-03-11'];
+
+        return $fixed[$key] ?? World::weekday('2022-03-01', $this->random->int(0, 640));
     }
 
     private function trainings(string $key, string $start): void
@@ -89,9 +107,9 @@ final class People
                 $this->world->add('timesheets', "$key-$date", [
                     'employee_id' => "@employees:$key",
                     'work_date' => $date,
-                    'hours' => 8 + $extra,
+                    'hours' => self::DAY + $extra,
                 ]);
-                $regular += 8;
+                $regular += self::DAY;
                 $overtime += $extra;
             }
             $next = $month->modify('+1 month');
@@ -121,10 +139,10 @@ final class People
     {
         $row = &$this->world->tables['payroll'][$key];
         if ($row['hourly_rate'] !== null) {
-            $row['overtime_pay'] = round($row['overtime_hours'] * $row['hourly_rate'] * 1.5, 2);
+            $row['overtime_pay'] = round($row['overtime_hours'] * $row['hourly_rate'] * self::OVERTIME_FACTOR, 2);
             $row['gross'] = round($row['regular_hours'] * $row['hourly_rate'] + $row['overtime_pay'], 2);
         }
-        $row['income_tax'] = round($row['gross'] * 0.1, 2);
+        $row['income_tax'] = round($row['gross'] * self::INCOME_TAX, 2);
         $row['net'] = round($row['gross'] - $row['income_tax'] - $row['other_deductions'], 2);
     }
 
@@ -142,210 +160,286 @@ final class People
 
     public function plant(): void
     {
-        $w = $this->world;
-        $r = new Random($w->seed, 'people-errors');
-        $payroll = &$w->tables['payroll'];
-        $contracts = $w->tables['employment_contracts'];
-        $name = fn(string $key) => $w->catalog['workers'][$key]['name'];
+        $r = new Random($this->world->seed, 'people-errors');
+        $facts = &$this->world->facts;
+        $facts['overtime'] = $this->unpaidOvertime($r, 'km1', '2025-06', ['email_overtime_question']);
+        $facts['late'] = $this->lateWage($r, 'fr1', '2024-10', ['email_late_wages']);
+        $this->missingWage('en1', '2025-08');
+        $facts['low_rate'] = $this->payBelowContract($r, 'am1', ['2025-09', '2025-10', '2025-11', '2025-12'], [
+            'contract_employment_am1',
+            'email_rate_question',
+        ]);
+        $facts['fine'] = $this->fine($r, 'zh1', '2025-04', ['email_fine_question']);
+        $this->missingContract('ru1');
+        $this->passports($r);
+        $this->expiredTraining('ar1');
 
-        // Unpaid overtime
-        $period = '2025-06';
-        $days = array_values(
-            array_filter(array_keys($w->tables['timesheets']), fn($k) => str_starts_with($k, "km1-$period")),
-        );
+        $facts['consent'] = $this->housing($r, 'hi1', ['email_consent_form']);
+        $this->paidOnLastDay('ru2', '2025-01');
+        $this->overtimePaid('am2');
+        $facts['passport_copy'] = '2025-04-16';
+        $this->world->plant('harmless', [
+            'type' => 'passport_returned_same_day',
+            'title' => "The passport of {$this->name('km2')} was copied and returned",
+            'docs' => ['email_passport_copy'],
+            'law' => 'LPA art. 14',
+            'lang' => 'km',
+            'why' => 'Copying a passport is permitted if it is returned on the same day.',
+        ]);
+    }
+
+    private function name(string $key): string
+    {
+        return $this->world->catalog['workers'][$key]['name'];
+    }
+
+    private function language(string $key): string
+    {
+        return $this->world->catalog['workers'][$key]['lang'];
+    }
+
+    /** @return array{period: string, hours: int} values for the e-mail */
+    protected function unpaidOvertime(Random $r, string $key, string $period, array $docs = []): array
+    {
+        $w = $this->world;
+        $sheets = &$w->tables['timesheets'];
+        $days = array_values(array_filter(array_keys($sheets), fn($k) => str_starts_with($k, "$key-$period")));
         foreach ($days as $i => $day) {
-            $w->tables['timesheets'][$day]['hours'] = 8 + ($i % 2 === 0 ? $r->int(1, 3) : 0);
+            $sheets[$day]['hours'] = self::DAY + ($i % 2 === 0 ? $r->int(1, 3) : 0);
         }
-        $hours = array_sum(array_map(fn($k) => $w->tables['timesheets'][$k]['hours'] - 8, $days));
-        $payroll["km1-$period"]['overtime_hours'] = 0;
-        $this->calculate("km1-$period");
-        $rate = $contracts['km1']['hourly_rate'];
-        $w->facts['overtime'] = ['period' => $period, 'hours' => $hours];
+        $hours = array_sum(array_map(fn($k) => $sheets[$k]['hours'] - self::DAY, $days));
+        $w->tables['payroll']["$key-$period"]['overtime_hours'] = 0;
+        $this->calculate("$key-$period");
+        $rate = $w->tables['employment_contracts'][$key]['hourly_rate'];
+        $long = array_values(array_filter($days, fn($k) => $sheets[$k]['hours'] > self::DAY));
         $w->plant('problem', [
             'type' => 'unpaid_overtime',
-            'title' => "{$name('km1')} received no overtime pay for $period",
-            'docs' => ['email_overtime_question'],
-            'records' => [
-                "payroll:km1-$period",
-                ...array_values(
-                    array_map(
-                        fn($k) => "timesheets:$k",
-                        array_filter($days, fn($k) => $w->tables['timesheets'][$k]['hours'] > 8),
-                    ),
-                ),
-            ],
+            'title' => "{$this->name($key)} received no overtime pay for $period",
+            'docs' => $docs,
+            'records' => ["payroll:$key-$period", ...array_map(fn($k) => "timesheets:$k", $long)],
             'found' => ['overtime_hours_paid' => 0],
-            'correct' => ['overtime_hours' => $hours, 'overtime_pay' => round($hours * $rate * 1.5, 2)],
+            'correct' => [
+                'overtime_hours' => $hours,
+                'overtime_pay' => round($hours * $rate * self::OVERTIME_FACTOR, 2),
+            ],
             'law' => 'LPA art. 6',
-            'lang' => 'km',
+            'lang' => $this->language($key),
             'why' => "The time records show $hours hours above 8 hours per day. The wage record shows none.",
         ]);
 
-        // Late wage
-        $period = '2024-10';
-        $late = World::weekday('2024-11-05', $r->int(12, 18));
-        $payroll["fr1-$period"]['paid_date'] = $late;
-        $w->facts['late'] = ['period' => $period, 'date' => $late];
-        $w->plant('problem', [
+        return ['period' => $period, 'hours' => $hours];
+    }
+
+    /** Last day on which the wage of a month may be paid. */
+    private static function latestDay(string $period): string
+    {
+        return World::shift("$period-05", '+1 month');
+    }
+
+    /** @return array{period: string, date: string} values for the e-mail */
+    protected function lateWage(Random $r, string $key, string $period, array $docs = []): array
+    {
+        $latest = self::latestDay($period);
+        $late = World::weekday($latest, $r->int(12, 18));
+        $this->world->tables['payroll']["$key-$period"]['paid_date'] = $late;
+        $this->world->plant('problem', [
             'type' => 'late_wage',
-            'title' => "The $period wage of {$name('fr1')} was paid late",
-            'docs' => ['email_late_wages'],
-            'records' => ["payroll:fr1-$period"],
+            'title' => "The $period wage of {$this->name($key)} was paid late",
+            'docs' => $docs,
+            'records' => ["payroll:$key-$period"],
             'found' => ['paid_date' => $late],
-            'correct' => ['latest_date' => '2024-11-05'],
+            'correct' => ['latest_date' => $latest],
             'law' => 'LPA art. 8',
-            'lang' => 'fr',
+            'lang' => $this->language($key),
             'why' => 'Wages are due by the 5th day of the following month.',
         ]);
 
-        // Missing wage
-        $period = '2025-08';
-        $payroll["en1-$period"]['paid_date'] = null;
-        $w->plant('problem', [
+        return ['period' => $period, 'date' => $late];
+    }
+
+    protected function missingWage(string $key, string $period): void
+    {
+        $row = &$this->world->tables['payroll']["$key-$period"];
+        $row['paid_date'] = null;
+        $this->world->plant('problem', [
             'type' => 'missing_wage',
-            'title' => "The $period wage of {$name('en1')} was never paid",
-            'records' => ["payroll:en1-$period"],
+            'title' => "The $period wage of {$this->name($key)} was never paid",
+            'records' => ["payroll:$key-$period"],
             'found' => ['paid_date' => null],
-            'correct' => ['net' => $payroll["en1-$period"]['net'], 'latest_date' => '2025-09-05'],
+            'correct' => ['net' => $row['net'], 'latest_date' => self::latestDay($period)],
             'law' => 'LPA art. 8',
-            'lang' => 'en',
+            'lang' => $this->language($key),
             'why' => 'The wage was calculated, but there is no payment date. Later wages were paid.',
         ]);
+    }
 
-        // Pay below the contract rate
-        $rate = $contracts['am1']['hourly_rate'];
+    /**
+     * @param  list<string>  $periods  four months
+     * @return array{from: string, contract: float, paid: float} values for the e-mail
+     */
+    protected function payBelowContract(Random $r, string $key, array $periods, array $docs): array
+    {
+        $w = $this->world;
+        $rate = $w->tables['employment_contracts'][$key]['hourly_rate'];
         $low = $rate - $r->int(2, 3) / 2;
         $records = [];
         $missing = 0.0;
-        foreach (['2025-09', '2025-10', '2025-11', '2025-12'] as $period) {
-            $before = $payroll["am1-$period"]['gross'];
-            $payroll["am1-$period"]['hourly_rate'] = $low;
-            $this->calculate("am1-$period");
-            $missing += $before - $payroll["am1-$period"]['gross'];
-            $records[] = "payroll:am1-$period";
+        foreach ($periods as $period) {
+            $row = &$w->tables['payroll']["$key-$period"];
+            $before = $row['gross'];
+            $row['hourly_rate'] = $low;
+            $this->calculate("$key-$period");
+            $missing += $before - $row['gross'];
+            $records[] = "payroll:$key-$period";
+            unset($row);
         }
-        $w->facts['low_rate'] = ['from' => '2025-09', 'contract' => $rate, 'paid' => $low];
         $w->plant('problem', [
             'type' => 'pay_below_contract',
-            'title' => "{$name('am1')} was paid below the contract rate from 2025-09",
-            'docs' => ['contract_employment_am1', 'email_rate_question'],
-            'records' => ['employment_contracts:am1', ...$records],
+            'title' => "{$this->name($key)} was paid below the contract rate from $periods[0]",
+            'docs' => $docs,
+            'records' => ["employment_contracts:$key", ...$records],
             'found' => ['hourly_rate' => $low],
             'correct' => ['hourly_rate' => $rate, 'missing_gross' => round($missing, 2)],
             'law' => 'LPA art. 9',
-            'lang' => 'am',
+            'lang' => $this->language($key),
             'why' => 'The signed contract was not changed, but the wage records use a lower rate for four months.',
         ]);
 
-        // Fine deducted from a wage
-        $period = '2025-04';
+        return ['from' => $periods[0], 'contract' => $rate, 'paid' => $low];
+    }
+
+    /** @return array{period: string, amount: int} values for the e-mail */
+    protected function fine(
+        Random $r,
+        string $key,
+        string $period,
+        array $docs = [],
+        string $reason = 'Fine for lateness',
+    ): array {
         $fine = $r->int(12, 24) * 10;
-        $this->deduct("zh1-$period", $fine, 'Fine for lateness', null);
-        $w->facts['fine'] = ['period' => $period, 'amount' => $fine];
-        $w->plant('problem', [
+        $this->deduct("$key-$period", $fine, $reason, null);
+        $this->world->plant('problem', [
             'type' => 'illegal_deduction',
-            'title' => "A fine was deducted from the $period wage of {$name('zh1')}",
-            'docs' => ['email_fine_question'],
-            'records' => ["payroll:zh1-$period", "payroll_deductions:zh1-$period"],
+            'title' => "A fine was deducted from the $period wage of {$this->name($key)}",
+            'docs' => $docs,
+            'records' => ["payroll:$key-$period", "payroll_deductions:$key-$period"],
             'found' => ['deduction' => $fine],
             'correct' => ['deduction' => 0],
             'law' => 'LPA art. 11',
-            'lang' => 'zh',
+            'lang' => $this->language($key),
             'why' => 'Fines may never be deducted from wages, and there is no written consent.',
         ]);
 
-        // Worker without contract
-        unset($w->tables['employment_contracts']['ru1']);
+        return ['period' => $period, 'amount' => $fine];
+    }
+
+    protected function missingContract(string $key): void
+    {
+        $w = $this->world;
+        unset($w->tables['employment_contracts'][$key]);
         $w->plant('problem', [
             'type' => 'missing_employment_contract',
-            'title' => "{$name('ru1')} has no employment contract",
-            'records' => ['employees:ru1'],
-            'correct' => ['contract_signed_before' => $w->tables['employees']['ru1']['start_date']],
+            'title' => "{$this->name($key)} has no employment contract",
+            'records' => ["employees:$key"],
+            'correct' => ['contract_signed_before' => $w->tables['employees'][$key]['start_date']],
             'law' => 'LPA art. 3',
-            'lang' => 'ru',
+            'lang' => $this->language($key),
             'why' => 'The worker has time and wage records for the whole period, but no contract.',
         ]);
+    }
 
-        // Passports in the safe
-        $w->facts['passports'] = ['count' => $r->int(4, 6), 'since' => '2025-02-10', 'found' => '2025-05-19'];
+    /** Passports in the safe of the site office. */
+    private function passports(Random $r): void
+    {
+        $w = $this->world;
+        $facts = ['count' => $r->int(4, 6), 'since' => '2025-02-10', 'found' => '2025-05-19'];
+        $w->facts['passports'] = $facts;
         $w->plant('problem', [
             'type' => 'passports_held',
-            'title' => "{$w->facts['passports']['count']} passports of workers were kept in the site office safe",
+            'title' => "{$facts['count']} passports of workers were kept in the site office safe",
             'docs' => ['email_passports'],
-            'found' => ['passports' => $w->facts['passports']['count'], 'since' => '2025-02-10'],
+            'found' => ['passports' => $facts['count'], 'since' => $facts['since']],
             'correct' => ['return' => 'same day'],
             'law' => 'LPA art. 14',
             'lang' => 'ar',
             'why' =>
                 'An employer may not keep passports. The procurement officer found them and asked for their return.',
         ]);
+    }
 
-        // Safety training not repeated
-        $last = $w->tables['trainings']['ar1-0']['training_date'];
-        for ($i = 1; isset($w->tables['trainings']["ar1-$i"]); $i++) {
-            unset($w->tables['trainings']["ar1-$i"]);
+    /** The safety training was not repeated. */
+    protected function expiredTraining(string $key): void
+    {
+        $trainings = &$this->world->tables['trainings'];
+        $last = $trainings["$key-0"]['training_date'];
+        for ($i = 1; isset($trainings["$key-$i"]); $i++) {
+            unset($trainings["$key-$i"]);
         }
-        $w->plant('problem', [
+        $this->world->plant('problem', [
             'type' => 'missing_safety_training',
-            'title' => "The safety training of {$name('ar1')} expired",
-            'records' => ['employees:ar1', 'trainings:ar1-0'],
+            'title' => "The safety training of {$this->name($key)} expired",
+            'records' => ["employees:$key", "trainings:$key-0"],
             'found' => ['last_training' => $last],
             'correct' => ['repeat_until' => World::shift($last, '+12 months')],
             'law' => 'LPA art. 17',
-            'lang' => 'ar',
+            'lang' => $this->language($key),
             'why' => 'The training must be repeated every 12 months. The worker continued on site without it.',
         ]);
+    }
 
-        // Harmless look-alikes
+    /**
+     * Harmless: a deduction with written consent.
+     *
+     * @return array{reference: string, amount: int, from: string} values for the e-mail
+     */
+    protected function housing(Random $r, string $key, array $docs = []): array
+    {
         $consent = 'CF-2025-' . sprintf('%03d', $r->int(10, 90));
         $rent = $r->int(9, 14) * 10;
         for ($m = 3; $m <= 12; $m++) {
-            $this->deduct(sprintf('hi1-2025-%02d', $m), $rent, 'Housing', $consent);
+            $this->deduct(sprintf('%s-2025-%02d', $key, $m), $rent, 'Housing', $consent);
         }
-        $w->facts['consent'] = ['reference' => $consent, 'amount' => $rent, 'from' => '2025-03-01'];
-        $w->plant('harmless', [
+        $this->world->plant('harmless', [
             'type' => 'deduction_with_consent',
-            'title' => "Housing deduction of {$name('hi1')}",
-            'docs' => ['email_consent_form'],
-            'records' => ['payroll_deductions:hi1-2025-03'],
+            'title' => "Housing deduction of {$this->name($key)}",
+            'docs' => $docs,
+            'records' => ["payroll_deductions:$key-2025-03"],
             'law' => 'LPA art. 11',
-            'lang' => 'hi',
+            'lang' => $this->language($key),
             'why' => 'There is written consent and the amount is below 10% of the gross wage.',
         ]);
 
-        $payroll['ru2-2025-01']['paid_date'] = '2025-02-05';
-        $w->plant('harmless', [
+        return ['reference' => $consent, 'amount' => $rent, 'from' => '2025-03-01'];
+    }
+
+    /** Harmless: the wage was still in time. */
+    protected function paidOnLastDay(string $key, string $period): void
+    {
+        $this->world->tables['payroll']["$key-$period"]['paid_date'] = self::latestDay($period);
+        $this->world->plant('harmless', [
             'type' => 'wage_paid_on_last_day',
-            'title' => "The 2025-01 wage of {$name('ru2')} was paid on the last permitted day",
-            'records' => ['payroll:ru2-2025-01'],
+            'title' => "The $period wage of {$this->name($key)} was paid on the last permitted day",
+            'records' => ["payroll:$key-$period"],
             'law' => 'LPA art. 8',
-            'lang' => 'ru',
+            'lang' => $this->language($key),
             'why' => 'The 5th day is still in time.',
         ]);
+    }
 
-        $key = array_values(
-            array_filter(
-                array_keys($payroll),
-                fn($k) => str_starts_with($k, 'am2-') && $payroll[$k]['overtime_hours'] >= 3,
-            ),
-        )[0];
-        $w->plant('harmless', [
+    /** Harmless: overtime that was paid. */
+    protected function overtimePaid(string $key): void
+    {
+        $month = array_find_key(
+            $this->world->tables['payroll'],
+            fn($row, $k) => str_starts_with($k, "$key-") && $row['overtime_hours'] >= 3,
+        );
+        $this->world->plant('harmless', [
             'type' => 'overtime_paid',
-            'title' => "Overtime of {$name('am2')} was paid",
-            'records' => ["payroll:$key"],
+            'title' => "Overtime of {$this->name($key)} was paid",
+            'records' => ["payroll:$month"],
             'law' => 'LPA art. 6',
-            'lang' => 'am',
+            'lang' => $this->language($key),
             'why' => 'The hours above 8 per day were paid at 1.5 times the contract rate.',
-        ]);
-
-        $w->facts['passport_copy'] = '2025-04-16';
-        $w->plant('harmless', [
-            'type' => 'passport_returned_same_day',
-            'title' => "The passport of {$name('km2')} was copied and returned",
-            'docs' => ['email_passport_copy'],
-            'law' => 'LPA art. 14',
-            'lang' => 'km',
-            'why' => 'Copying a passport is permitted if it is returned on the same day.',
         ]);
     }
 }

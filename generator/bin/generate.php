@@ -26,10 +26,10 @@ $root = rtrim($argv[1] ?? exit("Usage: php bin/generate.php <project folder> [se
 $seed = (int) ($argv[2] ?? 20260115);
 $load = fn(string $name) => require __DIR__ . "/../data/$name.php";
 
-$world = new World($seed, $load('catalog'));
-$purchasing = new Purchasing($world);
-$people = new People($world);
-$property = new Property($world);
+$world = new World($seed, $catalog = $load('catalog'));
+$purchasing = new Purchasing($world, $catalog['suppliers']);
+$people = new People($world, ['office' => $catalog['staff'], 'site' => $catalog['workers']]);
+$property = new Property($world, $catalog);
 foreach ([$purchasing, $people, $property] as $part) {
     $part->history();
 }

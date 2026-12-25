@@ -25,7 +25,42 @@ final class World
     /** @var array<string, mixed> facts that only documents need */
     public array $facts = [];
 
-    public function __construct(public readonly int $seed, public readonly array $catalog) {}
+    /** @var array<string, int> number of rows by table that already have their final place */
+    private array $fixed = [];
+
+    public function __construct(public readonly int $seed, public private(set) array $catalog) {}
+
+    /** Adds companies, people, buildings and product names. Existing entries keep their values. */
+    public function extend(array $catalog): void
+    {
+        $this->catalog = array_replace_recursive($this->catalog, $catalog);
+    }
+
+    /** Sorts the new rows. Rows that were sorted before stay in front, so they keep their IDs. */
+    public function sort(array $orderBy): void
+    {
+        foreach ($this->tables as $table => &$rows) {
+            $first = array_slice($rows, 0, $this->fixed[$table] ?? 0, true);
+            $new = array_diff_key($rows, $first);
+            if (isset($orderBy[$table])) {
+                $column = $orderBy[$table];
+                uasort($new, fn($a, $b) => $a[$column] <=> $b[$column]);
+            }
+            $rows = $first + $new;
+            $this->fixed[$table] = count($rows);
+        }
+    }
+
+    /** A path that no other document has: "a/b.pdf", then "a/b_2.pdf". */
+    public function path(string $name, string $extension): string
+    {
+        $taken = array_column($this->docs, 'path', 'path');
+        for ($path = "$name.$extension", $n = 2; isset($taken[$path]); $n++) {
+            $path = "{$name}_$n.$extension";
+        }
+
+        return $path;
+    }
 
     public function add(string $table, string $key, array $row): void
     {
@@ -51,12 +86,9 @@ final class World
 
     public function finalize(array $orderBy): void
     {
+        $this->sort($orderBy);
         $ids = [];
         foreach ($this->tables as $table => &$rows) {
-            if (isset($orderBy[$table])) {
-                $column = $orderBy[$table];
-                uasort($rows, fn($a, $b) => $a[$column] <=> $b[$column]);
-            }
             $id = 0;
             foreach ($rows as $key => &$row) {
                 $row = ['id' => ++$id] + $row;

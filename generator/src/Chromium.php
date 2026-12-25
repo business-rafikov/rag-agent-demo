@@ -60,6 +60,7 @@ final class Chromium
                 if (!is_file($out) || filesize($out) === 0) {
                     throw new RuntimeException("Chromium created no $out: " . file_get_contents("$work/$id.log"));
                 }
+                exec('rm -rf ' . escapeshellarg("$work/profile-$id") . ' ' . escapeshellarg("$work/$id.html"));
             }
             usleep(20000);
         }

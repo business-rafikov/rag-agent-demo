@@ -292,6 +292,6 @@ final class Html
             $body .= '<h2>' . self::e($title) . '</h2><p>' . self::e($text) . '</p>';
         }
 
-        return self::page('en', '', $body);
+        return self::page($d['lang'] ?? 'en', '', $body);
     }
 }
