@@ -17,6 +17,13 @@ The agent talks to one connector in the backend and does not know which AI syste
 | `AI_PRICE_CACHE_READ` | 0.20 | $ per million tokens |
 | `AI_PRICE_CACHE_WRITE` | 5.00 | $ per million tokens |
 
+**How the `AI_PRICE_*` values are used:** they are our own copy of the provider's price list and are never sent to the provider. A reply reports the tokens used, not the cost, so the backend calculates it:
+
+- Before each call: the highest possible cost, checked against the financial limits in [security.md](security.md). If it could exceed one, the call is not made.
+- After each call: the real cost, tokens used × price ÷ 1,000,000 for each of the four kinds, added to the recorded spending.
+- "Cache" is text the provider remembers from an earlier call. Writing it costs slightly more than normal input, reading it again much less. `AI_PRICE_INPUT` applies to new text that is not cached.
+- If a value is lower than the real price, the limits stop too late. Update the values when the model or its prices change. The spend limit in the provider's console is the second protection.
+
 | `AI_PROVIDER` | Connects to | Cost |
 |---|---|---|
 | `anthropic` (default) | Claude API | Paid |
