@@ -8,11 +8,11 @@ Status: stage 1 proposal, waiting for approval. Agent and models: [ai.md](ai.md)
 |---|---|---|
 | web | nginx | Static Vue build, proxy to app |
 | app | php-fpm, Laravel | Login, API, agent loop, streamed answers (SSE) |
-| worker | same image as app, plus Poppler and Tesseract | Queue: file reading, OCR, embeddings, Excel export |
+| worker | same image as app, plus PDFium and Tesseract | Queue: file reading, OCR, embeddings, Excel export |
 | db | mariadb 12.3 plus Mroonga (own image) | All data, vectors, keyword index |
 | embed | ollama | Runs the BGE-M3 embedding model locally |
 
-No Python anywhere: see [../decisions/005-php-only.md](../decisions/005-php-only.md). Without an AI key the app runs in simulation mode: [ai.md](ai.md).
+No Python anywhere: see [../decisions/005-php-only.md](../decisions/005-php-only.md). Everything runs inside Docker; nothing is installed on the computer itself. Chromium is only in a separate generator image, which is not needed to run the app. Licences: [../legal/licenses.md](../legal/licenses.md). Without an AI key the app runs in simulation mode: [ai.md](ai.md).
 
 ```mermaid
 flowchart LR

@@ -6,12 +6,17 @@ The owner allows code only after every point here is settled. Settled points are
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | Test "without RAG": keep it? It means asking the same questions to Claude without giving it any documents, to show what the search adds | Keep it. Costs about $3 when the real tests run |
-| 2 | Other test rules: 40 list questions cover every planted problem; code checks numbers and citations, Claude grades wording, the owner checks 10 | Accept |
-| 3 | Embedding model: use free BGE-M3 now, compare with Voyage later | Accept |
-| 4 | Work order. CLAUDE.md asks for a stop after each stage | Build stages 2-6 in one go, with one stop: the owner checks the 100-file sample before the full dataset is generated |
-| 5 | Remaining technical points: start with Opus 5.6 later; generator hidden from the app; embedding export compressed and split; limits as in [../main/security.md](../main/security.md) | Accept |
-| 6 | Login and limits, although there is no public demo | Build them now, as CLAUDE.md asks; the app runs locally |
+| 5a | First Claude model when real tests start | Opus 5.6, then compare with cheaper ones |
+| 5b | Hide the dataset generator from the app | Yes: its code shows where the errors are planted |
+| 5c | How to store the computed embeddings in the repository | Compressed and split into parts under 50 MB |
+| 5d | Spending limits | $0.50 per question, $2 per day, $30 per month; all in [../main/security.md](../main/security.md) |
+
+## Settled 2026-12-25
+
+- Tests: "without RAG" is only a test comparison and stays. 40 list questions cover every planted problem; code checks numbers and citations, Claude grades wording, the owner checks 10.
+- Embedding comparison is done now: [006-embedding-models.md](006-embedding-models.md).
+- Work order: stages 2-6 in one go, with one stop for the owner to check the 100-file sample before the full dataset.
+- Login and limits are built now; the app runs locally.
 
 ## Dataset and story (accepted 2026-12-25)
 

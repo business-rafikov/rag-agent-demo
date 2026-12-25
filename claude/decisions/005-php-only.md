@@ -4,7 +4,7 @@
 
 | Task | Solution | Checked 2026-12-25 |
 |---|---|---|
-| Text and word positions from PDF | Poppler (`pdftotext -bbox`) | Works |
+| Text, letter positions and page images from PDF | PDFium, a library called directly from PHP | Works, 16 ms for a test page |
 | OCR | Tesseract | All 8 language models available |
 | DOCX, XLSX, CSV | PhpWord, PhpSpreadsheet | Installed, not tested in depth |
 | Email, XML | mail-mime-parser, built-in PHP | Installed, not tested in depth |
@@ -23,6 +23,14 @@ Chromium is needed only to generate the dataset, not to run the app.
 | mPDF (pure PHP) | 100% | 34% | 100% | 57% | 60% |
 
 mPDF pages look right, but their hidden text is damaged, so search and citations would fail. One page per method; the Arabic gap (joined letters, reading order) must be handled in the import.
+
+## PDFium instead of Poppler
+
+Poppler is GPL, which the licence rule in CLAUDE.md does not allow. PDFium (the PDF engine of Chrome) is BSD/Apache.
+
+Text recovered from the Chromium test page: Chinese, Amharic and Hindi 100%, Khmer 99.5%. In Arabic, PDFium returned many words with reversed letters (26 of 60 words intact). Sorting the letters by position fixed it: 59 of 60. This correction becomes part of the import. A PDFium crash would stop PHP, so it runs only in the worker, one process per file.
+
+The "Creating PDFs" table above was measured with Poppler and still decides which program creates the PDFs.
 
 ## BGE-M3 in Ollama, on 4 CPUs without a GPU
 

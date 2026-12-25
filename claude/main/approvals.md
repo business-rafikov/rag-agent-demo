@@ -10,4 +10,6 @@
 | 2026-12-25 | Dataset and story: group A in decisions/003 |
 | 2026-12-25 | PHP only (decisions/005) |
 | 2026-12-25 | Build all app logic without real AI calls; real tests later, when there is a budget |
+| 2026-12-25 | Licence and legal rules added to CLAUDE.md; MariaDB (GPL) accepted |
+| 2026-12-25 | Test rules, work order, login and limits (decisions/003) |
 | 2026-12-25 | Amharic is the eighth dataset language; CLAUDE.md updated |
