@@ -2,6 +2,7 @@
 
 | Date | Approved by owner |
 |---|---|
+| 2026-12-25 | Sample dataset approved; stages 3-6 may be built in one go |
 | 2026-12-25 | Code is allowed. Stage 2 (sample dataset) starts |
 | 2026-12-25 | All work goes to `main` as multiple commits |
 | 2026-12-25 | A PostgreSQL-based solution may be proposed if MariaDB is risky (see decisions/001) |
