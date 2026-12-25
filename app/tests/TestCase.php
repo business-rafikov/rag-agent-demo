@@ -47,11 +47,11 @@ abstract class TestCase extends BaseTestCase
 
     protected function user(bool $admin = false): User
     {
-        return User::create([
-            'name' => 'test-' . bin2hex(random_bytes(4)),
-            'password' => 'secret-password',
-            'is_admin' => $admin,
-        ]);
+        $user = new User(['name' => 'test-' . bin2hex(random_bytes(4)), 'password' => 'secret-password']);
+        $user->is_admin = $admin;
+        $user->save();
+
+        return $user;
     }
 
     /** Behaves like a paid provider, but every reply comes from the script. */

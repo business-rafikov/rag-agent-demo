@@ -18,7 +18,7 @@ final class SafeZip
         }
         $size = 0;
         for ($i = 0; $i < $zip->numFiles; $i++) {
-            $size += $zip->statIndex($i)['size'];
+            $size += $zip->statIndex($i)['size'] ?? throw new RuntimeException('The file is damaged');
         }
         if ($size > config('demo.import.max_unpacked_bytes')) {
             throw new RuntimeException('The unpacked file is too large');

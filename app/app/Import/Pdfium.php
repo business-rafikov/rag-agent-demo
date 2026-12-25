@@ -70,6 +70,9 @@ final class Pdfium
     void FPDFBitmap_Destroy(void* bitmap);
     C;
 
+    /** Number of the kind "text" among the page objects */
+    private const int TEXT_OBJECT = 1;
+
     private FFI $lib;
 
     private FFI\CData $document;
@@ -133,11 +136,93 @@ final class Pdfium
      */
     private function pieces(FFI\CData $page, FFI\CData $text, float $height): array
     {
+        $letters = $this->letters($text, $height);
+        $pieces = [];
+        // The mark to which the last piece belongs; several objects can share one.
+        $mark = null;
+        $count = $this->lib->FPDFPage_CountObjects($page);
+        for ($i = 0; $i < $count; $i++) {
+            $object = $this->lib->FPDFPage_GetObject($page, $i);
+            if ($this->lib->FPDFPageObj_GetType($object) !== self::TEXT_OBJECT) {
+                continue;
+            }
+            $line = $this->line($object, $height);
+            [$spelling, $id] = $this->actualText($object);
+            if ($spelling === null) {
+                $mark = null;
+                $visible = array_filter(
+                    $letters[$object] ?? [],
+                    fn($letter) => !preg_match('/^[\s\x{00a0}\x{202f}]$/u', $letter[0]),
+                );
+                array_push($pieces, ...array_map(fn($letter) => [...$letter, ...$line], array_values($visible)));
+
+                continue;
+            }
+            $isEmpty = trim($spelling) === '';
+            if ($id === $mark) {
+                $pieces[] = $this->widen(array_pop($pieces), $this->area($object, $height));
+            } elseif (!$isEmpty) {
+                $pieces[] = [$spelling, ...$this->area($object, $height), ...$line];
+            }
+            $mark = $isEmpty ? null : $id;
+        }
+
+        return $pieces;
+    }
+
+    /** @return array<int, list<array{string, float, float, float, float}>> text object => its letters with their edges */
+    private function letters(FFI\CData $text, float $height): array
+    {
         $box = $this->lib->new('double[4]');
         $loose = $this->lib->new('float[4]');
         $origin = $this->lib->new('double[2]');
-        $origins = null;
+        $previous = null;
         $letters = [];
+        foreach ($this->characters($text) as $i => $letter) {
+            $object = $this->lib->FPDFText_GetTextObject($text, $i);
+            if ($object === 0) {
+                continue;
+            }
+            $this->lib->FPDFText_GetCharBox(
+                $text,
+                $i,
+                FFI::addr($box[0]),
+                FFI::addr($box[1]),
+                FFI::addr($box[2]),
+                FFI::addr($box[3]),
+            );
+            // The loose box includes the space the letter takes in the line: left, top, right, bottom.
+            $this->lib->FPDFText_GetLooseCharBox($text, $i, $loose);
+            $this->lib->FPDFText_GetCharOrigin($text, $i, FFI::addr($origin[0]), FFI::addr($origin[1]));
+            $place = [$object, $origin[0], $origin[1]];
+            if ($place === $previous) {
+                // One glyph that stands for several letters, for example the Arabic lam-alef.
+                $last = array_key_last($letters[$object]);
+                $letters[$object][$last][0] .= $letter;
+                $letters[$object][$last][3] = max($letters[$object][$last][3], $box[1]);
+
+                continue;
+            }
+            $previous = $place;
+            $letters[$object][] = [
+                $letter,
+                min($box[0], $loose[0]),
+                $height - $box[3],
+                max($box[1], $loose[2]),
+                $height - $box[2],
+            ];
+        }
+
+        return $letters;
+    }
+
+    /**
+     * The characters of the file. PDFium counts in UTF-16, where rare characters take two places.
+     *
+     * @return iterable<int, string> number of the last place => character
+     */
+    private function characters(FFI\CData $text): iterable
+    {
         $high = null;
         $count = $this->lib->FPDFText_CountChars($text);
         for ($i = 0; $i < $count; $i++) {
@@ -151,95 +236,54 @@ final class Pdfium
                 $code = 0x10000 + (($high - 0xd800) << 10) + ($code - 0xdc00);
                 $high = null;
             }
-            if ($code === 0 || $code === 0xfffe || $this->lib->FPDFText_IsGenerated($text, $i) === 1) {
-                continue;
+            // Empty for numbers that are no characters
+            $letter = (string) mb_chr($code, 'UTF-8');
+            if ($code !== 0 && $code !== 0xfffe && $letter !== '' && $this->lib->FPDFText_IsGenerated($text, $i) !== 1) {
+                yield $i => $letter;
             }
-            $object = $this->lib->FPDFText_GetTextObject($text, $i);
-            if ($object === 0) {
-                continue;
-            }
-            $this->lib->FPDFText_GetCharBox(
-                $text,
-                $i,
-                FFI::addr($box[0]),
-                FFI::addr($box[1]),
-                FFI::addr($box[2]),
-                FFI::addr($box[3]),
-            );
-            $this->lib->FPDFText_GetLooseCharBox($text, $i, $loose);
-            // The loose box includes the space the letter takes in the line: left, top, right, bottom.
-            $this->lib->FPDFText_GetCharOrigin($text, $i, FFI::addr($origin[0]), FFI::addr($origin[1]));
-            $n = count($letters[$object] ?? []) - 1;
-            if ($n >= 0 && $origins === [$object, $origin[0], $origin[1]]) {
-                // One glyph that stands for several letters, for example the Arabic lam-alef.
-                $letters[$object][$n][0] .= mb_chr($code, 'UTF-8');
-                $letters[$object][$n][3] = max($letters[$object][$n][3], $box[1]);
-
-                continue;
-            }
-            $origins = [$object, $origin[0], $origin[1]];
-            $letters[$object][] = [
-                mb_chr($code, 'UTF-8'),
-                min($box[0], $loose[0]),
-                $height - $box[3],
-                max($box[1], $loose[2]),
-                $height - $box[2],
-            ];
         }
+    }
 
-        $pieces = [];
-        $mark = null;
+    /** @return array{float, float, float} top and bottom of the line of a text object, and its font size */
+    private function line(int $object, float $height): array
+    {
         $size = $this->lib->new('float[1]');
         $matrix = $this->lib->new('float[6]');
+        $this->lib->FPDFTextObj_GetFontSize($object, $size);
+        $this->lib->FPDFPageObj_GetMatrix($object, $matrix);
+        $em = max(1.0, $size[0] * max(hypot($matrix[0], $matrix[1]), hypot($matrix[2], $matrix[3])));
+        $baseline = $height - $matrix[5];
+        ['above' => $above, 'under' => $under] = config('reading.layout.line');
+
+        return [$baseline - $above * $em, $baseline + $under * $em, $em];
+    }
+
+    /** @return array{float, float, float, float} left, top, right, bottom */
+    private function area(int $object, float $height): array
+    {
         $bounds = $this->lib->new('float[4]');
-        $count = $this->lib->FPDFPage_CountObjects($page);
-        for ($i = 0; $i < $count; $i++) {
-            $object = $this->lib->FPDFPage_GetObject($page, $i);
-            if ($this->lib->FPDFPageObj_GetType($object) !== 1) {
-                continue;
-            }
-            $this->lib->FPDFTextObj_GetFontSize($object, $size);
-            $this->lib->FPDFPageObj_GetMatrix($object, $matrix);
-            $em = max(1.0, $size[0] * max(hypot($matrix[0], $matrix[1]), hypot($matrix[2], $matrix[3])));
-            $baseline = $height - $matrix[5];
-            $line = [$baseline - 0.8 * $em, $baseline + 0.2 * $em, $em];
+        $this->lib->FPDFPageObj_GetBounds(
+            $object,
+            FFI::addr($bounds[0]),
+            FFI::addr($bounds[1]),
+            FFI::addr($bounds[2]),
+            FFI::addr($bounds[3]),
+        );
 
-            [$spelling, $id] = $this->actualText($object);
-            if ($spelling !== null) {
-                $this->lib->FPDFPageObj_GetBounds(
-                    $object,
-                    FFI::addr($bounds[0]),
-                    FFI::addr($bounds[1]),
-                    FFI::addr($bounds[2]),
-                    FFI::addr($bounds[3]),
-                );
-                $area = [$bounds[0], $height - $bounds[3], $bounds[2], $height - $bounds[1]];
-                if ($id === $mark) {
-                    $n = count($pieces) - 1;
-                    $pieces[$n] = [
-                        $pieces[$n][0],
-                        min($pieces[$n][1], $area[0]),
-                        min($pieces[$n][2], $area[1]),
-                        max($pieces[$n][3], $area[2]),
-                        max($pieces[$n][4], $area[3]),
-                        ...array_slice($pieces[$n], 5),
-                    ];
-                } elseif (trim($spelling) !== '') {
-                    $pieces[] = [$spelling, ...$area, ...$line];
-                }
-                $mark = trim($spelling) === '' ? null : $id;
+        return [$bounds[0], $height - $bounds[3], $bounds[2], $height - $bounds[1]];
+    }
 
-                continue;
-            }
-            $mark = null;
-            foreach ($letters[$object] ?? [] as $letter) {
-                if (!preg_match('/^[\s\x{00a0}\x{202f}]$/u', $letter[0])) {
-                    $pieces[] = [...$letter, ...$line];
-                }
-            }
-        }
-
-        return $pieces;
+    /** Adds the area of a further object to a piece. */
+    private function widen(array $piece, array $area): array
+    {
+        return [
+            $piece[0],
+            min($piece[1], $area[0]),
+            min($piece[2], $area[1]),
+            max($piece[3], $area[2]),
+            max($piece[4], $area[3]),
+            ...array_slice($piece, 5),
+        ];
     }
 
     /** @return array{?string, ?int} the spelling stored for this object and the number of its mark */
@@ -341,7 +385,7 @@ final class Pdfium
         $page = $this->lib->FPDF_LoadPage($this->document, $index);
         $width = (int) round(($this->lib->FPDF_GetPageWidth($page) * $dpi) / 72);
         $height = (int) round(($this->lib->FPDF_GetPageHeight($page) * $dpi) / 72);
-        if ($width * $height > 60_000_000) {
+        if ($width * $height > config('reading.ocr.pixels')) {
             throw new RuntimeException('The page is too large');
         }
         $bitmap = $this->lib->FPDFBitmap_Create($width, $height, 0);

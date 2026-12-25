@@ -28,10 +28,11 @@ final class PdfReader implements FormatReader
             $page = $pdf->page($i);
             $words = $straight = array_values(array_filter($this->clean($page['words']), fn($w) => $w[0] !== ''));
             // A page with almost no text is a scan.
-            if (mb_strlen(implode('', array_column($words, 0))) < config('reading.ocr.page_letters')) {
+            $isScan = mb_strlen(implode('', array_column($words, 0))) < config('reading.ocr.page_letters');
+            if ($isScan) {
                 ['words' => $words, 'straight' => $straight, 'confidence' => $confidence[]] = $this->scan($pdf, $i);
             }
-            [$text, $places] = $this->text($words, $straight, $confidence !== []);
+            [$text, $places] = $this->text($words, $straight, $isScan);
             $content->pages[] = [
                 'text' => $text,
                 'width' => $page['width'],

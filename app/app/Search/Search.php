@@ -184,7 +184,7 @@ class Search
                     fn($q) => $q->where('supplier_id', $row->supplier_id),
                     fn($q) => $q->where('title', $row->title),
                 )
-                ->limit(5)
+                ->limit(config('demo.search.versions'))
                 ->get(['id', 'path', 'valid_from']);
             foreach ($others as $other) {
                 $row->notes[] =

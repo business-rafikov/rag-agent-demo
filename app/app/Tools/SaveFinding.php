@@ -46,15 +46,17 @@ class SaveFinding extends BaseTool
 
     protected function rules(): array
     {
+        $limits = config('demo.tools.finding');
+
         return [
-            'title' => 'required|string|max:300',
+            'title' => "required|string|max:{$limits['title']}",
             'type' => 'required|in:' . implode(',', FindingType::values()),
-            'explanation' => 'required|string|max:3000',
-            'law' => 'string|max:200',
-            'amount' => 'numeric|between:-100000000,100000000',
-            'evidence' => 'required|array|min:1|max:20',
+            'explanation' => "required|string|max:{$limits['explanation']}",
+            'law' => "string|max:{$limits['law']}",
+            'amount' => "numeric|between:-{$limits['amount']},{$limits['amount']}",
+            'evidence' => "required|array|min:1|max:{$limits['evidence']}",
             'evidence.*.passage_id' => 'nullable|integer',
-            'evidence.*.quote' => 'nullable|string|max:2000',
+            'evidence.*.quote' => "nullable|string|max:{$limits['quote']}",
             'evidence.*.table' => 'nullable|string|max:40',
             'evidence.*.record_id' => 'nullable|integer',
         ];

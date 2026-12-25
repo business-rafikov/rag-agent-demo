@@ -103,6 +103,8 @@ class Import extends Command
                 $path = array_shift($todo);
                 $process = new Process(
                     [PHP_BINARY, '-d', 'ffi.enable=1', base_path('artisan'), 'demo:import-file', $path],
+                    // Files cannot be trusted, so the program that reads them gets no keys.
+                    env: ['APP_KEY' => false, 'AI_API_KEY' => false],
                     timeout: config('demo.import.seconds_per_file'),
                 );
                 $process->start();
@@ -115,11 +117,11 @@ class Import extends Command
                 }
                 unset($running[$path]);
                 $failed += (int) $this->isFailed($path, $process, $error, $importer);
-                if (++$done % 25 === 0) {
+                if (++$done % config('demo.import.progress_files') === 0) {
                     $this->line("$done files read");
                 }
             }
-            usleep(50_000);
+            usleep(config('demo.import.look_milliseconds') * 1000);
         }
 
         return $failed;
@@ -188,7 +190,7 @@ class Import extends Command
 
                 return false;
             }
-            sleep(5);
+            sleep(config('demo.embeddings.look_seconds'));
         }
         foreach ($missing->chunk(config('demo.embeddings.group')) as $group) {
             $group = $group->values();

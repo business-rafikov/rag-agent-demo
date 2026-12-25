@@ -97,11 +97,7 @@ final class Labels
     private function key(string $text): string
     {
         return Text::key(
-            str_replace(
-                ['№', 'N°', 'N º', 'No.', '(' . config('company.currency') . ')', '%'],
-                ['numero', 'numero', 'numero', 'numero', '', ''],
-                $text,
-            ),
+            strtr($text, config('forms.signs') + ['(' . config('company.currency') . ')' => '']),
         );
     }
 

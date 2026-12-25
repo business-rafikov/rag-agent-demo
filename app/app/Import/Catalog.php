@@ -7,6 +7,7 @@ namespace App\Import;
 use App\Languages\Language;
 use App\Support\Text;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /** Recognises suppliers, properties and employees of the company in a text, in all spellings that the records know. */
 final class Catalog
@@ -30,7 +31,7 @@ final class Catalog
                     array_unique([$row->name, $row->native_name, ...($aliases[$row->id] ?? collect())->pluck('alias')]),
                 ),
                 'tax' => $row->tax_number,
-                'domain' => $row->email ? substr(strrchr($row->email, '@'), 1) : null,
+                'domain' => Str::contains((string) $row->email, '@') ? Str::afterLast($row->email, '@') : null,
             ];
         }
         foreach ($company->table('properties')->get() as $row) {

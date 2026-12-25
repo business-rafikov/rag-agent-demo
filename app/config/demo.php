@@ -49,6 +49,9 @@ return [
         'requests_minute' => (int) env('MAX_REQUESTS_PER_MINUTE', 300),
         'state_minute' => (int) env('MAX_START_REQUESTS_PER_MINUTE', 120),
         'login_minute' => (int) env('MAX_LOGINS_PER_MINUTE', 10),
+        'exports_minute' => (int) env('MAX_EXPORTS_PER_MINUTE', 5),
+        // A question without an end after this time counts as interrupted, and the money reserved for it as spent.
+        'stale_minutes' => (int) env('AI_STALE_MINUTES', 120),
     ],
 
     'database' => [
@@ -72,9 +75,13 @@ return [
         'party' => 200,
         'unit' => 40,
         'search_name' => 100,
+        'number' => 60,
+        'tax_number' => 40,
+        'version' => 20,
+        'user_name' => 60,
     ],
 
-    'password' => ['created' => 16, 'shortest' => 8],
+    'password' => ['created' => 16, 'shortest' => 8, 'longest' => 200],
 
     // Calculator of the agent: nested brackets, and decimals of the result
     'calculator' => ['depth' => 50, 'decimals' => 6],
@@ -92,9 +99,12 @@ return [
         'document_passages' => 60,
         // compare_documents: largest number of documents; passages looked through, shown, and their length
         'compare_documents' => 6,
+        'compare_same_number' => 3,
         'compare_look' => 40,
         'compare_show' => 4,
         'compare_chars' => 700,
+        // save_finding
+        'finding' => ['title' => 300, 'explanation' => 3000, 'law' => 200, 'amount' => 100_000_000, 'evidence' => 20, 'quote' => 2000],
         // Shorter quotes stand in many passages, so they count only with the right passage number.
         'quote_chars' => 12,
         // Differences up to these values come from rounding and are not reported.
@@ -112,6 +122,10 @@ return [
         'search_seconds' => (int) env('EMBEDDING_SEARCH_SECONDS', 20),
         'import_seconds' => (int) env('EMBEDDING_IMPORT_SECONDS', 600),
         'download_minutes' => (int) env('EMBEDDING_DOWNLOAD_MINUTES', 30),
+        // Longest wait for a connection, and for the question whether the model is ready; time between two such questions
+        'connect_seconds' => 3,
+        'ready_seconds' => 3,
+        'look_seconds' => 5,
         // Passages sent to the model together
         'group' => 8,
     ],
@@ -133,6 +147,8 @@ return [
         'piece_results' => 200,
         // Passages compared in detail after the lists are merged
         'merged' => 60,
+        // Other versions of a contract, rule or price list named next to a passage
+        'versions' => 5,
     ],
 
     'import' => [
@@ -145,8 +161,11 @@ return [
         'max_table_rows' => (int) env('IMPORT_MAX_TABLE_ROWS', 20000),
         'max_pages' => (int) env('IMPORT_MAX_PAGES', 200),
         'seconds_per_file' => (int) env('IMPORT_MAX_SECONDS_PER_FILE', 300),
+        // Milliseconds between two looks at the running processes, and files after which the progress is shown
+        'look_milliseconds' => 50,
+        'progress_files' => 25,
         // Increase after a change in how files are read; all documents are then imported again.
-        'version' => 2,
+        'version' => 3,
     ],
 
     'interface' => [

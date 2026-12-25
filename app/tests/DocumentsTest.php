@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Ai\SavedAnswers;
+use App\Enums\DocumentType;
+use App\Import\Catalog;
+use App\Import\Content;
+use App\Import\FieldReader;
+use App\Import\Readers\SafeXml;
 use App\Languages\Language;
 use App\Search\Filters;
 use App\Search\Search;
@@ -13,6 +18,7 @@ use App\Support\Highlight;
 use App\Support\Text;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use RuntimeException;
 
 class DocumentsTest extends TestCase
 {
@@ -164,5 +170,29 @@ class DocumentsTest extends TestCase
         $this->assertSame(0, $this->getJson('/api/documents?types[]=email&date_from=2030-01-01')->json('total'));
         $this->assertGreaterThan(0, $this->getJson('/api/documents?language=km')->json('total'));
         $this->assertSame(1, $this->getJson('/api/documents?name=hanlan_draft')->json('total'));
+    }
+
+    public function test_xml_with_a_document_type_is_refused_in_every_encoding(): void
+    {
+        $this->assertSame('a', SafeXml::parse('<a/>')->documentElement?->nodeName);
+        $xml = '<!DOCTYPE a [<!ENTITY x "y">]><a>&x;</a>';
+        $wide = "\xFF\xFE" . mb_convert_encoding('<?xml version="1.0" encoding="UTF-16"?>' . $xml, 'UTF-16LE');
+        foreach ([$xml, $wide] as $text) {
+            try {
+                SafeXml::parse($text);
+                $this->fail('Accepted');
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('document type', $e->getMessage());
+            }
+        }
+    }
+
+    public function test_long_values_in_a_file_do_not_stop_the_import(): void
+    {
+        $content = new Content();
+        $content->fields = ['date' => '2025-01-02', 'from' => str_repeat('a', 5000), 'to' => 'b'];
+        $content->addTextPage('Hello');
+        $fields = new FieldReader(new Catalog())->read($content, DocumentType::Email, 'emails/x.eml');
+        $this->assertSame(config('demo.lengths.party'), mb_strlen($fields['parties'][0]['name']));
     }
 }

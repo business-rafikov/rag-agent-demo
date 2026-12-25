@@ -7,11 +7,16 @@ namespace App\Import;
 use App\Languages\Language;
 use GdImage;
 use Illuminate\Support\Facades\File;
+use RuntimeException;
 use Symfony\Component\Process\Process;
 
 /** Reads scans with Tesseract. */
 final class Ocr
 {
+    private const int POINTS_PER_INCH = 72;
+
+    private const int WHITE = 0xffffff;
+
     /**
      * "words" have their position on the page as it was scanned, "straight" on the page after it was turned.
      *
@@ -19,59 +24,81 @@ final class Ocr
      */
     public function read(string $image): array
     {
-        $scan = imagecreatefrombmp($image);
+        $scan = imagecreatefrombmp($image) ?: throw new RuntimeException('The scan cannot be read');
         imagefilter($scan, IMG_FILTER_GRAYSCALE);
         $angle = $this->angle($scan);
-        $turned = abs($angle) >= config('reading.ocr.angle.smallest') ? imagerotate($scan, $angle, 0xffffff) : $scan;
+        $turned = abs($angle) >= config('reading.ocr.angle.smallest') ? $this->turn($scan, $angle) : $scan;
         $file = $image . '.png';
         try {
             imagepng($turned, $file, 1);
-
-            // First pass with all languages shows which script the page has, the second reads it with the right models only.
-            $models = Language::all('ocr');
-            $english = $models[Language::fallback()];
-            $lang = $this->language($this->tesseract($file, implode('+', $models)));
-            $rows = $this->tesseract($file, $lang === Language::fallback() ? $english : "{$models[$lang]}+$english");
-            if ($lang !== Language::fallback()) {
-                $rows = $this->withNumbers($rows, $this->tesseract($file, $english), $lang);
-            }
+            $rows = $this->recognise($file);
         } finally {
             File::delete($file);
         }
-
-        $words = $straight = [];
-        $confidence = $length = 0;
-        $scale = 72 / config('reading.ocr.dpi');
-        [$cos, $sin] = [cos(deg2rad($angle)), sin(deg2rad($angle))];
-        foreach ($rows as $row) {
-            $straight[] = [
-                $row['text'],
-                $row['left'] * $scale,
-                $row['top'] * $scale,
-                ($row['left'] + $row['width']) * $scale,
-                ($row['top'] + $row['height']) * $scale,
-            ];
-            // Turn the middle of the word back to its place on the scan.
-            $x = $row['left'] + $row['width'] / 2 - imagesx($turned) / 2;
-            $y = $row['top'] + $row['height'] / 2 - imagesy($turned) / 2;
-            $left = $x * $cos - $y * $sin + imagesx($scan) / 2 - $row['width'] / 2;
-            $top = $x * $sin + $y * $cos + imagesy($scan) / 2 - $row['height'] / 2;
-            $words[] = [
-                $row['text'],
-                $left * $scale,
-                $top * $scale,
-                ($left + $row['width']) * $scale,
-                ($top + $row['height']) * $scale,
-            ];
-            $confidence += $row['conf'] * mb_strlen($row['text']);
-            $length += mb_strlen($row['text']);
-        }
+        $straight = array_map(fn($row) => $this->word($row, $row['left'], $row['top']), $rows);
+        $words = array_map(fn($row) => $this->word($row, ...$this->placeOnScan($row, $scan, $turned, $angle)), $rows);
+        $lengths = array_map(fn($row) => mb_strlen($row['text']), $rows);
+        $confidence = array_sum(array_map(fn($row, $length) => $row['conf'] * $length, $rows, $lengths));
 
         return [
             'words' => $words,
             'straight' => $straight,
-            'confidence' => $length ? round($confidence / $length, 1) : 0.0,
+            'confidence' => $rows ? round($confidence / array_sum($lengths), 1) : 0.0,
         ];
+    }
+
+    /** @return list<array<string, mixed>> the words of a page as Tesseract describes them */
+    private function recognise(string $file): array
+    {
+        // First pass with all languages shows which script the page has, the second reads it with the right models only.
+        $models = Language::all('ocr');
+        $english = $models[Language::fallback()];
+        $lang = $this->language($this->tesseract($file, implode('+', $models)));
+        if ($lang === Language::fallback()) {
+            return $this->tesseract($file, $english);
+        }
+
+        return $this->withNumbers(
+            $this->tesseract($file, "{$models[$lang]}+$english"),
+            $this->tesseract($file, $english),
+            $lang,
+        );
+    }
+
+    /** @return array{string, float, float, float, float} text and edges in points; left and top are given in pixels */
+    private function word(array $row, float $left, float $top): array
+    {
+        $scale = self::POINTS_PER_INCH / config('reading.ocr.dpi');
+
+        return [
+            $row['text'],
+            $left * $scale,
+            $top * $scale,
+            ($left + $row['width']) * $scale,
+            ($top + $row['height']) * $scale,
+        ];
+    }
+
+    /**
+     * Turns the middle of a word back to its place on the scan.
+     *
+     * @return array{float, float} left and top in pixels
+     */
+    private function placeOnScan(array $row, GdImage $scan, GdImage $turned, float $angle): array
+    {
+        [$cos, $sin] = [cos(deg2rad($angle)), sin(deg2rad($angle))];
+        $x = $row['left'] + $row['width'] / 2 - imagesx($turned) / 2;
+        $y = $row['top'] + $row['height'] / 2 - imagesy($turned) / 2;
+
+        return [
+            $x * $cos - $y * $sin + imagesx($scan) / 2 - $row['width'] / 2,
+            $x * $sin + $y * $cos + imagesy($scan) / 2 - $row['height'] / 2,
+        ];
+    }
+
+    private function turn(GdImage $image, float $angle): GdImage
+    {
+        return imagerotate($image, $angle, self::WHITE) ?: throw new RuntimeException('The scan cannot be turned');
     }
 
     /** The angle at which the rows of text are horizontal: there, dark and light rows differ most. */
@@ -80,9 +107,9 @@ final class Ocr
         ['width' => $width, 'border' => $border, 'step' => $step, 'dark' => $limit, 'search' => $search] = config(
             'reading.ocr.angle',
         );
-        $small = imagescale($scan, $width);
+        $small = imagescale($scan, $width) ?: throw new RuntimeException('The scan cannot be read');
         $score = function (float $angle) use ($small, $border, $step, $limit): float {
-            $image = imagerotate($small, $angle, 0xffffff);
+            $image = $this->turn($small, $angle);
             $score = 0.0;
             $previous = null;
             for ($y = $border; $y < imagesy($image) - $border; $y++) {
@@ -207,8 +234,11 @@ final class Ocr
                 continue;
             }
             $row = array_combine($names, $values);
+            foreach (['left', 'top', 'width', 'height', 'conf'] as $number) {
+                $row[$number] = (float) $row[$number];
+            }
             $row['text'] = trim(preg_replace('/[\x{200e}\x{200f}]/u', '', $row['text']));
-            if ((float) $row['conf'] >= config('reading.ocr.lowest') && preg_match('/[\p{L}\p{N}]/u', $row['text'])) {
+            if ($row['conf'] >= config('reading.ocr.lowest') && preg_match('/[\p{L}\p{N}]/u', $row['text'])) {
                 $rows[] = $row;
             }
         }

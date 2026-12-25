@@ -75,7 +75,10 @@ class SessionController extends Controller
 
     public function login(Request $request): array
     {
-        $values = $request->validate(['name' => 'required|string|max:60', 'password' => 'required|string|max:200']);
+        $values = $request->validate([
+            'name' => 'required|string|max:' . config('demo.lengths.user_name'),
+            'password' => 'required|string|max:' . config('demo.password.longest'),
+        ]);
         if (!Auth::attempt($values)) {
             abort(422, 'The name or the password is wrong.');
         }

@@ -10,17 +10,19 @@ const markdown = new MarkdownIt({ html: false, linkify: false, breaks: true }).d
   'html_block',
 ])
 
-/** Markdown to HTML; markers such as [[1]] become buttons that open the source. */
-export function render(text) {
-  return markdown
-    .render(text)
+// Markers such as [[1]] become buttons that open the source. This is done only in plain text, never inside a tag or code.
+markdown.renderer.rules.text = (tokens, index) =>
+  markdown.utils
+    .escapeHtml(tokens[index].content)
     .replace(
       /\s*\[\[(\d{1,3})\]\]/g,
       '<button type="button" class="cite" data-number="$1" title="Open source $1">$1</button>',
     )
-    .replaceAll('<table>', '<div class="table"><table>')
-    .replaceAll('</table>', '</table></div>')
-}
+markdown.renderer.rules.table_open = () => '<div class="table"><table>'
+markdown.renderer.rules.table_close = () => '</table></div>'
+
+/** Markdown to HTML. */
+export const render = (text) => markdown.render(text)
 
 export const money = (value) =>
   (value ?? '') === '' ? '' : Number(value).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

@@ -32,7 +32,7 @@ Route::prefix('api')->group(function (): void {
 
         Route::get('findings', [FindingController::class, 'index']);
         Route::patch('findings/{id}', [FindingController::class, 'update'])->whereNumber('id');
-        Route::post('exports', [FindingController::class, 'export'])->middleware('throttle:5,1,export');
+        Route::post('exports', [FindingController::class, 'export'])->middleware('throttle:' . config('demo.limits.exports_minute') . ',1,export');
         Route::get('exports/{id}', [FindingController::class, 'exportState'])->whereNumber('id');
         Route::get('exports/{id}/file', [FindingController::class, 'exportFile'])->whereNumber('id');
 

@@ -42,17 +42,18 @@ final class Budget
     /** Reservations left open by a crash count as spent. */
     public function closeStale(): void
     {
+        $limit = now()->subMinutes(config('demo.limits.stale_minutes'));
         foreach (
             DB::table('budget_reservations')
                 ->where('status', ReservationStatus::Open)
-                ->where('created_at', '<', now()->subHour())
+                ->where('created_at', '<', $limit)
                 ->pluck('id') as $id
         ) {
             $this->markUnknown($id);
         }
         DB::table('agent_runs')
             ->where('status', AnswerStatus::Running)
-            ->where('created_at', '<', now()->subHour())
+            ->where('created_at', '<', $limit)
             ->update(['status' => AnswerStatus::Failed, 'error' => 'The run was interrupted.']);
     }
 
@@ -121,7 +122,7 @@ final class Budget
     {
         DB::transaction(function () use ($id, $status, $actual): void {
             $row = DB::table('budget_reservations')->where('id', $id)->lockForUpdate()->first();
-            if ($row->status !== ReservationStatus::Open->value) {
+            if ($row?->status !== ReservationStatus::Open->value) {
                 return;
             }
             $spent = round((float) ($actual ?? $row->amount), 6);

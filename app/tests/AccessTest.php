@@ -6,7 +6,11 @@ namespace Tests;
 
 use App\Ai\ToolError;
 use App\Company\AgentViews;
+use App\Enums\AnswerStatus;
+use App\Models\User;
 use App\Tools\QueryDatabase;
+use Illuminate\Database\Eloquent\MassAssignmentException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use PDO;
@@ -172,5 +176,56 @@ class AccessTest extends TestCase
         foreach (app('router')->getRoutes()->getRoutes() as $route) {
             $this->assertDoesNotMatchRegularExpression('/import|embed|prepare|test/i', $route->uri());
         }
+    }
+
+    public function test_a_new_password_ends_sessions_and_keeps_the_rights(): void
+    {
+        $user = $this->user(admin: true);
+        DB::table('sessions')->insert(['id' => 'old', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
+        $this->artisan('demo:user', ['name' => $user->name, '--password' => 'another-password'])->assertSuccessful();
+        $this->assertDatabaseMissing('sessions', ['id' => 'old']);
+        $this->assertTrue($user->refresh()->is_admin);
+        $this->artisan('demo:user', ['name' => 'new-' . $user->name])->assertSuccessful();
+        $this->assertDatabaseHas('users', ['name' => 'new-' . $user->name, 'is_admin' => 0]);
+    }
+
+    public function test_the_rights_of_an_administrator_cannot_be_set_by_a_request(): void
+    {
+        $this->expectException(MassAssignmentException::class);
+        Model::preventSilentlyDiscardingAttributes();
+        try {
+            new User(['name' => 'x', 'is_admin' => true]);
+        } finally {
+            Model::preventSilentlyDiscardingAttributes(false);
+        }
+    }
+
+    public function test_wrong_filters_are_refused(): void
+    {
+        $this->actingAs($this->user());
+        foreach (
+            [
+                ['types' => ['secret']],
+                ['types' => 'invoice'],
+                ['date_from' => 'yesterday'],
+                ['language' => 'xx'],
+                ['supplier_id' => 'x'],
+                ['other' => 1],
+            ] as $filters
+        ) {
+            $this->postJson('/api/ask', ['question' => 'Hello?', 'filters' => $filters])->assertUnprocessable();
+        }
+    }
+
+    public function test_a_conversation_is_not_deleted_while_it_is_answered(): void
+    {
+        $user = $this->user();
+        $id = $this->ask($user, 'Hello?')['start'][0]['conversation_id'];
+        $runs = DB::table('agent_runs')->where('conversation_id', $id);
+        $status = $runs->value('status');
+        $runs->update(['status' => AnswerStatus::Running]);
+        $this->deleteJson("/api/conversations/$id")->assertConflict();
+        $runs->update(['status' => $status]);
+        $this->deleteJson("/api/conversations/$id")->assertOk();
     }
 }

@@ -99,7 +99,7 @@ final class FormValues
 
     private function tax(string $text): void
     {
-        if ($this->party && preg_match('/[A-Z]{3}-?\d{3,5}-?[A-Z]{3}/', $text, $m)) {
+        if ($this->party && preg_match(config('company.tax_number'), $text, $m)) {
             $this->values[$this->party . '_tax'] ??= $m[0];
         }
     }

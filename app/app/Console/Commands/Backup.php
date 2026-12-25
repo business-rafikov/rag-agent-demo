@@ -54,6 +54,6 @@ class Backup extends Command
         });
         $restore && $process->isSuccessful() && $this->info('The backup was restored.');
 
-        return $process->getExitCode();
+        return $process->getExitCode() ?? self::FAILURE;
     }
 }

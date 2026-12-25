@@ -8,13 +8,16 @@ use App\Ai\AskQuestion;
 use App\Ai\RunStopped;
 use App\Ai\SavedAnswers;
 use App\Enums\AnswerStatus;
+use App\Enums\DocumentType;
 use App\Enums\StepKind;
 use App\Enums\StepState;
 use App\Enums\StreamEvent;
+use App\Languages\Language;
 use App\Search\Filters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ChatController extends Controller
@@ -47,6 +50,12 @@ class ChatController extends Controller
 
     public function destroy(Request $request, int $id): array
     {
+        $isRunning = DB::table('agent_runs')
+            ->where('conversation_id', $id)
+            ->where('user_id', $request->user()->id)
+            ->where('status', AnswerStatus::Running)
+            ->exists();
+        abort_if($isRunning, 409, 'This conversation is still being answered.');
         // The record of a run belongs to the conversation, but its cost stays counted in the budget.
         DB::table('conversations')->where('id', $id)->where('user_id', $request->user()->id)->delete() ?: abort(404);
 
@@ -59,12 +68,16 @@ class ChatController extends Controller
         $values = $request->validate([
             'question' => 'required|string',
             'conversation_id' => 'nullable|integer',
-            'filters' => 'array',
+            'filters' => 'array:types,date_from,date_to,language,supplier_id,property_id',
+            'filters.types' => 'array',
+            'filters.types.*' => Rule::enum(DocumentType::class),
+            'filters.date_from' => 'nullable|date_format:Y-m-d',
+            'filters.date_to' => 'nullable|date_format:Y-m-d',
+            'filters.language' => ['nullable', Rule::in(Language::codes())],
+            'filters.supplier_id' => 'nullable|integer|min:1',
+            'filters.property_id' => 'nullable|integer|min:1',
         ]);
-        $filterValues = array_intersect_key(
-            $values['filters'] ?? [],
-            array_flip(['types', 'date_from', 'date_to', 'language', 'supplier_id', 'property_id']),
-        );
+        $filterValues = $values['filters'] ?? [];
         $user = $request->user();
         try {
             [$question, $conversation] = $ask->accept(

@@ -11,8 +11,11 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Throwable;
 
@@ -20,6 +23,23 @@ use Throwable;
 class ExportFindings implements ShouldQueue
 {
     use Queueable;
+
+    /** Headings with the width of their columns */
+    private const array COLUMNS = [
+        'No.' => 6,
+        'Possible violation' => 40,
+        'Type' => 12,
+        'Explanation' => 60,
+        'Law or rule' => 24,
+        'Amount ({currency})' => 14,
+        'Status' => 12,
+        'Comment' => 30,
+        'Evidence' => 60,
+        'Created (UTC)' => 19,
+    ];
+
+    /** Row with the headings */
+    private const int HEAD = 3;
 
     public function __construct(private int $export) {}
 
@@ -34,103 +54,100 @@ class ExportFindings implements ShouldQueue
         if (!$export) {
             return;
         }
-        $rows = [
-            [
-                'No.',
-                'Possible violation',
-                'Type',
-                'Explanation',
-                'Law or rule',
-                'Amount (' . config('company.currency') . ')',
-                'Status',
-                'Comment',
-                'Evidence',
-                'Created (UTC)',
-            ],
-        ];
-        foreach (DB::table('findings')->where('user_id', $export->user_id)->orderBy('id')->cursor() as $f) {
-            $evidence = DB::table('finding_evidence')
-                ->where('finding_id', $f->id)
-                ->orderBy('id')
-                ->get()
-                ->map(
-                    fn($e) => $e->record_table
-                        ? "Record {$e->record_table} {$e->record_id}"
-                        : "{$e->document_path}: “{$e->quote}”",
-                )
-                ->implode("\n");
-            $rows[] = [
-                $f->id,
-                $f->title,
-                $f->type,
-                $f->explanation,
-                $f->law,
-                $f->amount === null ? null : (float) $f->amount,
-                FindingStatus::from($f->status)->label(),
-                $f->comment,
-                $evidence,
-                $f->created_at,
-            ];
-        }
+        File::ensureDirectoryExists(self::folder());
+        $name = $this->export . '-' . Str::random(16) . '.xlsx';
+        new Xlsx($this->book($this->rows($export->user_id)))->save(self::folder() . '/' . $name);
+        DB::table('exports')
+            ->where('id', $this->export)
+            ->update(['status' => ExportStatus::Ready, 'file' => $name, 'updated_at' => now()]);
+        $this->deleteOld();
+    }
+
+    /** @return list<list<string|int|float|null>> one row per finding, in the order of COLUMNS */
+    private function rows(int $user): array
+    {
+        $findings = DB::table('findings')->where('user_id', $user)->orderBy('id')->get();
+        $evidence = DB::table('finding_evidence')
+            ->whereIn('finding_id', $findings->pluck('id'))
+            ->orderBy('id')
+            ->get()
+            ->groupBy('finding_id');
+
+        return $findings
+            ->map(
+                fn($f) => [
+                    $f->id,
+                    $f->title,
+                    $f->type,
+                    $f->explanation,
+                    $f->law,
+                    $f->amount === null ? null : (float) $f->amount,
+                    FindingStatus::from($f->status)->label(),
+                    $f->comment,
+                    ($evidence[$f->id] ?? collect())->map($this->source(...))->implode("\n"),
+                    $f->created_at,
+                ],
+            )
+            ->all();
+    }
+
+    private function source(object $evidence): string
+    {
+        return $evidence->record_table
+            ? "Record {$evidence->record_table} {$evidence->record_id}"
+            : "{$evidence->document_path}: “{$evidence->quote}”";
+    }
+
+    private function book(array $rows): Spreadsheet
+    {
         $book = new Spreadsheet();
         $sheet = $book->getActiveSheet()->setTitle('Findings');
         $sheet->setCellValue(
             'A1',
             'Findings of the audit. Synthetic data: the company, the people and all documents are invented.',
         );
-        foreach ($rows as $y => $row) {
+        $headings = array_map(
+            fn($heading) => strtr($heading, ['{currency}' => config('company.currency')]),
+            array_keys(self::COLUMNS),
+        );
+        foreach ([$headings, ...$rows] as $y => $row) {
             foreach ($row as $x => $value) {
-                // Text is stored as text, so that a cell beginning with "=" is never a formula.
-                $sheet->getCell([$x + 1, $y + 3])->setValueExplicit(
-                    $value,
-                    match (true) {
-                        $value === null => DataType::TYPE_NULL,
-                        is_int($value), is_float($value) => DataType::TYPE_NUMERIC,
-                        default => DataType::TYPE_STRING,
-                    },
-                );
+                $this->write($sheet->getCell([$x + 1, $y + self::HEAD]), $value);
             }
         }
-        $last = count($rows) + 2;
-        $sheet->getStyle('A3:J3')->getFont()->setBold(true);
-        $sheet
-            ->getStyle("A3:J$last")
-            ->getAlignment()
-            ->setWrapText(true)
-            ->setVertical('top');
-        $sheet
-            ->getStyle("F4:F$last")
-            ->getNumberFormat()
-            ->setFormatCode('#,##0.00');
-        foreach (
-            [
-                'A' => 6,
-                'B' => 40,
-                'C' => 12,
-                'D' => 60,
-                'E' => 24,
-                'F' => 14,
-                'G' => 12,
-                'H' => 30,
-                'I' => 60,
-                'J' => 19,
-            ] as $column => $width
-        ) {
-            $sheet->getColumnDimension($column)->setWidth($width);
+        foreach (array_values(self::COLUMNS) as $x => $width) {
+            $sheet->getColumnDimensionByColumn($x + 1)->setWidth($width);
         }
-        $sheet->freezePane('A4');
-        $sheet->setAutoFilter("A3:J$last");
+        $table = 'A' . self::HEAD . ':' . $sheet->getHighestColumn() . (self::HEAD + count($rows));
+        $sheet->getStyle($table)->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
+        $sheet->getStyle(self::HEAD . ':' . self::HEAD)->getFont()->setBold(true);
+        $sheet->getStyle('F')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1);
+        $sheet->freezePane('A' . (self::HEAD + 1));
+        $sheet->setAutoFilter($table);
 
-        File::ensureDirectoryExists(self::folder());
-        $name = $this->export . '-' . Str::random(16) . '.xlsx';
-        new Xlsx($book)->save(self::folder() . '/' . $name);
-        DB::table('exports')
-            ->where('id', $this->export)
-            ->update(['status' => ExportStatus::Ready, 'file' => $name, 'updated_at' => now()]);
-        foreach (File::glob(self::folder() . '/*.xlsx') as $old) {
-            File::lastModified($old) < now()->subHours(config('demo.export_hours'))->getTimestamp()
-                && File::delete($old);
+        return $book;
+    }
+
+    /** Text is stored as text, so that a cell beginning with "=" is never a formula. */
+    private function write(Cell $cell, string|int|float|null $value): void
+    {
+        $cell->setValueExplicit(
+            $value,
+            match (true) {
+                $value === null => DataType::TYPE_NULL,
+                is_string($value) => DataType::TYPE_STRING,
+                default => DataType::TYPE_NUMERIC,
+            },
+        );
+    }
+
+    private function deleteOld(): void
+    {
+        $limit = now()->subHours(config('demo.export_hours'));
+        foreach (File::glob(self::folder() . '/*.xlsx') as $file) {
+            File::lastModified($file) < $limit->getTimestamp() && File::delete($file);
         }
+        DB::table('exports')->where('created_at', '<', $limit)->delete();
     }
 
     public function failed(?Throwable $e): void

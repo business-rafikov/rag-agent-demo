@@ -56,6 +56,8 @@ return [
         // Words belong to one row up to this distance of their middles; letters higher than row_height points count as that high.
         'row_distance' => 0.45,
         'row_height' => 16,
+        // Height of a line above and under its baseline, as a part of the font size
+        'line' => ['above' => 0.8, 'under' => 0.2],
         // Smallest shared height of words in one row, and shared width from which a word stands below another
         'same_row' => 0.5,
         'below' => 0.3,
@@ -71,6 +73,8 @@ return [
         // A page with fewer letters is read as a scan.
         'page_letters' => 20,
         'dpi' => 200,
+        // Larger pages are refused.
+        'pixels' => 60_000_000,
         // Straightening: width of the small copy, border that is ignored and step between points (pixels), brightness (0-255) below which a point is dark
         'angle' => [
             'width' => 827,

@@ -56,18 +56,21 @@ class GetDocument extends BaseTool
                 'There is no document with this ID. IDs come from search_documents or from the column id of the table documents.',
             );
         }
+        $limit = config('demo.tools.document_passages');
         $chunks = DB::table('docs.chunks')
             ->where('document_id', $input['document_id'])
             ->when($input['page'] ?? null, fn($q, $page) => $q->where('page', $page))
             ->orderBy('position')
-            ->limit(config('demo.tools.document_passages'))
+            ->limit($limit + 1)
             ->get(['id as passage_id', 'page', 'text']);
+        $more = $chunks->count() > $limit ? ['more' => 'The document is longer. Open single pages to read the rest.'] : [];
+        $chunks = $chunks->take($limit);
         foreach ($chunks as $chunk) {
             $this->run->passages[$chunk->passage_id] = true;
         }
 
         return new ToolResult(
-            array_filter((array) $document, fn($v) => $v !== null) + ['passages' => $chunks->all()],
+            array_filter((array) $document, fn($v) => $v !== null) + $more + ['passages' => $chunks->all()],
             "Opened {$document->file}",
             [$document->document_id],
             'passages',

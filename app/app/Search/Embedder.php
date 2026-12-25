@@ -18,7 +18,7 @@ class Embedder
     public function embed(array $texts, int $timeout): array
     {
         $response = Http::timeout($timeout)
-            ->connectTimeout(3)
+            ->connectTimeout(config('demo.embeddings.connect_seconds'))
             ->post(config('demo.embeddings.url') . '/api/embed', [
                 'model' => config('demo.embeddings.model'),
                 'input' => $texts,
@@ -43,8 +43,8 @@ class Embedder
     {
         try {
             $names =
-                Http::timeout(3)
-                    ->connectTimeout(2)
+                Http::timeout(config('demo.embeddings.ready_seconds'))
+                    ->connectTimeout(config('demo.embeddings.connect_seconds'))
                     ->get(config('demo.embeddings.url') . '/api/tags')
                     ->json('models.*.name') ?? [];
 

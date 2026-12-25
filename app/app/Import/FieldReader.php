@@ -28,21 +28,16 @@ final class FieldReader
     public function read(Content $content, DocumentType $type, string $path): array
     {
         $text = $content->text();
-        $scan = $content->ocrConfidence !== null;
-        $method = $scan ? ReadMethod::Ocr : ReadMethod::Code;
-        $form = $type->isForm();
-        $values =
-            $type === DocumentType::ElectronicInvoice
-                ? $this->electronic($content->fields)
-                : ($form
-                    ? new FormValues($this->labels, $scan)->read($content)
-                    : []);
         $firstLine = trim(explode("\n", $text)[0]);
-
-        $document = [
+        $found = match (true) {
+            $type->isForm() => $this->form($content, $type),
+            $type === DocumentType::Email => $this->email($content),
+            default => $this->agreement($content, $type, $firstLine, $path),
+        };
+        $document = $found['document'] + [
             'title' => mb_substr($content->title ?? $firstLine, 0, config('demo.lengths.title')),
-            'doc_number' => $values['number'] ?? null,
-            'doc_date' => $values['date'] ?? null,
+            'doc_number' => null,
+            'doc_date' => null,
             'valid_from' => null,
             'valid_to' => null,
             'version' => null,
@@ -51,74 +46,115 @@ final class FieldReader
             'property_id' => $this->catalog->propertyIn($text),
             'employee_id' => null,
         ];
-        $parties = $lines = [];
-        $totals = null;
-
-        if ($form) {
-            foreach ([PartyRole::Supplier, PartyRole::Customer] as $role) {
-                if (!empty($values[$role->value])) {
-                    $parties[] = [
-                        'page' => 1,
-                        'role' => $role,
-                        'name' => mb_substr($values[$role->value], 0, config('demo.lengths.party')),
-                        'tax_number' => $values[$role->value . '_tax'] ?? null,
-                        'method' => $method,
-                        'uncertain' => (int) $scan,
-                    ];
-                }
-            }
-            $document['supplier_id'] =
-                $this->catalog->supplier($values['supplier'] ?? null, $values['supplier_tax'] ?? null) ??
-                $this->catalog->supplierIn($text);
-            $lines =
-                $type === DocumentType::ElectronicInvoice
-                    ? $values['lines']
-                    : new ProductTable($this->labels, $type, $scan)->read($content);
-            $totals = array_intersect_key(
-                $values,
-                array_flip([...array_column(FormLabel::totals(), 'value'), 'service_from', 'service_to']),
-            ) + [
-                'page' => $values['totals_page'] ?? 1,
-                'order_number' => $values['order'] ?? null,
-                'delivery_note_number' => $values['note'] ?? null,
-                'method' => $method,
-                'uncertain' => (int) ($values['uncertain'] ?? false),
-            ];
-            if ($scan) {
-                $this->checkArithmetic($lines, $totals, $content->ocrConfidence, $type);
-            }
-        } elseif ($type === DocumentType::Email) {
-            $document['doc_date'] = $content->fields['date'] ?? null;
-            $document['supplier_id'] = $this->catalog->supplierIn($text);
-            // The signature and greeting name office staff, so only the text between them counts.
-            $document['employee_id'] = $this->catalog->employeeIn($text);
-            foreach ([PartyRole::From, PartyRole::To] as $role) {
-                if (!empty($content->fields[$role->value])) {
-                    $parties[] = [
-                        'page' => 1,
-                        'role' => $role,
-                        'name' => $content->fields[$role->value],
-                        'tax_number' => null,
-                        'method' => ReadMethod::Code,
-                        'uncertain' => 0,
-                    ];
-                }
-            }
-        } else {
-            $document = array_merge($document, $this->validity($text, $type));
-            $document['supplier_id'] = $type->agreesPrices() ? $this->catalog->supplierIn($text) : null;
-            if ($type === DocumentType::Contract) {
-                $document['employee_id'] = $document['supplier_id'] ? null : $this->contractEmployee($text);
-                $document['is_draft'] =
-                    (int) (preg_match(config('forms.draft'), $firstLine) || preg_match('/draft/i', basename($path)));
-                if (preg_match('/\b[A-Z]{1,3}-\d{4}-\d{2,4}\b/', $text, $m)) {
-                    $document['doc_number'] = $m[0];
-                }
-            }
-            $lines = $type->agreesPrices() ? new ProductTable($this->labels, $type, $scan)->read($content) : [];
+        foreach (['doc_number' => 'number', 'version' => 'version'] as $field => $length) {
+            $document[$field] = $this->cut($document[$field], $length);
         }
 
-        return compact('document', 'parties', 'lines', 'totals');
+        return ['document' => $document] + $found + ['parties' => [], 'lines' => [], 'totals' => null];
+    }
+
+    /** Invoices and delivery notes. */
+    private function form(Content $content, DocumentType $type): array
+    {
+        $scan = $content->ocrConfidence !== null;
+        $isElectronic = $type === DocumentType::ElectronicInvoice;
+        $values = $isElectronic
+            ? $this->electronic($content->fields)
+            : new FormValues($this->labels, $scan)->read($content);
+        $lines = $isElectronic
+            ? $values['lines']
+            : new ProductTable($this->labels, $type, $scan)->read($content);
+        $names = [...array_column(FormLabel::totals(), 'value'), 'service_from', 'service_to'];
+        $totals = array_intersect_key($values, array_flip($names)) + [
+            'page' => $values['totals_page'] ?? 1,
+            'order_number' => $this->cut($values['order'] ?? null, 'number'),
+            'delivery_note_number' => $this->cut($values['note'] ?? null, 'number'),
+            'method' => $scan ? ReadMethod::Ocr : ReadMethod::Code,
+            'uncertain' => (int) ($values['uncertain'] ?? false),
+        ];
+        if ($scan) {
+            $this->checkArithmetic($lines, $totals, $content->ocrConfidence, $type);
+        }
+        $parties = array_map(
+            fn(PartyRole $role) => $this->party(
+                $role,
+                $values[$role->value] ?? null,
+                $values[$role->value . '_tax'] ?? null,
+                $scan,
+            ),
+            [PartyRole::Supplier, PartyRole::Customer],
+        );
+
+        return [
+            'document' => [
+                'doc_number' => $values['number'] ?? null,
+                'doc_date' => $values['date'] ?? null,
+                'supplier_id' =>
+                    $this->catalog->supplier($values['supplier'] ?? null, $values['supplier_tax'] ?? null) ??
+                    $this->catalog->supplierIn($content->text()),
+            ],
+            'parties' => array_values(array_filter($parties)),
+            'lines' => $lines,
+            'totals' => $totals,
+        ];
+    }
+
+    private function email(Content $content): array
+    {
+        $parties = array_map(
+            fn(PartyRole $role) => $this->party($role, $content->fields[$role->value] ?? null),
+            [PartyRole::From, PartyRole::To],
+        );
+
+        return [
+            'document' => [
+                'doc_date' => $content->fields['date'] ?? null,
+                'supplier_id' => $this->catalog->supplierIn($content->text()),
+                'employee_id' => $this->catalog->employeeIn($content->text()),
+            ],
+            'parties' => array_values(array_filter($parties)),
+        ];
+    }
+
+    /** Contracts, price lists, company rules and laws. */
+    private function agreement(Content $content, DocumentType $type, string $firstLine, string $path): array
+    {
+        $text = $content->text();
+        $document = $this->validity($text, $type);
+        $document['supplier_id'] = $type->agreesPrices() ? $this->catalog->supplierIn($text) : null;
+        if ($type === DocumentType::Contract) {
+            $document['employee_id'] = $document['supplier_id'] ? null : $this->contractEmployee($text);
+            $document['is_draft'] = (int) (preg_match(config('forms.draft'), $firstLine)
+                || preg_match(config('forms.draft_file'), basename($path)));
+            $document['doc_number'] = preg_match(config('company.contract_number'), $text, $m) ? $m[0] : null;
+        }
+        $scan = $content->ocrConfidence !== null;
+
+        return [
+            'document' => $document,
+            'lines' => $type->agreesPrices() ? new ProductTable($this->labels, $type, $scan)->read($content) : [],
+        ];
+    }
+
+    /** @return array<string, mixed>|null a row for docs.doc_parties */
+    private function party(PartyRole $role, ?string $name, ?string $tax = null, bool $scan = false): ?array
+    {
+        return $name
+            ? [
+                'page' => 1,
+                'role' => $role,
+                'name' => $this->cut($name, 'party'),
+                'tax_number' => $this->cut($tax, 'tax_number'),
+                'method' => $scan ? ReadMethod::Ocr : ReadMethod::Code,
+                'uncertain' => (int) $scan,
+            ]
+            : null;
+    }
+
+    /** Files can contain texts that are longer than their column in the database. */
+    private function cut(?string $value, string $length): ?string
+    {
+        return $value === null ? null : mb_substr($value, 0, config("demo.lengths.$length"));
     }
 
     /** @param array<string, mixed> $fields */
@@ -139,8 +175,8 @@ final class FieldReader
             $values['lines'][] = [
                 'page' => 1,
                 'position' => $i + 1,
-                'description' => mb_substr($line['description'] ?? '', 0, config('demo.lengths.description')),
-                'unit' => $line['unit'] ?? null,
+                'description' => $this->cut($line['description'] ?? '', 'description'),
+                'unit' => $this->cut($line['unit'] ?? null, 'unit'),
                 'quantity_ordered' => null,
                 'quantity' => Text::number($line['quantity'] ?? null),
                 'unit_price' => Text::number($line['unit_price'] ?? null),

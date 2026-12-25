@@ -168,6 +168,9 @@ return [
     // Characters between a label and its value; Chinese and Arabic forms can use the wide one.
     'colons' => ':：',
 
+    // Signs for "number", which would be lost when labels are compared, and signs that are left out
+    'signs' => ['№' => 'numero', 'N°' => 'numero', 'N º' => 'numero', 'No.' => 'numero', '%' => ''],
+
     // The beginning of a clause: "1. ", "Article 2", "第三条", "Статья 4", "المادة ٥". {digits} stands for the digits of all scripts.
     'clause' =>
         '/^(?:[{digits}]{1,2}(?:\.\d{1,2})?[.)។]\s|(?:Article|Art\.|Section|Clause|Статья|المادة|अनुच्छेद|មាត្រា|አንቀጽ)\s*[{digits}]+|第[一二三四五六七八九十百\d]+条)/u',
@@ -175,5 +178,6 @@ return [
     'validity' =>
         '/valid from|is valid|runs from|begins? on|starts? on|in force since|conclu du|entre en vigueur|commence le|à compter du|à partir du|s’applique|действует с|начинается|вступает|يسري|ساري|يبدأ|من تاريخ|वैध|मान्य|शुरू|प्रभावी|有效|起至|自.{0,12}起|止|生效|自\s*\d|សុពលភាព|ចាប់ផ្តើម|ይጸናል|ጸንቶ|የሚጀምረው|ይጀምራል/iu',
     'draft' => '/\bdraft\b|\bbrouillon\b|черновик|проект договора|مسودة|मसौदा|草稿|សេចក្តីព្រាង|ረቂቅ/iu',
+    'draft_file' => '/draft/i',
     'version' => '/(?:Version|Версия|الإصدار|संस्करण|版本|កំណែ|ስሪት)\s*([\d.]+)/iu',
 ];
