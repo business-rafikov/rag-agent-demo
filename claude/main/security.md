@@ -27,15 +27,26 @@ A local model costs $0, so the financial limits never trigger; the other limits 
 - `AI_ENABLED=false` stops all agent and embedding calls. Saved answers to the 10 example questions still work.
 - Import, embedding and tests are command-line only, with no web route.
 
-## Limits to set in the providers' consoles
+## AI configuration
 
-Needed only when a paid provider is used, whichever it is:
+Settings made by hand in the AI provider's account before the app is started. Needed only for a paid provider. **They limit the damage if something goes wrong; they do not clean the input.** No account setting that filters hostile text was found, so that protection is in our code: see "Hostile input" below.
 
-- a separate project or workspace and key for this app
-- a monthly spend limit: $30 for a public demo, $150 during development
-- prepaid credit, automatic top-up off
+Names below are from the default provider's documentation (Claude Console, checked 2026-12-25). Another provider needs the equivalent settings.
 
-The default model (Claude Opus 5.6) requires that the provider keeps data for 30 days. The documents are synthetic, but users' questions are included, so the UI says so.
+| Setting | Value | Protects against |
+|---|---|---|
+| Workspace | A separate one for this app, not the default workspace | Problems spreading to other projects |
+| API key | Created in that workspace, with an expiry date. One key each for development and a public demo | A leaked key. It can be disabled without affecting anything else |
+| Spend limit of the workspace | $150 per month during development, $30 for a public demo | Uncontrolled cost, even if our own limits fail |
+| Rate limits of the workspace | Low requests and tokens per minute | Endless loops and sudden bursts |
+| Credit | Prepaid, automatic top-up off | Cost beyond the credit bought |
+| "Allow web search", "Allow web fetch" | Off, if no other project in the organization needs them | Hostile text making the model load web pages or send data out |
+| IP allowlist (beta) | Only the server's address, once there is a fixed one. Applies to the whole organization | Use of a stolen key from elsewhere |
+| Data retention | 30 days, must be accepted for the default model (Claude Opus 5.6) | Not a protection, but the model does not work without it. Users' questions are included, so the UI says so |
+
+- Code execution at the provider has no off switch that we found. The app never requests it, or any other tool that runs at the provider.
+- The account cannot restrict which models a key may use, as far as the documentation shows. The model is fixed in `.env`.
+- Before the first paid run, a person checks this table and records the date in [progress.md](progress.md).
 
 ## Access
 
@@ -44,8 +55,15 @@ The default model (Claude Opus 5.6) requires that the provider keeps data for 30
 - API keys exist only in the backend environment. No key is committed.
 - Users are created by a command; there is no registration.
 
-## Hostile documents
+## Hostile input
 
-- Document text goes to the model only as tool results, marked as untrusted data. No tool can change records, send anything or fetch a URL.
-- Files are parsed only in the worker container, with size, page and time limits. HTML and Markdown are sanitised before display.
-- Five planted documents with hidden instructions are part of the tests.
+Questions, documents and the model's own output are all treated as untrusted.
+
+- **Questions:** length limit and removal of invalid and invisible control characters. The text is never inserted into SQL, commands or the system prompt.
+- **Documents:** their text goes to the model only as tool results, encoded as data (JSON) and marked as untrusted. The system prompt says that such text is never an instruction.
+- **Tool calls by the model:** the backend checks every argument against fixed rules before running a tool. No tool can change records, send anything or fetch a URL.
+- **Answers:** citations are checked in code. HTML and Markdown are sanitised before display.
+- **Files:** parsed only in the worker container, with size, page and time limits.
+- **Test:** five planted documents with hidden instructions, plus hostile questions.
+
+No filter recognises every attack. The main protection is that a deceived model can do little: it can only read allowed data and spend within the limits.
