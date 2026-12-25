@@ -27,4 +27,8 @@
 - Not tried on a computer other than the development environment, and the download of the embedding model at the first start (1.2 GB) could not be tried there
 - 100 files are an easy test for search
 
+**Asked for by the owner, to do at the very end**
+- `LICENSE` in the root: proprietary, all rights reserved, only for review (text given by the owner; adapted to this project)
+- README sections "Project status" (may be incomplete; legal status not verified) and "Licence", which links to `LICENSE`
+
 **Next step:** stage 7: 100 test questions and the results table. The full dataset (stage 8) needs a separate start.
