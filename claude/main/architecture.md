@@ -27,10 +27,13 @@ flowchart LR
 
 ## Folders
 
-- `app/` Laravel and Vue; `docker/` images and config
-- `generator/` seeded dataset generator, in PHP. It knows the planted errors, so it is kept out of every image, like `evaluation/`.
-- `embeddings/` saved embeddings, compressed, in parts under 50 MB
-- `dataset/`, `evaluation/`, `claude/` as defined in CLAUDE.md
+- `app/`: the application, Laravel backend and Vue user interface.
+- `docker/`: Docker images and their configuration.
+- `dataset/`: the raw synthetic company documents. The import reads them and cannot change them.
+- `embeddings/`: saved embeddings of the documents, compressed, in parts under 50 MB. A new installation loads them instead of computing them again.
+- `generator/`: the PHP program that creates the dataset. Its code shows where the errors are planted, so the app has no access to it.
+- `evaluation/`: the answer key and the test questions. The import, the agent and the web app have no access to it.
+- `claude/`: project documentation: plans, decisions, costs, licences and progress.
 
 ## Pinned versions (checked 2026-12-25)
 
