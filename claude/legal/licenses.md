@@ -6,7 +6,7 @@ Rule: see "Licensing and legal" in CLAUDE.md. Checked 2026-12-25 from package da
 
 | Component | Licence |
 |---|---|
-| Laravel, Laravel AI SDK, Vue, Vite, PhpSpreadsheet | MIT |
+| Laravel, Laravel AI SDK, Vue, Vite, PhpSpreadsheet and its helper packages | MIT |
 | pdf.js | Apache-2.0 |
 | mail-mime-parser | BSD-2-Clause |
 | PhpWord | LGPL-3.0: used unmodified as a separate library |
@@ -38,4 +38,4 @@ Rule: see "Licensing and legal" in CLAUDE.md. Checked 2026-12-25 from package da
 - The base Docker images contain standard Linux tools under GPL (for example the shell). They are separate programs and don't affect our code. If you ever pass on finished images instead of the Dockerfile, licence texts and source offers must go with them.
 - Docker Engine is open source. Docker Desktop is a commercial product that larger companies must pay for*.
 - A paid AI API is an online service under its own terms, not code in the app. This includes the default provider.
-- The dataset is invented by us. Names are checked for real namesakes before use.
+- The dataset is invented by us. The names of the company, the country and all nine suppliers were searched on the web on 2026-12-25: no exact namesake was found. Names of people were not searched.

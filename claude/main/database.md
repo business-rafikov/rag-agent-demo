@@ -1,6 +1,6 @@
 # Database schema
 
-Status: specification, not built. Why MariaDB: [../decisions/001-database.md](../decisions/001-database.md).
+Status: the tables of `company` exist in `dataset/database/company.sql`; `docs` and `app` are not built yet. Why MariaDB: [../decisions/001-database.md](../decisions/001-database.md).
 
 One MariaDB server with three schemas, so access can be granted separately. The agent's read-only access is described in [security.md](security.md).
 
@@ -38,7 +38,7 @@ Employees:
 - `employees`: people who work for the company.
 - `employment_contracts`: agreed terms of each employee, such as period and pay rate.
 - `timesheets`: hours worked, including overtime.
-- `payroll`: wages calculated and paid per period.
+- `payroll`: wages calculated and paid per period. Wages are recorded only here, not in `payments`.
 - `payroll_deductions`: amounts taken from a wage, with the reason.
 - `trainings`: safety training completed by each employee.
 

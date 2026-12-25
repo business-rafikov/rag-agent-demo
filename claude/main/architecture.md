@@ -17,7 +17,7 @@ No Python anywhere: see [../decisions/005-php-only.md](../decisions/005-php-only
 ## Folders
 
 - `app/`: the application, Laravel backend and Vue user interface.
-- `docker/`: Docker images and their configuration.
+- `docker/`: Docker images and their configuration. `docker/generator/` is the image that creates the dataset.
 - `dataset/`: the raw synthetic company documents. The import reads them and cannot change them.
 - `embeddings/`: saved embeddings of the documents, compressed, in parts under 50 MB. A new installation loads them instead of computing them again.
 - `generator/`: the PHP program that creates the dataset. Its code shows where the errors are planted, so the app has no access to it.
