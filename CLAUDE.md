@@ -1,23 +1,24 @@
-# Build a demo: multilingual RAG + AI agent for resolving end-user questions with the company database of documents and Claude API
+# Build a demo: multilingual RAG + AI agent for resolving end-user questions with the company database of documents
 
 ## Goal
 Build a demo: multilingual RAG + AI agent for resolving end-user questions with 
-the company database of documents and Claude API. A user asks questions 
-in plain language. An agent powered by the Claude API searches company documents, 
-queries the database, compares the evidence and answers with sources that can 
+the company database of documents. A user asks questions in plain language. An
+agent powered by a replaceable AI model searches company documents, queries the
+database, compares the evidence and answers with sources that can 
 be checked.
 
 ## Stack
 - Laravel, Vue and MariaDB: latest stable versions. Check the current versions
   first and pin them.
 - MariaDB native vector search for embeddings.
-- Claude API with tool use, called from the Laravel backend. Model name and API
-  key are set in .env. Never expose the key to the browser.
-- A multilingual embedding model for semantic search, because the Claude API
-  does not provide embeddings. Test BGE-M3 and a current Voyage AI multilingual
-  model on the 100-file sample with 32 questions across all 8 languages.
-  Compare how often the right document is in the top 5, plus cost and speed.
-  Recommend one before indexing the full dataset.
+- An AI model with tool use, called from the Laravel backend. The code must not
+  depend on one provider: provider, model name and API key are set in .env. Test
+  with a free, open source local model first; a paid API such as Claude can
+  replace it later. Never expose a key to the browser.
+- A multilingual open source embedding model for semantic search, run locally.
+  Test BGE-M3 and the best open alternative on the 100-file sample with 32
+  questions across all 8 languages. Compare how often the right document is in
+  the top 5, plus speed. Recommend one before indexing the full dataset.
 - Docker Compose, so the project starts with one command.
 
 ## Licensing and legal: MUST
@@ -219,7 +220,8 @@ Neither dataset content nor user input may cause uncontrolled spending.
 - Enforce all limits in backend code, never only in the prompt.
 - Set limits in .env for: question length, output tokens, agent steps, tool
   result size, conversation length, and requests per user and per IP address.
-- Set daily and monthly budgets for the whole system. Check the budget before
+- Set all financial limits in .env: cost per question, and daily and monthly
+  budgets for the whole system. Check the budget before
   every AI call. When it is used up, stop AI calls and show a clear message.
 - Reserve the maximum possible cost before a call, then record the real cost,
   so parallel requests can't exceed the budget.
