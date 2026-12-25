@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="ЛМ-2025-0960" date="20250929" due="20251029" cur="VCR">
+  <Party role="S" name="ООО «Лесомирск»" alt="Lesomirsk LLC" tax="VTX-2125-LES"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2025-6352" dn="DN-2025-3757"/>
+  <L item="Брус строительный 12 м" q="9" u="m" p="424.72" a="3822.48"/>
+  <Sum net="3822.48" vat="382.25" total="4204.73"/>
+</Document>

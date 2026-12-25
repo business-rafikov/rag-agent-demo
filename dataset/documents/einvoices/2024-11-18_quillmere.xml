@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="QT20240726" date="20241118" due="20241218" cur="VCR">
+  <Party role="S" name="Quillmere Translations" alt="Quillmere Translations" tax="VTX-1792-QUI"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2024-7414" from="2024-11-01" to="2024-11-15"/>
+  <L item="Certified translation, page" q="25" u="pc" p="25.96" a="649.00"/>
+  <Sum net="649.00" vat="64.90" total="713.90"/>
+</Document>

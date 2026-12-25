@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="ru">
+  <Header>
+    <Number>КД/2025/0702</Number>
+    <IssueDate>2025-01-27</IssueDate>
+    <DueDate>2025-02-26</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2025-8573</OrderReference>
+    <DeliveryNoteReference>DN-2025-2407</DeliveryNoteReference>
+  </Header>
+  <Seller>
+    <Name>ООО «Кирпичедар»</Name>
+    <TaxNumber>VTX-2162-KIR</TaxNumber>
+    <Address>Port Vell, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>Кирпич керамический лицевой</Description>
+      <Quantity unit="pc">9000</Quantity>
+      <UnitPrice>0.86</UnitPrice>
+      <Amount>7740.00</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>7740.00</Net>
+    <Tax rate="10">774.00</Tax>
+    <Payable>8514.00</Payable>
+  </Totals>
+</Invoice>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>VE/20240247</inv_no>
+  <inv_date>01.07.2024</inv_date>
+  <due>31.07.2024</due>
+  <supplier>विद्युतारा इलेक्ट्रिकल्स</supplier>
+  <supplier_tax_no>VTX-2643-VID</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2024-2543</po>
+  <delivery_note>DN-2024-6454</delivery_note>
+  <item>
+    <text>तांबे का केबल 3×2.5 वर्ग मिमी</text>
+    <text_en>Cu cable 3x2,5</text_en>
+    <qty>1800</qty>
+    <uom>m</uom>
+    <price>2.62</price>
+    <sum>4716.00</sum>
+  </item>
+  <net>4716.00</net>
+  <vat_10>471.60</vat_10>
+  <gross>5187.60</gross>
+</einvoice>

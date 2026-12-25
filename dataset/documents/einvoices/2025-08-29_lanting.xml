@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>LW20250799</inv_no>
+  <inv_date>29.08.2025</inv_date>
+  <due>28.09.2025</due>
+  <supplier>岚汀门窗有限公司</supplier>
+  <supplier_tax_no>VTX-2865-LAN</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2025-7102</po>
+  <delivery_note>DN-2025-5513</delivery_note>
+  <item>
+    <text>双层玻璃窗 120×140 厘米</text>
+    <text_en>Window 1200x1400</text_en>
+    <qty>6</qty>
+    <uom>pc</uom>
+    <price>180.13</price>
+    <sum>1080.78</sum>
+  </item>
+  <item>
+    <text>室内门 90 厘米</text>
+    <text_en>Inner door 900</text_en>
+    <qty>24</qty>
+    <uom>pc</uom>
+    <price>104.42</price>
+    <sum>2506.08</sum>
+  </item>
+  <net>3586.86</net>
+  <vat_10>358.69</vat_10>
+  <gross>3945.55</gross>
+</einvoice>

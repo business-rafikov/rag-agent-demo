@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>PG-2024-0478</inv_no>
+  <inv_date>02.07.2024</inv_date>
+  <due>01.08.2024</due>
+  <supplier>Pellworth Grounds Care</supplier>
+  <supplier_tax_no>VTX-1755-PEL</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2024-2270</po>
+  <period_from>2024-06-16</period_from>
+  <period_to>2024-06-30</period_to>
+  <item>
+    <text>Garden maintenance</text>
+    <qty>48</qty>
+    <uom>hour</uom>
+    <price>21.84</price>
+    <sum>1048.32</sum>
+  </item>
+  <net>1048.32</net>
+  <vat_10>104.83</vat_10>
+  <gross>1153.15</gross>
+</einvoice>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="MZ20240233" date="20240307" due="20240406" cur="VCR">
+  <Party role="S" name="明沼照明有限公司" alt="Mingzhao Lighting Co." tax="VTX-2791-MIN"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2024-3388" dn="DN-2024-6787"/>
+  <L item="走廊LED灯 24 瓦" q="70" u="pc" p="28.24" a="1976.80"/>
+  <Sum net="1976.80" vat="197.68" total="2174.48"/>
+</Document>

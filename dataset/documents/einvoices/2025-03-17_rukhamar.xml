@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>RK-2025-0739</inv_no>
+  <inv_date>17.03.2025</inv_date>
+  <due>16.04.2025</due>
+  <supplier>شركة رخامار للبلاط</supplier>
+  <supplier_tax_no>VTX-2421-RUK</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2025-5709</po>
+  <delivery_note>DN-2025-3890</delivery_note>
+  <item>
+    <text>بلاط أرضيات 60×60 سم</text>
+    <text_en>Porcelain tile 600x600</text_en>
+    <qty>550</qty>
+    <uom>m2</uom>
+    <price>14.05</price>
+    <sum>7727.50</sum>
+  </item>
+  <item>
+    <text>لاصق بلاط، كيس 25 كغ</text>
+    <text_en>Tile glue 25kg</text_en>
+    <qty>200</qty>
+    <uom>bag</uom>
+    <price>14.27</price>
+    <sum>2854.00</sum>
+  </item>
+  <net>10581.50</net>
+  <vat_10>1058.15</vat_10>
+  <gross>11639.65</gross>
+</einvoice>

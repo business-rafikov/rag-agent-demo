@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>YQ20250513</inv_no>
+  <inv_date>20.01.2025</inv_date>
+  <due>19.02.2025</due>
+  <supplier>云樵木业有限公司</supplier>
+  <supplier_tax_no>VTX-2754-YUN</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2025-7409</po>
+  <delivery_note>DN-2025-9864</delivery_note>
+  <item>
+    <text>建筑木梁 12 米</text>
+    <text_en>Timber beam 12m</text_en>
+    <qty>4</qty>
+    <uom>m</uom>
+    <price>412.52</price>
+    <sum>1650.08</sum>
+  </item>
+  <net>1650.08</net>
+  <vat_10>165.01</vat_10>
+  <gross>1815.09</gross>
+</einvoice>

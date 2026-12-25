@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="QY20251464" date="20250918" due="20251018" cur="VCR">
+  <Party role="S" name="清岳保洁有限公司" alt="Qingyue Cleaning Co." tax="VTX-2902-QIN"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2025-7335" from="2025-09-01" to="2025-09-15"/>
+  <L item="计时保洁服务" q="150" u="hour" p="16.71" a="2506.50"/>
+  <Sum net="2506.50" vat="250.65" total="2757.15"/>
+</Document>

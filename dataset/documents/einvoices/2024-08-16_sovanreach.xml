@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="km">
+  <Header>
+    <Number>SV20240541</Number>
+    <IssueDate>2024-08-16</IssueDate>
+    <DueDate>2024-09-15</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2024-1506</OrderReference>
+  </Header>
+  <Seller>
+    <Name>សោវណ្ណរាជរន្ទា</Name>
+    <TaxNumber>VTX-3050-SOV</TaxNumber>
+    <Address>Tessarin, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>ជួលរន្ទា</Description>
+      <Quantity unit="day">30</Quantity>
+      <UnitPrice>46.77</UnitPrice>
+      <Amount>1403.10</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>1403.10</Net>
+    <Tax rate="10">140.31</Tax>
+    <Payable>1543.41</Payable>
+  </Totals>
+</Invoice>

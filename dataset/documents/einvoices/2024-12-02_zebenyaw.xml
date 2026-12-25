@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="am">
+  <Header>
+    <Number>ZG-2024-0767</Number>
+    <IssueDate>2024-12-02</IssueDate>
+    <DueDate>2025-01-01</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2024-6702</OrderReference>
+  </Header>
+  <Seller>
+    <Name>ዘበኛው የጥበቃ ድርጅት</Name>
+    <TaxNumber>VTX-3272-ZEB</TaxNumber>
+    <Address>Tessarin, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>የሌሊት ጥበቃ</Description>
+      <Quantity unit="hour">160</Quantity>
+      <UnitPrice>10.50</UnitPrice>
+      <Amount>1680.00</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>1680.00</Net>
+    <Tax rate="10">168.00</Tax>
+    <Payable>1848.00</Payable>
+  </Totals>
+</Invoice>

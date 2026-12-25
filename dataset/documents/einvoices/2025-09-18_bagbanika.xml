@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="BS/20251325" date="20250918" due="20251018" cur="VCR">
+  <Party role="S" name="बागबानिका सेवा" alt="Bagbanika Services" tax="VTX-2680-BAG"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2025-4046" from="2025-09-01" to="2025-09-15"/>
+  <L item="बगीचे की देखभाल" q="28" u="hour" p="31.01" a="868.28"/>
+  <Sum net="868.28" vat="86.83" total="955.11"/>
+</Document>

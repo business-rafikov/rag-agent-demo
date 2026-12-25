@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="ar">
+  <Header>
+    <Number>NQ-2024-0844</Number>
+    <IssueDate>2024-11-19</IssueDate>
+    <DueDate>2024-12-19</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2024-4111</OrderReference>
+  </Header>
+  <Seller>
+    <Name>شركة نقلان لتأجير المعدات</Name>
+    <TaxNumber>VTX-2495-NAQ</TaxNumber>
+    <Address>Qasr Delm, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>تأجير حفارة صغيرة</Description>
+      <Quantity unit="day">4</Quantity>
+      <UnitPrice>337.65</UnitPrice>
+      <Amount>1350.60</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>1350.60</Net>
+    <Tax rate="10">135.06</Tax>
+    <Payable>1485.66</Payable>
+  </Totals>
+</Invoice>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="AM-2024-0597" date="20241104" due="20241204" cur="VCR">
+  <Party role="S" name="شركة أمانير للحراسة" alt="Amanir Guarding Co."/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2024-6951" from="2024-10-16" to="2024-10-31"/>
+  <L item="حراسة ليلية" q="200" u="hour" p="9.05" a="1810.00"/>
+  <Sum net="1810.00" vat="181.00" total="1991.00"/>
+</Document>

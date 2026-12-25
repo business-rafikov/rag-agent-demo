@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="zh">
+  <Header>
+    <Number>DJ20251594</Number>
+    <IssueDate>2025-11-03</IssueDate>
+    <DueDate>2025-12-03</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2025-6327</OrderReference>
+  </Header>
+  <Seller>
+    <Name>大绛机械租赁有限公司</Name>
+    <TaxNumber>VTX-2939-DAJ</TaxNumber>
+    <Address>Port Vell, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>汽车起重机（含操作员）</Description>
+      <Quantity unit="day">4</Quantity>
+      <UnitPrice>482.74</UnitPrice>
+      <Amount>1930.96</Amount>
+    </Line>
+    <Line no="2">
+      <Description>小型挖掘机租赁</Description>
+      <Quantity unit="day">1</Quantity>
+      <UnitPrice>308.29</UnitPrice>
+      <Amount>308.29</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>2239.25</Net>
+    <Tax rate="10">223.93</Tax>
+    <Payable>2463.18</Payable>
+  </Totals>
+</Invoice>

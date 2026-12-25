@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>СР-2025-0926</inv_no>
+  <inv_date>26.09.2025</inv_date>
+  <due>26.10.2025</due>
+  <supplier>ООО «Светорин»</supplier>
+  <supplier_tax_no>VTX-2199-SVE</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2025-7711</po>
+  <delivery_note>DN-2025-6605</delivery_note>
+  <item>
+    <text>Светильник светодиодный 24 Вт</text>
+    <text_en>LED fitting 24W</text_en>
+    <qty>70</qty>
+    <uom>pc</uom>
+    <price>18.80</price>
+    <sum>1316.00</sum>
+  </item>
+  <item>
+    <text>Розетка с заземлением</text>
+    <text_en>Power outlet</text_en>
+    <qty>220</qty>
+    <uom>pc</uom>
+    <price>7.29</price>
+    <sum>1603.80</sum>
+  </item>
+  <net>2919.80</net>
+  <vat_10>291.98</vat_10>
+  <gross>3211.78</gross>
+</einvoice>

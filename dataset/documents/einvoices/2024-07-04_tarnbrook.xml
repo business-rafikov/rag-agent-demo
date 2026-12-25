@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="en">
+  <Header>
+    <Number>TB-2024-0440</Number>
+    <IssueDate>2024-07-04</IssueDate>
+    <DueDate>2024-08-03</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2024-5738</OrderReference>
+  </Header>
+  <Seller>
+    <Name>Tarnbrook Portable Toilets</Name>
+    <TaxNumber>VTX-1829-TAR</TaxNumber>
+    <Address>Qasr Delm, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>Portable toilet, hire and service</Description>
+      <Quantity unit="day">120</Quantity>
+      <UnitPrice>6.48</UnitPrice>
+      <Amount>777.60</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>777.60</Net>
+    <Tax rate="10">77.76</Tax>
+    <Payable>855.36</Payable>
+  </Totals>
+</Invoice>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="fr">
+  <Header>
+    <Number>LT20251343</Number>
+    <IssueDate>2025-09-19</IssueDate>
+    <DueDate>2025-10-19</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2025-8490</OrderReference>
+  </Header>
+  <Seller>
+    <Name>Location Tillancourt</Name>
+    <TaxNumber>VTX-2051-TIL</TaxNumber>
+    <Address>Port Vell, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>Grue mobile avec opérateur</Description>
+      <Quantity unit="day">6</Quantity>
+      <UnitPrice>478.75</UnitPrice>
+      <Amount>2872.50</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>2872.50</Net>
+    <Tax rate="10">287.25</Tax>
+    <Payable>3159.75</Payable>
+  </Totals>
+</Invoice>

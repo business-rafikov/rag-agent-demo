@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="am">
+  <Header>
+    <Number>BE-2025-0684</Number>
+    <IssueDate>2025-04-01</IssueDate>
+    <DueDate>2025-05-01</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2025-3851</OrderReference>
+    <DeliveryNoteReference>DN-2025-5986</DeliveryNoteReference>
+  </Header>
+  <Seller>
+    <Name>ብርሃኖች ኤሌክትሪክ</Name>
+    <TaxNumber>VTX-3161-BIR</TaxNumber>
+    <Address>Tessarin, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>የኮሪደር LED መብራት 24 ዋት</Description>
+      <Quantity unit="pc">30</Quantity>
+      <UnitPrice>25.67</UnitPrice>
+      <Amount>770.10</Amount>
+    </Line>
+    <Line no="2">
+      <Description>የግድግዳ ሶኬት</Description>
+      <Quantity unit="pc">120</Quantity>
+      <UnitPrice>4.34</UnitPrice>
+      <Amount>520.80</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>1290.90</Net>
+    <Tax rate="10">129.09</Tax>
+    <Payable>1419.99</Payable>
+  </Totals>
+</Invoice>

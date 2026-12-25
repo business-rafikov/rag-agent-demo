@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="PS20240456" date="20241206" due="20250105" cur="VCR">
+  <Party role="S" name="Peintures Sermoisel" alt="Peintures Sermoisel" tax="VTX-1903-SER"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2024-6398" dn="DN-2024-3422"/>
+  <L item="Peinture murale blanche, seau de 10 l" q="45" u="pc" p="51.75" a="2328.75"/>
+  <Sum net="2328.75" vat="232.88" total="2561.63"/>
+</Document>

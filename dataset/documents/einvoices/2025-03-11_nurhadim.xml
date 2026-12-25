@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>NH-2025-0582</inv_no>
+  <inv_date>11.03.2025</inv_date>
+  <due>10.04.2025</due>
+  <supplier>شركة نورهديم للإنارة</supplier>
+  <supplier_tax_no>VTX-2310-NUR</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2025-9065</po>
+  <delivery_note>DN-2025-5843</delivery_note>
+  <item>
+    <text>مصباح ممرات LED 24 واط</text>
+    <text_en>LED fitting 24W</text_en>
+    <qty>160</qty>
+    <uom>pc</uom>
+    <price>17.63</price>
+    <sum>2820.80</sum>
+  </item>
+  <item>
+    <text>مقبس جداري مؤرّض</text>
+    <text_en>Power outlet</text_en>
+    <qty>40</qty>
+    <uom>pc</uom>
+    <price>6.34</price>
+    <sum>253.60</sum>
+  </item>
+  <net>3074.40</net>
+  <vat_10>307.44</vat_10>
+  <gross>3381.84</gross>
+</einvoice>

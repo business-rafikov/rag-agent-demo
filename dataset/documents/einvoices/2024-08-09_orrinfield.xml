@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>OP-2024-0310</inv_no>
+  <inv_date>09.08.2024</inv_date>
+  <due>08.09.2024</due>
+  <supplier>Orrinfield Paints Ltd</supplier>
+  <supplier_tax_no>VTX-1644-ORR</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2024-4273</po>
+  <delivery_note>DN-2024-5817</delivery_note>
+  <item>
+    <text>Wall paint white, 10 l bucket</text>
+    <qty>65</qty>
+    <uom>pc</uom>
+    <price>40.92</price>
+    <sum>2659.80</sum>
+  </item>
+  <item>
+    <text>Primer, 10 l bucket</text>
+    <qty>50</qty>
+    <uom>pc</uom>
+    <price>36.06</price>
+    <sum>1803.00</sum>
+  </item>
+  <net>4462.80</net>
+  <vat_10>446.28</vat_10>
+  <gross>4909.08</gross>
+</einvoice>

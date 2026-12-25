@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>RK-2024-0328</inv_no>
+  <inv_date>03.06.2024</inv_date>
+  <due>03.07.2024</due>
+  <supplier>شركة رخامار للبلاط</supplier>
+  <supplier_tax_no>VTX-2421-RUK</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2024-6998</po>
+  <delivery_note>DN-2024-5359</delivery_note>
+  <item>
+    <text>بلاط أرضيات 60×60 سم</text>
+    <text_en>Porcelain tile 600x600</text_en>
+    <qty>350</qty>
+    <uom>m2</uom>
+    <price>13.23</price>
+    <sum>4630.50</sum>
+  </item>
+  <net>4630.50</net>
+  <vat_10>463.05</vat_10>
+  <gross>5093.55</gross>
+</einvoice>

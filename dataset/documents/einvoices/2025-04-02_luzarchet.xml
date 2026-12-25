@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>IL/20250471</inv_no>
+  <inv_date>02.04.2025</inv_date>
+  <due>02.05.2025</due>
+  <supplier>Isolation Luzarchet</supplier>
+  <supplier_tax_no>VTX-1977-LUZ</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2025-8662</po>
+  <delivery_note>DN-2025-1871</delivery_note>
+  <item>
+    <text>Laine minérale 10 cm</text>
+    <text_en>Rockwool 100mm</text_en>
+    <qty>280</qty>
+    <uom>m2</uom>
+    <price>12.55</price>
+    <sum>3514.00</sum>
+  </item>
+  <net>3514.00</net>
+  <vat_10>351.40</vat_10>
+  <gross>3865.40</gross>
+</einvoice>

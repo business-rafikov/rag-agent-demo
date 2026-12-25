@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>ГТ-2025-0985</inv_no>
+  <inv_date>16.10.2025</inv_date>
+  <due>15.11.2025</due>
+  <supplier>ООО «Гидротрубник»</supplier>
+  <supplier_tax_no>VTX-2088-GID</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2025-1272</po>
+  <delivery_note>DN-2025-6079</delivery_note>
+  <item>
+    <text>Труба полипропиленовая 25 мм</text>
+    <text_en>PPR pipe d25</text_en>
+    <qty>500</qty>
+    <uom>m</uom>
+    <price>5.84</price>
+    <sum>2920.00</sum>
+  </item>
+  <item>
+    <text>Кран шаровой 25 мм</text>
+    <text_en>Valve d25</text_en>
+    <qty>60</qty>
+    <uom>pc</uom>
+    <price>19.39</price>
+    <sum>1163.40</sum>
+  </item>
+  <net>4083.40</net>
+  <vat_10>408.34</vat_10>
+  <gross>4491.74</gross>
+</einvoice>

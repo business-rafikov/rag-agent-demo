@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>MK20251146</inv_no>
+  <inv_date>02.04.2025</inv_date>
+  <due>02.05.2025</due>
+  <supplier>ក្រុមហ៊ុន មេការុងសន្តិសុខ</supplier>
+  <supplier_tax_no>VTX-3087-MEK</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2025-5365</po>
+  <period_from>2025-03-16</period_from>
+  <period_to>2025-03-31</period_to>
+  <item>
+    <text>យាមពេលយប់</text>
+    <text_en>Guarding, night</text_en>
+    <qty>200</qty>
+    <uom>hour</uom>
+    <price>9.72</price>
+    <sum>1944.00</sum>
+  </item>
+  <net>1944.00</net>
+  <vat_10>194.40</vat_10>
+  <gross>2138.40</gross>
+</einvoice>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="ru">
+  <Header>
+    <Number>КР-2024-0195</Number>
+    <IssueDate>2024-03-01</IssueDate>
+    <DueDate>2024-03-31</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2024-4409</OrderReference>
+  </Header>
+  <Seller>
+    <Name>ООО «Крановед»</Name>
+    <TaxNumber>VTX-2273-KRA</TaxNumber>
+    <Address>Port Vell, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>Аренда автокрана с машинистом</Description>
+      <Quantity unit="day">4</Quantity>
+      <UnitPrice>536.99</UnitPrice>
+      <Amount>2147.96</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>2147.96</Net>
+    <Tax rate="10">214.80</Tax>
+    <Payable>2362.76</Payable>
+  </Totals>
+</Invoice>

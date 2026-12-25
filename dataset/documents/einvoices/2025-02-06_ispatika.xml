@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>IT/20250688</inv_no>
+  <inv_date>06.02.2025</inv_date>
+  <due>08.03.2025</due>
+  <supplier>इस्पातिका ट्रेडर्स</supplier>
+  <supplier_tax_no>VTX-2532-ISP</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2025-4744</po>
+  <delivery_note>DN-2025-2279</delivery_note>
+  <item>
+    <text>इस्पात सरिया 12 मिमी</text>
+    <text_en>Rebar d12</text_en>
+    <qty>12</qty>
+    <uom>t</uom>
+    <price>720.43</price>
+    <sum>8645.16</sum>
+  </item>
+  <item>
+    <text>वेल्डेड जाली, शीट</text>
+    <text_en>Reinforcing mesh</text_en>
+    <qty>80</qty>
+    <uom>pc</uom>
+    <price>20.14</price>
+    <sum>1611.20</sum>
+  </item>
+  <net>10256.36</net>
+  <vat_10>1025.64</vat_10>
+  <gross>11282.00</gross>
+</einvoice>

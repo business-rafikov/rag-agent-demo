@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="hi">
+  <Header>
+    <Number>DL/20250954</Number>
+    <IssueDate>2025-03-03</IssueDate>
+    <DueDate>2025-04-02</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2025-2923</OrderReference>
+  </Header>
+  <Seller>
+    <Name>धुलाइका लॉन्ड्री</Name>
+    <TaxNumber>VTX-2717-DHU</TaxNumber>
+    <Address>Port Vell, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>काम के कपड़ों की धुलाई</Description>
+      <Quantity unit="pc">160</Quantity>
+      <UnitPrice>2.58</UnitPrice>
+      <Amount>412.80</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>412.80</Net>
+    <Tax rate="10">41.28</Tax>
+    <Payable>454.08</Payable>
+  </Totals>
+</Invoice>

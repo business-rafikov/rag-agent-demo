@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="SF-2024-0160" date="20240501" due="20240531" cur="VCR">
+  <Party role="S" name="شركة صفوران للأدوات الصحية" alt="Safwaran Sanitary Co." tax="VTX-2347-SAF"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2024-7946" dn="DN-2024-5168"/>
+  <L item="خلاط مطبخ" q="24" u="pc" p="50.96" a="1223.04"/>
+  <L item="أنبوب مياه 25 مم" q="100" u="m" p="4.37" a="437.00"/>
+  <Sum net="1660.04" vat="166.00" total="1826.04"/>
+</Document>

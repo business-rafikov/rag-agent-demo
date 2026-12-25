@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="SP20250850" date="20250919" due="20251019" cur="VCR">
+  <Party role="S" name="ក្រុមហ៊ុន សុរិយាពេជ្រថ្ម" alt="Soriyapich Cement Co." tax="VTX-3013-SOR"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2025-7880" dn="DN-2025-1056"/>
+  <L item="ស៊ីម៉ង់ត៍ CEM II ការ៉ុង 50 គ.ក" q="350" u="bag" p="12.34" a="4319.00"/>
+  <L item="បាយអលាយស្រាប់ ការ៉ុង 25 គ.ក" q="150" u="bag" p="6.92" a="1038.00"/>
+  <Sum net="5357.00" vat="535.70" total="5892.70"/>
+</Document>

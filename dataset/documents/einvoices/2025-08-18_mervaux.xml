@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="EV-2025-1277" date="20250818" due="20250917" cur="VCR">
+  <Party role="S" name="Espaces Verts Mervauxel" alt="Espaces Verts Mervauxel" tax="VTX-2014-MER"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2025-7491" from="2025-08-01" to="2025-08-15"/>
+  <L item="Entretien des espaces verts" q="32" u="hour" p="21.71" a="694.72"/>
+  <Sum net="694.72" vat="69.47" total="764.19"/>
+</Document>

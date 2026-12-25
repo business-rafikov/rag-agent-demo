@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="fr">
+  <Header>
+    <Number>MC-2025-0700</Number>
+    <IssueDate>2025-06-19</IssueDate>
+    <DueDate>2025-07-19</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2025-6569</OrderReference>
+    <DeliveryNoteReference>DN-2025-7186</DeliveryNoteReference>
+  </Header>
+  <Seller>
+    <Name>Menuiseries Corvenay SAS</Name>
+    <TaxNumber>VTX-1940-COR</TaxNumber>
+    <Address>Port Vell, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>Fenêtre double vitrage 120×140 cm</Description>
+      <Quantity unit="pc">8</Quantity>
+      <UnitPrice>186.70</UnitPrice>
+      <Amount>1493.60</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>1493.60</Net>
+    <Tax rate="10">149.36</Tax>
+    <Payable>1642.96</Payable>
+  </Totals>
+</Invoice>

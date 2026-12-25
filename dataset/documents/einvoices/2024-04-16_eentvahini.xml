@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="hi">
+  <Header>
+    <Number>EV/20240156</Number>
+    <IssueDate>2024-04-16</IssueDate>
+    <DueDate>2024-05-16</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2024-1358</OrderReference>
+    <DeliveryNoteReference>DN-2024-3124</DeliveryNoteReference>
+  </Header>
+  <Seller>
+    <Name>ईंटवाहिनी सप्लायर्स</Name>
+    <TaxNumber>VTX-2606-EEN</TaxNumber>
+    <Address>Port Vell, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>पकी मिट्टी की ईंट</Description>
+      <Quantity unit="pc">9000</Quantity>
+      <UnitPrice>0.72</UnitPrice>
+      <Amount>6480.00</Amount>
+    </Line>
+    <Line no="2">
+      <Description>धुली हुई रेत 0-4 मिमी</Description>
+      <Quantity unit="t">100</Quantity>
+      <UnitPrice>21.86</UnitPrice>
+      <Amount>2186.00</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>8666.00</Net>
+    <Tax rate="10">866.60</Tax>
+    <Payable>9532.60</Payable>
+  </Totals>
+</Invoice>

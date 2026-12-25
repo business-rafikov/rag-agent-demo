@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>BV-2025-0538</inv_no>
+  <inv_date>07.04.2025</inv_date>
+  <due>07.05.2025</due>
+  <supplier>Briqueterie Valtombe SARL</supplier>
+  <supplier_tax_no>VTX-1866-VAL</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2025-5027</po>
+  <delivery_note>DN-2025-9470</delivery_note>
+  <item>
+    <text>Brique de parement en terre cuite</text>
+    <text_en>Brick, facing</text_en>
+    <qty>4000</qty>
+    <uom>pc</uom>
+    <price>0.71</price>
+    <sum>2840.00</sum>
+  </item>
+  <item>
+    <text>Dalle de pavage en béton</text>
+    <text_en>Paver, concrete</text_en>
+    <qty>160</qty>
+    <uom>m2</uom>
+    <price>20.52</price>
+    <sum>3283.20</sum>
+  </item>
+  <net>6123.20</net>
+  <vat_10>612.32</vat_10>
+  <gross>6735.52</gross>
+</einvoice>

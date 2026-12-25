@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="DS20250650" date="20250717" due="20250816" cur="VCR">
+  <Party role="S" name="Dunmarrow Safety Supplies" alt="Dunmarrow Safety Supplies" tax="VTX-1681-DUN"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2025-1919" dn="DN-2025-5322"/>
+  <L item="Safety helmet, yellow" q="20" u="pc" p="15.84" a="316.80"/>
+  <L item="Work gloves, pair" q="50" u="pc" p="5.48" a="274.00"/>
+  <Sum net="590.80" vat="59.08" total="649.88"/>
+</Document>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="PR20240715" date="20241203" due="20250102" cur="VCR">
+  <Party role="S" name="សួនច្បារ ផ្ការ័ត្នា" alt="Phkarathna Gardens" tax="VTX-3124-PHK"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2024-9856" from="2024-11-16" to="2024-11-30"/>
+  <L item="ថែទាំសួនច្បារ" q="28" u="hour" p="27.03" a="756.84"/>
+  <Sum net="756.84" vat="75.68" total="832.52"/>
+</Document>

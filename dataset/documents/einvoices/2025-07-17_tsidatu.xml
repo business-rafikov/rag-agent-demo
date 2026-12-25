@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="TC-2025-1292" date="20250717" due="20250816" cur="VCR">
+  <Party role="S" name="ጽዳቱ የጽዳት አገልግሎት" alt="Tsidatu Cleaning Services" tax="VTX-3235-TSI"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2025-3970" from="2025-07-01" to="2025-07-15"/>
+  <L item="በሰዓት የሚከፈል ጽዳት" q="50" u="hour" p="21.85" a="1092.50"/>
+  <Sum net="1092.50" vat="109.25" total="1201.75"/>
+</Document>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="en">
+  <Header>
+    <Number>APH20240558</Number>
+    <IssueDate>2024-07-16</IssueDate>
+    <DueDate>2024-08-15</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2024-5651</OrderReference>
+  </Header>
+  <Seller>
+    <Name>Ashcombe Plant Hire</Name>
+    <TaxNumber>VTX-1718-ASH</TaxNumber>
+    <Address>Port Vell, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>Mobile crane with operator</Description>
+      <Quantity unit="day">2</Quantity>
+      <UnitPrice>492.64</UnitPrice>
+      <Amount>985.28</Amount>
+    </Line>
+    <Line no="2">
+      <Description>Mini excavator hire</Description>
+      <Quantity unit="day">2</Quantity>
+      <UnitPrice>311.52</UnitPrice>
+      <Amount>623.04</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>1608.32</Net>
+    <Tax rate="10">160.83</Tax>
+    <Payable>1769.15</Payable>
+  </Totals>
+</Invoice>

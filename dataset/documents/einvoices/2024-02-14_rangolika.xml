@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="RP/20240222" date="20240214" due="20240315" cur="VCR">
+  <Party role="S" name="रंगोलिका पेंट्स" alt="Rangolika Paints" tax="VTX-2569-RAN"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2024-1088" dn="DN-2024-5066"/>
+  <L item="सफ़ेद दीवार पेंट, 10 लीटर" q="65" u="pc" p="38.09" a="2475.85"/>
+  <Sum net="2475.85" vat="247.59" total="2723.44"/>
+</Document>

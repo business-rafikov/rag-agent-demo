@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="ar">
+  <Header>
+    <Number>DH-2025-0797</Number>
+    <IssueDate>2025-09-01</IssueDate>
+    <DueDate>2025-10-01</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2025-3356</OrderReference>
+    <DeliveryNoteReference>DN-2025-8317</DeliveryNoteReference>
+  </Header>
+  <Seller>
+    <Name>دهانات داهانيس</Name>
+    <TaxNumber>VTX-2384-DAH</TaxNumber>
+    <Address>Port Vell, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>دهان جدران أبيض، دلو 10 لتر</Description>
+      <Quantity unit="pc">75</Quantity>
+      <UnitPrice>58.04</UnitPrice>
+      <Amount>4353.00</Amount>
+    </Line>
+    <Line no="2">
+      <Description>طلاء أساس، دلو 10 لتر</Description>
+      <Quantity unit="pc">55</Quantity>
+      <UnitPrice>28.68</UnitPrice>
+      <Amount>1577.40</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>5930.40</Net>
+    <Tax rate="10">593.04</Tax>
+    <Payable>6523.44</Payable>
+  </Totals>
+</Invoice>

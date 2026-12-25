@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="ЧД-2025-1341" date="20250804" due="20250903" cur="VCR">
+  <Party role="S" name="ООО «Чистодвор»" alt="Chistodvor LLC" tax="VTX-2236-CHI"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2025-8022" from="2025-07-16" to="2025-07-31"/>
+  <L item="Почасовая уборка помещений" q="80" u="hour" p="16.24" a="1299.20"/>
+  <Sum net="1299.20" vat="129.92" total="1429.12"/>
+</Document>

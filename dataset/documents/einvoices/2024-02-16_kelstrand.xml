@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="en">
+  <Header>
+    <Number>KT-2024-0086</Number>
+    <IssueDate>2024-02-16</IssueDate>
+    <DueDate>2024-03-17</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2024-8143</OrderReference>
+    <DeliveryNoteReference>DN-2024-7088</DeliveryNoteReference>
+  </Header>
+  <Seller>
+    <Name>Kelstrand Timber Ltd</Name>
+    <TaxNumber>VTX-1607-KEL</TaxNumber>
+    <Address>Port Vell, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>Structural timber beam 12 m</Description>
+      <Quantity unit="m">7</Quantity>
+      <UnitPrice>407.74</UnitPrice>
+      <Amount>2854.18</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>2854.18</Net>
+    <Tax rate="10">285.42</Tax>
+    <Payable>3139.60</Payable>
+  </Totals>
+</Invoice>

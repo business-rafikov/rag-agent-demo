@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>BV-2024-0188</inv_no>
+  <inv_date>27.05.2024</inv_date>
+  <due>26.06.2024</due>
+  <supplier>Briqueterie Valtombe SARL</supplier>
+  <supplier_tax_no>VTX-1866-VAL</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2024-3756</po>
+  <delivery_note>DN-2024-3330</delivery_note>
+  <item>
+    <text>Brique de parement en terre cuite</text>
+    <text_en>Brick, facing</text_en>
+    <qty>8500</qty>
+    <uom>pc</uom>
+    <price>0.67</price>
+    <sum>5695.00</sum>
+  </item>
+  <net>5695.00</net>
+  <vat_10>569.50</vat_10>
+  <gross>6264.50</gross>
+</einvoice>

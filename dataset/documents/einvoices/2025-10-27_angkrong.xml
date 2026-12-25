@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>AK20250951</inv_no>
+  <inv_date>27.10.2025</inv_date>
+  <due>26.11.2025</due>
+  <supplier>សហគ្រាស អង្គ្រងឥដ្ឋ</supplier>
+  <supplier_tax_no>VTX-2976-ANG</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2025-6520</po>
+  <delivery_note>DN-2025-3714</delivery_note>
+  <item>
+    <text>ឥដ្ឋដីដុត</text>
+    <text_en>Brick, facing</text_en>
+    <qty>4000</qty>
+    <uom>pc</uom>
+    <price>0.69</price>
+    <sum>2760.00</sum>
+  </item>
+  <item>
+    <text>ខ្សាច់លាង 0-4 ម.ម</text>
+    <text_en>Sand, washed (0/4)</text_en>
+    <qty>90</qty>
+    <uom>t</uom>
+    <price>20.79</price>
+    <sum>1871.10</sum>
+  </item>
+  <net>4631.10</net>
+  <vat_10>463.11</vat_10>
+  <gross>5094.21</gross>
+</einvoice>

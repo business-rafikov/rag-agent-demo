@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>DM-2025-1003</inv_no>
+  <inv_date>03.11.2025</inv_date>
+  <due>03.12.2025</due>
+  <supplier>ድንጋይታ የግንባታ እቃዎች</supplier>
+  <supplier_tax_no>VTX-3198-DIN</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2025-9590</po>
+  <delivery_note>DN-2025-7676</delivery_note>
+  <item>
+    <text>ጠጠር 4-16 ሚሜ</text>
+    <text_en>Gravel 4/16</text_en>
+    <qty>90</qty>
+    <uom>t</uom>
+    <price>21.34</price>
+    <sum>1920.60</sum>
+  </item>
+  <net>1920.60</net>
+  <vat_10>192.06</vat_10>
+  <gross>2112.66</gross>
+</einvoice>

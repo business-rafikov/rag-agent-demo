@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="zh">
+  <Header>
+    <Number>SL20250597</Number>
+    <IssueDate>2025-07-14</IssueDate>
+    <DueDate>2025-08-13</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2025-4437</OrderReference>
+    <DeliveryNoteReference>DN-2025-1476</DeliveryNoteReference>
+  </Header>
+  <Seller>
+    <Name>水澜管业有限公司</Name>
+    <TaxNumber>VTX-2828-SHU</TaxNumber>
+    <Address>Port Vell, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>PP-R 水管 25 毫米</Description>
+      <Quantity unit="m">200</Quantity>
+      <UnitPrice>6.05</UnitPrice>
+      <Amount>1210.00</Amount>
+    </Line>
+    <Line no="2">
+      <Description>球阀 25 毫米</Description>
+      <Quantity unit="pc">60</Quantity>
+      <UnitPrice>14.29</UnitPrice>
+      <Amount>857.40</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>2067.40</Net>
+    <Tax rate="10">206.74</Tax>
+    <Payable>2274.14</Payable>
+  </Totals>
+</Invoice>
