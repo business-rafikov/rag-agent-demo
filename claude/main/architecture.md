@@ -1,6 +1,6 @@
 # Architecture
 
-Status: built up to stage 6 and tested with the sample dataset. Agent and models: [ai.md](ai.md). Costs: [costs.md](costs.md). Limits and access: [security.md](security.md). Database schema: [database.md](database.md). How the components work together: [workflow.md](workflow.md). Diagram: [diagram.md](diagram.md).
+Status: built. Agent and models: [ai.md](ai.md). Costs: [costs.md](costs.md). Limits and access: [security.md](security.md). Database schema: [database.md](database.md). How the components work together: [workflow.md](workflow.md). Diagram: [diagram.md](diagram.md).
 
 ## Components (Docker Compose)
 
@@ -35,7 +35,7 @@ Rules for this: [coding.md](coding.md).
 | `languages.php` | Languages: name, script, direction, OCR model, class for keyword search, own number and date marks, fixed messages. How to add one: [../i18n/languages.md](../i18n/languages.md) |
 | `forms.php` | Words on business forms, by which the import finds numbers, dates and totals |
 | `formats.php` | Structure of Word files and electronic invoices: names of XML elements and attributes |
-| `reading.php` | Thresholds for recognising text, tables and values. Measured on the sample |
+| `reading.php` | Thresholds for recognising text, tables and values. Measured on the dataset |
 | `documents.php` | Which folder of `dataset/` contains which document type |
 | `company.php` | Company name, currency, prefixes of order and delivery note numbers |
 | `agent.php` | Tools of the agent, and the tables it may read |

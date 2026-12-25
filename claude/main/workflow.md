@@ -1,6 +1,6 @@
 # Workflow: how the components work together
 
-Status: built up to stage 6. This file describes the order of events, from installation to reinstallation. Details are in the linked files.
+This file describes the order of events, from installation to reinstallation. Details are in the linked files.
 
 ## Who does what
 
