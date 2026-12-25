@@ -1,6 +1,6 @@
 # Architecture
 
-Status: specification, not built. Agent and models: [ai.md](ai.md). Costs: [costs.md](costs.md). Limits and access: [security.md](security.md). Database schema: [database.md](database.md).
+Status: specification, not built. Agent and models: [ai.md](ai.md). Costs: [costs.md](costs.md). Limits and access: [security.md](security.md). Database schema: [database.md](database.md). How the components work together: [workflow.md](workflow.md).
 
 ## Components (Docker Compose)
 
@@ -13,17 +13,6 @@ Status: specification, not built. Agent and models: [ai.md](ai.md). Costs: [cost
 | models | Ollama (own CPU-only image) | Runs the embedding model, and a free agent model if one is chosen in `.env` |
 
 No Python anywhere: see [../decisions/005-php-only.md](../decisions/005-php-only.md). Everything runs inside Docker; nothing is installed on the computer itself. Chromium is only in a separate generator image, which is not needed to run the app. Licences: [../legal/licenses.md](../legal/licenses.md). AI connector and models: [ai.md](ai.md).
-
-```mermaid
-flowchart LR
-  B[Browser: Vue] -->|HTTPS, SSE| W[nginx] --> A[Laravel app]
-  A -->|budget check, then call| C[Generic AI connector] --> M[Chosen AI system: paid API or local model]
-  A -->|query embedding| E[Ollama: BGE-M3]
-  A --> D[(MariaDB)]
-  F[dataset/ read-only] --> Q[worker: read, OCR, chunk, embed] --> D
-  G[generator/] --> F
-  G --> K[evaluation/ answer key: never mounted or copied into images]
-```
 
 ## Folders
 
