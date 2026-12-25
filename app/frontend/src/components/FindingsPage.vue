@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onActivated, ref } from 'vue'
 import { api } from '../api'
+import { wait } from '../config'
 import { ExportStatus, FindingStatus } from '../enums'
 import { labels } from '../labels'
 import { money, time } from '../text'
@@ -13,7 +14,13 @@ const exporting = ref('')
 
 const visible = computed(() => (findings.value ?? []).filter((f) => shown.value === 'all' || f.status === shown.value))
 
-const load = async () => (findings.value = await api('findings').catch((e) => ((error.value = e.message), findings.value)))
+async function load() {
+  try {
+    findings.value = await api('findings')
+  } catch (e) {
+    error.value = e.message
+  }
+}
 onActivated(load)
 
 async function save(finding, change) {
@@ -31,7 +38,7 @@ async function exportAll() {
   exporting.value = 'Preparing the file…'
   try {
     const { id } = await api('exports', 'POST')
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < wait.exportLooks; i++) {
       const { status } = await api(`exports/${id}`)
       if (status === ExportStatus.Ready) {
         exporting.value = ''
@@ -39,7 +46,7 @@ async function exportAll() {
         return
       }
       if (status === ExportStatus.Failed) break
-      await new Promise((done) => setTimeout(done, 1000))
+      await new Promise((done) => setTimeout(done, wait.export))
     }
     error.value = 'The Excel file could not be created.'
   } catch (e) {
@@ -53,11 +60,18 @@ async function exportAll() {
   <section class="page-body">
     <div class="bar">
       <h1>Findings</h1>
-      <select v-model="shown" aria-label="Show"><option value="all">All</option><option v-for="(label, s) in labels.finding_statuses" :key="s" :value="s">{{ label }}</option></select>
-      <button type="button" :disabled="!findings?.length || !!exporting" @click="exportAll">{{ exporting || 'Export to Excel' }}</button>
+      <select v-model="shown" aria-label="Show">
+        <option value="all">All</option>
+        <option v-for="(label, s) in labels.finding_statuses" :key="s" :value="s">{{ label }}</option>
+      </select>
+      <button type="button" :disabled="!findings?.length || !!exporting" @click="exportAll">
+        {{ exporting || 'Export to Excel' }}
+      </button>
     </div>
     <p v-if="error" class="notice bad" role="alert">{{ error }}</p>
-    <p v-if="findings && !findings.length" class="soft">No findings yet. Ask the assistant in the chat to record one, for example: “Record this as a finding.”</p>
+    <p v-if="findings && !findings.length" class="soft">
+      No findings yet. Ask the assistant in the chat to record one, for example: “Record this as a finding.”
+    </p>
     <article v-for="f in visible" :key="f.id" class="card finding">
       <header>
         <span class="tag warn">Possible violation</span>
@@ -66,18 +80,53 @@ async function exportAll() {
       </header>
       <h2 dir="auto">{{ f.title }}</h2>
       <p dir="auto">{{ f.explanation }}</p>
-      <p v-if="f.law || f.amount" class="soft">{{ f.law }}<template v-if="f.law && f.amount"> · </template><template v-if="f.amount">{{ money(f.amount) }} {{ labels.currency }}</template></p>
+      <p v-if="f.law || f.amount" class="soft">
+        {{ f.law }}
+        <template v-if="f.law && f.amount">·</template>
+        <template v-if="f.amount">{{ money(f.amount) }} {{ labels.currency }}</template>
+      </p>
       <ul class="evidence">
         <li v-for="e in f.evidence" :key="e.id">
-          <button type="button" class="plain" @click="emit('open', { evidence: e.id })">{{ e.path ?? `Record ${e.record_table} ${e.record_id}` }}</button>
+          <button type="button" class="plain" @click="emit('open', { evidence: e.id })">
+            {{ e.path ?? `Record ${e.record_table} ${e.record_id}` }}
+          </button>
           <blockquote v-if="e.quote" dir="auto">{{ e.quote }}</blockquote>
         </li>
       </ul>
-      <label>Comment <textarea :value="f.comment" rows="2" dir="auto" :maxlength="labels.comment_chars" @change="save(f, { comment: $event.target.value })" /></label>
+      <label>
+        Comment
+        <textarea
+          :value="f.comment"
+          rows="2"
+          dir="auto"
+          :maxlength="labels.comment_chars"
+          @change="save(f, { comment: $event.target.value })"
+        />
+      </label>
       <div class="buttons">
-        <button type="button" class="primary" :disabled="f.status === FindingStatus.Approved" @click="save(f, { status: FindingStatus.Approved })">Approve</button>
-        <button type="button" :disabled="f.status === FindingStatus.Rejected" @click="save(f, { status: FindingStatus.Rejected })">Reject</button>
-        <button v-if="f.status !== FindingStatus.Proposed" type="button" class="plain" @click="save(f, { status: FindingStatus.Proposed })">Undo decision</button>
+        <button
+          type="button"
+          class="primary"
+          :disabled="f.status === FindingStatus.Approved"
+          @click="save(f, { status: FindingStatus.Approved })"
+        >
+          Approve
+        </button>
+        <button
+          type="button"
+          :disabled="f.status === FindingStatus.Rejected"
+          @click="save(f, { status: FindingStatus.Rejected })"
+        >
+          Reject
+        </button>
+        <button
+          v-if="f.status !== FindingStatus.Proposed"
+          type="button"
+          class="plain"
+          @click="save(f, { status: FindingStatus.Proposed })"
+        >
+          Undo decision
+        </button>
       </div>
     </article>
   </section>

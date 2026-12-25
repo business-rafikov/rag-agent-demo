@@ -1,5 +1,6 @@
 # Automated tests with their own empty database. No AI provider is called, and the data of the demo is not touched.
 # Start with: docker compose -f compose.test.yaml run --rm --build tests
+# Coding style of the frontend: docker compose -f compose.test.yaml run --rm --build frontend
 # Remove afterwards with: docker compose -f compose.test.yaml down
 name: rag-agent-demo-test
 
@@ -41,3 +42,9 @@ services:
       - ./embeddings:/embeddings:ro
     depends_on:
       db: { condition: service_healthy }
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/web/Dockerfile
+      target: check

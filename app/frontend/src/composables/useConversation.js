@@ -1,0 +1,140 @@
+import { reactive, ref } from 'vue'
+import { api, ask } from '../api'
+import { AnswerStatus, MessageRole, StepState, StreamEvent } from '../enums'
+
+/**
+ * The conversations of the user, the open one, and the answer that is being written.
+ * onOpen: another conversation is shown. onText: the open one has grown. onDone: an answer has ended.
+ */
+export function useConversation({ onOpen, onText, onDone }) {
+  const conversations = ref([])
+  const current = ref(null)
+  const messages = ref([])
+  const question = ref('')
+  const running = ref(null)
+  const error = ref(null)
+  let cancel
+
+  async function loadList() {
+    conversations.value = await api('conversations').catch(() => conversations.value)
+  }
+
+  function show(id, list) {
+    error.value = null
+    current.value = id
+    messages.value = list
+    onOpen()
+  }
+
+  async function open(id) {
+    if (running.value) return
+    try {
+      const conversation = await api(`conversations/${id}`)
+      show(id, conversation.messages)
+    } catch (e) {
+      error.value = e
+    }
+  }
+
+  function start() {
+    if (!running.value) show(null, [])
+  }
+
+  async function openSaved(position) {
+    try {
+      const { conversation_id: id } = await api(`saved/${position}`, 'POST')
+      await loadList()
+      await open(id)
+    } catch (e) {
+      error.value = e
+    }
+  }
+
+  async function remove(id) {
+    await api(`conversations/${id}`, 'DELETE').catch((e) => (error.value = e))
+    if (current.value === id) start()
+    loadList()
+  }
+
+  function addStep(step) {
+    const { steps } = running.value
+    if (steps.at(-1)?.state === StepState.Running) steps.pop()
+    steps.push(step)
+  }
+
+  const handlers = {
+    [StreamEvent.Start](data) {
+      current.value = data.conversation_id
+      running.value.lang = data.lang
+      question.value = ''
+    },
+    [StreamEvent.Step]: addStep,
+    [StreamEvent.Text](data) {
+      running.value.content += data.text
+    },
+    [StreamEvent.Done](data) {
+      messages.value.push(data.message)
+      running.value.finished = true
+    },
+  }
+
+  function explain(e) {
+    if (e.name === 'AbortError') {
+      return new Error('You cancelled the question. An AI call that was already running can still cost money.')
+    }
+    // A question that was not accepted stays in the input field.
+    if (e.code) messages.value.pop()
+    return e
+  }
+
+  async function send(text, filters) {
+    error.value = null
+    running.value = reactive({
+      role: MessageRole.Assistant,
+      content: '',
+      steps: [],
+      citations: [],
+      status: AnswerStatus.Running,
+      finished: false,
+    })
+    messages.value.push({ role: MessageRole.User, content: text })
+    onText()
+    cancel = new AbortController()
+    try {
+      await ask(
+        { question: text, conversation_id: current.value, filters },
+        (event, data) => {
+          handlers[event]?.(data)
+          onText()
+        },
+        cancel.signal,
+      )
+      if (!running.value.finished) {
+        throw new Error(
+          'The connection was interrupted. Open the conversation again to see whether the answer was stored.',
+        )
+      }
+    } catch (e) {
+      error.value = explain(e)
+    }
+    running.value = null
+    loadList()
+    onDone()
+  }
+
+  return {
+    conversations,
+    current,
+    messages,
+    question,
+    running,
+    error,
+    loadList,
+    open,
+    openSaved,
+    remove,
+    send,
+    start,
+    stop: () => cancel?.abort(),
+  }
+}

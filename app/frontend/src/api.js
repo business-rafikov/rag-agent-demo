@@ -2,7 +2,11 @@
 
 function headers() {
   const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1]
-  return { Accept: 'application/json', 'Content-Type': 'application/json', ...(token && { 'X-XSRF-TOKEN': decodeURIComponent(token) }) }
+  return {
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+    ...(token && { 'X-XSRF-TOKEN': decodeURIComponent(token) }),
+  }
 }
 
 async function failure(response) {
@@ -12,7 +16,9 @@ async function failure(response) {
     419: 'The page is too old. Please load it again.',
     429: 'Too many requests. Please wait a minute.',
   }[response.status]
-  const error = new Error((body.status && body.message) || text || body.message || 'The server is not available. Please try again later.')
+  const error = new Error(
+    (body.status && body.message) || text || body.message || 'The server is not available. Please try again later.',
+  )
   error.code = response.status
   error.status = body.status
   if (response.status === 401) window.dispatchEvent(new Event('logged-out'))
@@ -20,7 +26,11 @@ async function failure(response) {
 }
 
 export async function api(path, method = 'GET', body) {
-  const response = await fetch(`/api/${path}`, { method, headers: headers(), body: body && JSON.stringify(body) }).catch(() => {
+  const response = await fetch(`/api/${path}`, {
+    method,
+    headers: headers(),
+    body: body && JSON.stringify(body),
+  }).catch(() => {
     throw new Error('The server cannot be reached.')
   })
   if (!response.ok) throw await failure(response)

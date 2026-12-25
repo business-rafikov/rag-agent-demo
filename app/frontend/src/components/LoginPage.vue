@@ -25,8 +25,14 @@ async function login() {
   <form class="login card" @submit.prevent="login">
     <h1>Log in</h1>
     <p>This demo answers questions about the documents of an invented company.</p>
-    <label>Name <input v-model="name" autocomplete="username" required autofocus /></label>
-    <label>Password <input v-model="password" type="password" autocomplete="current-password" required /></label>
+    <label>
+      Name
+      <input v-model="name" autocomplete="username" required autofocus />
+    </label>
+    <label>
+      Password
+      <input v-model="password" type="password" autocomplete="current-password" required />
+    </label>
     <p v-if="error" class="notice bad" role="alert">{{ error }}</p>
     <button type="submit" class="primary" :disabled="busy">Log in</button>
   </form>
