@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Import;
 
 use App\Enums\DocumentType;
@@ -19,7 +21,7 @@ final class Chunker
     public function __construct()
     {
         ['max' => $this->max, 'min' => $this->min] = config('reading.passage');
-        $this->clause = str_replace('{digits}', '\d'.implode('', Language::digits()), config('forms.clause'));
+        $this->clause = str_replace('{digits}', '\d' . implode('', Language::digits()), config('forms.clause'));
     }
 
     /** @return list<array{page: int, position: int, kind: PassageKind, text: string, start_char: int}> */
@@ -31,7 +33,13 @@ final class Chunker
                 if (trim($text) === '') {
                     continue;
                 }
-                $chunks[] = ['page' => $n + 1, 'position' => count($chunks) + 1, 'kind' => $kind, 'text' => $text, 'start_char' => $start];
+                $chunks[] = [
+                    'page' => $n + 1,
+                    'position' => count($chunks) + 1,
+                    'kind' => $kind,
+                    'text' => $text,
+                    'start_char' => $start,
+                ];
             }
         }
 
@@ -58,9 +66,13 @@ final class Chunker
             $short = $last >= 0 && $blocks[$last][2] < $this->min;
             if ($last < 0) {
                 $blocks[] = [$kind ?? PassageKind::Text, $position, $length];
-            } elseif ($kind === PassageKind::Clause && ! ($short && $blocks[$last][0] === PassageKind::Clause)) {
+            } elseif ($kind === PassageKind::Clause && !($short && $blocks[$last][0] === PassageKind::Clause)) {
                 $blocks[] = [PassageKind::Clause, $position, $length];
-            } elseif ($kind === PassageKind::Table && $blocks[$last][0] !== PassageKind::Table && ! ($blocks[$last][0] === PassageKind::Clause)) {
+            } elseif (
+                $kind === PassageKind::Table
+                && $blocks[$last][0] !== PassageKind::Table
+                && !($blocks[$last][0] === PassageKind::Clause)
+            ) {
                 $blocks[] = [PassageKind::Table, $position, $length];
             } else {
                 // Everything else continues the passage before it, for example the totals under a table.
@@ -69,7 +81,7 @@ final class Chunker
             $position += $length + 1;
         }
 
-        return $this->limit(array_map(fn ($b) => [$b[0], $b[1], mb_substr($text, $b[1], $b[2])], $blocks));
+        return $this->limit(array_map(fn($b) => [$b[0], $b[1], mb_substr($text, $b[1], $b[2])], $blocks));
     }
 
     /** Splits passages that are too long at the end of a line or sentence. */
@@ -81,7 +93,11 @@ final class Chunker
                 $part = mb_substr($text, 0, $this->max);
                 $cut = max((int) mb_strrpos($part, "\n"), 0);
                 if ($cut < $this->max / 3) {
-                    $cut = preg_match('/^.*[.!?。។።؟]\s/us', $part, $m) && mb_strlen($m[0]) > $this->max / 3 ? mb_strlen($m[0]) : $this->max;
+                    $cut =
+                        preg_match('/^.*[' . Language::sentenceEnds() . ']\s/us', $part, $m)
+                        && mb_strlen($m[0]) > $this->max / 3
+                            ? mb_strlen($m[0])
+                            : $this->max;
                 }
                 $result[] = [$kind, $start, mb_substr($text, 0, $cut)];
                 $start += $cut;

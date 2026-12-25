@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Ai;
 
 /** Settings of the AI system from .env and config/providers.php. The rest of the code does not know which provider is used. */
@@ -8,14 +10,20 @@ final class Connector
     /** Why no AI call is possible, or null if everything is set. */
     public function problem(): ?string
     {
-        if (! $this->isOn()) {
+        if (!$this->isOn()) {
             return 'The AI system is switched off.';
         }
-        if (! isset(config('providers')[$this->provider()])) {
+        if (!isset(config('providers')[$this->provider()])) {
             return 'AI_PROVIDER has an unknown value.';
         }
-        foreach (['key' => 'No key for the AI system is set.', 'base_url' => 'AI_BASE_URL is not set.', 'model' => 'AI_MODEL is not set.'] as $name => $problem) {
-            if (in_array($name, $this->setting('requires'), true) && ! config("demo.ai.$name")) {
+        foreach (
+            [
+                'key' => 'No key for the AI system is set.',
+                'base_url' => 'AI_BASE_URL is not set.',
+                'model' => 'AI_MODEL is not set.',
+            ] as $name => $problem
+        ) {
+            if (in_array($name, $this->setting('requires'), true) && !config("demo.ai.$name")) {
                 return $problem;
             }
         }
@@ -27,7 +35,19 @@ final class Connector
                 return 'A financial limit is missing or invalid.';
             }
         }
-        foreach (['question_chars', 'output_tokens', 'steps', 'tool_result_chars', 'conversation_questions', 'user_minute', 'ip_minute', 'user_day', 'ip_day'] as $limit) {
+        foreach (
+            [
+                'question_chars',
+                'output_tokens',
+                'steps',
+                'tool_result_chars',
+                'conversation_questions',
+                'user_minute',
+                'ip_minute',
+                'user_day',
+                'ip_day',
+            ] as $limit
+        ) {
             if (config("demo.limits.$limit") < 1) {
                 return 'A limit for AI calls is missing or invalid.';
             }
@@ -105,7 +125,13 @@ final class Connector
     /** Registers the settings with the AI library and returns the name to use there. */
     public function register(): string
     {
-        config(['ai.providers.demo' => ['driver' => $this->setting('driver'), 'key' => (string) config('demo.ai.key'), 'url' => config('demo.ai.base_url') ?: $this->setting('url')]]);
+        config([
+            'ai.providers.demo' => [
+                'driver' => $this->setting('driver'),
+                'key' => (string) config('demo.ai.key'),
+                'url' => config('demo.ai.base_url') ?: $this->setting('url'),
+            ],
+        ]);
 
         return 'demo';
     }
@@ -118,6 +144,8 @@ final class Connector
     /** Null if the value cannot be a real price or budget. */
     private function amount(mixed $value): ?float
     {
-        return is_numeric($value) && $value >= 0 && $value <= (float) config('demo.ai.max_amount') ? (float) $value : null;
+        return is_numeric($value) && $value >= 0 && $value <= (float) config('demo.ai.max_amount')
+            ? (float) $value
+            : null;
     }
 }

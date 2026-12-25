@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Company\AgentViews;
@@ -15,13 +17,27 @@ class Prepare extends Command
 
     public function handle(): int
     {
-        $file = config('demo.import.dataset').'/database/company.sql';
+        $file = config('demo.import.dataset') . '/database/company.sql';
         $hash = hash_file('sha256', $file);
         if (DB::table('docs.import_state')->where('name', 'company_records')->value('value') !== $hash) {
             $this->info('Loading the company records');
             $config = config('database.connections.company');
             // The password goes through the environment, so it is not visible in the list of processes.
-            $process = new Process(['mariadb', '--ssl=0', '-h', $config['host'], '-P', (string) $config['port'], '-u', $config['username'], 'company'], env: ['MYSQL_PWD' => $config['password']], timeout: 600);
+            $process = new Process(
+                [
+                    'mariadb',
+                    '--ssl=0',
+                    '-h',
+                    $config['host'],
+                    '-P',
+                    (string) $config['port'],
+                    '-u',
+                    $config['username'],
+                    'company',
+                ],
+                env: ['MYSQL_PWD' => $config['password']],
+                timeout: 600,
+            );
             $process->setInput(fopen($file, 'r'));
             $process->mustRun();
             DB::table('docs.import_state')->updateOrInsert(['name' => 'company_records'], ['value' => $hash]);

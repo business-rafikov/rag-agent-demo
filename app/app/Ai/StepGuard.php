@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Ai;
 
 use App\Enums\AnswerStatus;
@@ -27,7 +29,12 @@ final class StepGuard
     /** Real size of the last call in tokens, and the size in bytes it had. */
     private ?array $last = null;
 
-    public function __construct(private Run $run, private Connector $connector, private Budget $budget, private Simulator $simulator) {}
+    public function __construct(
+        private Run $run,
+        private Connector $connector,
+        private Budget $budget,
+        private Simulator $simulator,
+    ) {}
 
     public function handle(PendingStep $step, Closure $next): StepResult
     {
@@ -46,13 +53,27 @@ final class StepGuard
         $output = $this->budget->cost(new TextUsage(0, (int) config('demo.limits.output_tokens')));
         $highest = $this->budget->inputCost($tokens) + $output;
         $limit = $this->connector->limit('cost_per_question');
-        if (! $this->connector->isFree() && $this->run->cost + $highest > $limit) {
-            throw new RunStopped(AnswerStatus::Incomplete, 'The cost limit for one question was reached. The answer is incomplete.');
+        if (!$this->connector->isFree() && $this->run->cost + $highest > $limit) {
+            throw new RunStopped(
+                AnswerStatus::Incomplete,
+                'The cost limit for one question was reached. The answer is incomplete.',
+            );
         }
         // If the money would not be enough for one more step after this one, the answer must be given now.
-        $isLast = $step->isFinalStep || (! $this->connector->isFree() && $this->run->cost + 2 * $highest + $this->budget->inputCost((int) config('demo.limits.tool_result_chars')) > $limit);
+        $isLast =
+            $step->isFinalStep
+            || (!$this->connector->isFree()
+                && $this->run->cost +
+                    2 * $highest +
+                    $this->budget->inputCost((int) config('demo.limits.tool_result_chars')) >
+                    $limit);
         if ($isLast) {
-            $step = $step->withMessages([...$step->messages, new UserMessage('This is the last step. Do not call a tool. Answer now with the evidence you have, in the format described.')]);
+            $step = $step->withMessages([
+                ...$step->messages,
+                new UserMessage(
+                    'This is the last step. Do not call a tool. Answer now with the evidence you have, in the format described.',
+                ),
+            ]);
             // The list of tools is kept where possible, because the model needs it to understand the earlier steps.
             $step = $this->connector->canForbidTools() ? $step->withToolChoice('none') : $step->withTools([]);
         }
@@ -67,7 +88,9 @@ final class StepGuard
             $reservation = $this->budget->reserve($this->run->id, $highest);
             $start = microtime(true);
             try {
-                $result = $this->connector->isSimulated() ? new StepResult($this->simulator->reply($step, $this->run)) : $next($step);
+                $result = $this->connector->isSimulated()
+                    ? new StepResult($this->simulator->reply($step, $this->run))
+                    : $next($step);
                 $response = $result->response();
                 if ($response === null) {
                     throw new RuntimeException('The AI system gave no reply');
@@ -92,43 +115,73 @@ final class StepGuard
         if ($usage->inputTokens > 0) {
             $this->last = ['tokens' => $usage->inputTokens, 'bytes' => $bytes];
         }
-        $calls = implode(', ', array_map(fn ($c) => $c->name, $response->toolCalls));
+        $calls = implode(', ', array_map(fn($c) => $c->name, $response->toolCalls));
         // The unchecked reply is kept for the admin page.
-        $this->run->log(StepKind::Model, $response->text === '' ? null : ['reply' => $response->text, 'finished' => $response->finishReason->value], $calls ? "Asked for: $calls" : 'Answer', [], (microtime(true) - $start) * 1000, null, [
-            'input_tokens' => $usage->inputTokens, 'output_tokens' => $usage->outputTokens, 'cost' => sprintf('%.6F', $cost),
-        ]);
+        $this->run->log(
+            StepKind::Model,
+            $response->text === '' ? null : ['reply' => $response->text, 'finished' => $response->finishReason->value],
+            $calls ? "Asked for: $calls" : 'Answer',
+            [],
+            (microtime(true) - $start) * 1000,
+            null,
+            [
+                'input_tokens' => $usage->inputTokens,
+                'output_tokens' => $usage->outputTokens,
+                'cost' => sprintf('%.6F', $cost),
+            ],
+        );
     }
 
     /** Returns if the call can be repeated, otherwise ends the run. */
     private function failed(Throwable $e, int $reservation, float $start, int $attempt): void
     {
-        $status = $e instanceof RequestException ? $e->response?->status() : null;
-        $notProcessed = $e instanceof RateLimitedException || $e instanceof ProviderOverloadedException || $e instanceof InvalidApiKeyException
-            || $e instanceof InsufficientCreditsException || ($status !== null && $status >= 400 && $status < 500);
+        $status = $e instanceof RequestException ? $e->response->status() : null;
+        $notProcessed =
+            $e instanceof RateLimitedException
+            || $e instanceof ProviderOverloadedException
+            || $e instanceof InvalidApiKeyException
+            || $e instanceof InsufficientCreditsException
+            || ($status !== null && $status >= 400 && $status < 500);
         $notProcessed ? $this->budget->release($reservation) : $this->budget->markUnknown($reservation);
-        if (! $notProcessed && ! $this->connector->isFree()) {
+        if (!$notProcessed && !$this->connector->isFree()) {
             $this->run->cost += (float) DB::table('budget_reservations')->where('id', $reservation)->value('actual');
         }
-        $this->run->log(StepKind::Model, null, null, [], (microtime(true) - $start) * 1000, mb_substr(class_basename($e).': '.$e->getMessage(), 0, 1000));
+        $this->run->log(
+            StepKind::Model,
+            null,
+            null,
+            [],
+            (microtime(true) - $start) * 1000,
+            mb_substr(class_basename($e) . ': ' . $e->getMessage(), 0, 1000),
+        );
         report($e);
 
-        $canRepeat = ! $e instanceof InvalidApiKeyException && ! $e instanceof InsufficientCreditsException && ($status === null || $status >= 500 || $status === 429);
+        $canRepeat =
+            !($e instanceof InvalidApiKeyException)
+            && !($e instanceof InsufficientCreditsException)
+            && ($status === null || $status >= 500 || $status === 429);
         if ($canRepeat && $attempt < config('demo.limits.retries')) {
             Sleep::for(config('demo.ai.retry_wait'))->seconds();
 
             return;
         }
-        throw new RunStopped(AnswerStatus::Failed, match (true) {
-            $e instanceof InvalidApiKeyException => 'The AI system rejected the key.',
-            $e instanceof InsufficientCreditsException => 'The account at the AI provider has no credit left.',
-            $e instanceof RateLimitedException => 'The AI system is receiving too many requests. Please try again later.',
-            default => 'The AI system did not answer. Please try again later.',
-        });
+        throw new RunStopped(
+            AnswerStatus::Failed,
+            match (true) {
+                $e instanceof InvalidApiKeyException => 'The AI system rejected the key.',
+                $e instanceof InsufficientCreditsException => 'The account at the AI provider has no credit left.',
+                $e instanceof RateLimitedException
+                    => 'The AI system is receiving too many requests. Please try again later.',
+                default => 'The AI system did not answer. Please try again later.',
+            },
+        );
     }
 
     private function bytes(PendingStep $step): int
     {
-        ['call' => $forCall, 'tool' => $forTool, 'message' => $forMessage, 'tool_call' => $forToolCall] = config('demo.ai.overhead');
+        ['call' => $forCall, 'tool' => $forTool, 'message' => $forMessage, 'tool_call' => $forToolCall] = config(
+            'demo.ai.overhead',
+        );
         $tools = 0;
         foreach ($step->tools as $tool) {
             // Description, plus a generous amount for the names and types of the input values.

@@ -1,22 +1,37 @@
 <?php
 
+declare(strict_types=1);
+
 /** Compares the values read by the import with the values the generator wrote into the documents. */
-require __DIR__.'/common.php';
+require __DIR__ . '/common.php';
 
 $score = [];
 $errors = [];
-$check = function (string $group, string $field, string $path, mixed $want, mixed $got, bool $marked = false) use (&$score, &$errors) {
+$check = function (string $group, string $field, string $path, mixed $want, mixed $got, bool $marked = false) use (
+    &$score,
+    &$errors,
+): void {
     $same = is_numeric($want) && is_numeric($got) ? abs($want - $got) < 0.005 : (string) $want === (string) $got;
     $score[$group][$field][0] = ($score[$group][$field][0] ?? 0) + (int) $same;
     $score[$group][$field][1] = ($score[$group][$field][1] ?? 0) + 1;
-    if (! $same) {
-        $errors[] = sprintf('%s %s: expected %s, read %s%s', $path, $field, json_encode($want, JSON_UNESCAPED_UNICODE), json_encode($got, JSON_UNESCAPED_UNICODE), $marked ? ' (marked as uncertain)' : '');
+    if (!$same) {
+        $errors[] = sprintf(
+            '%s %s: expected %s, read %s%s',
+            $path,
+            $field,
+            json_encode($want, JSON_UNESCAPED_UNICODE),
+            json_encode($got, JSON_UNESCAPED_UNICODE),
+            $marked ? ' (marked as uncertain)' : '',
+        );
     }
 };
 
-$checkLine = function (string $group, string $path, array $want, array $got) use ($check) {
-    foreach (['qty' => 'quantity', 'ordered' => 'quantity_ordered', 'price' => 'unit_price', 'amount' => 'amount'] as $key => $column) {
-        array_key_exists($key, $want) && $check($group, $key, $path, $want[$key], $got[$column] ?? null, (bool) ($got['uncertain'] ?? false));
+$checkLine = function (string $group, string $path, array $want, array $got) use ($check): void {
+    foreach (
+        ['qty' => 'quantity', 'ordered' => 'quantity_ordered', 'price' => 'unit_price', 'amount' => 'amount'] as $key => $column
+    ) {
+        array_key_exists($key, $want)
+            && $check($group, $key, $path, $want[$key], $got[$column] ?? null, (bool) ($got['uncertain'] ?? false));
     }
 };
 
@@ -27,9 +42,9 @@ foreach (rows('SELECT id, name, native_name, tax_number FROM company.suppliers')
 foreach (expected() as $file) {
     $path = $file['path'];
     $document = rows('SELECT * FROM documents WHERE path = ?', [$path])[0] ?? null;
-    $group = $file['type'].($file['scan'] ? ' (scan)' : '');
+    $group = $file['type'] . ($file['scan'] ? ' (scan)' : '');
     $check($group, 'read', $path, 'ready', $document['status'] ?? null);
-    if (! $document) {
+    if (!$document) {
         continue;
     }
     $check($group, 'date', $path, $file['date'], $document['doc_date']);
@@ -47,12 +62,27 @@ foreach (expected() as $file) {
     }
     if (isset($want['supplier'])) {
         $found = $suppliers[$document['supplier_id']] ?? null;
-        $check($group, 'supplier', $path, $want['supplier'], $found && in_array($want['supplier'], $found, true) ? $want['supplier'] : ($found['name'] ?? null));
+        $check(
+            $group,
+            'supplier',
+            $path,
+            $want['supplier'],
+            $found && in_array($want['supplier'], $found, true) ? $want['supplier'] : $found['name'] ?? null,
+        );
     }
     $totals = rows('SELECT * FROM doc_totals WHERE document_id = ?', [$document['id']])[0] ?? [];
     $marked = (bool) ($totals['uncertain'] ?? false);
-    array_key_exists('number', $want) && $check($group, 'number', $path, $want['number'], $document['doc_number'], $marked);
-    foreach (['order' => 'order_number', 'delivery_note' => 'delivery_note_number', 'subtotal' => 'subtotal', 'vat' => 'vat', 'total' => 'total'] as $key => $column) {
+    array_key_exists('number', $want)
+        && $check($group, 'number', $path, $want['number'], $document['doc_number'], $marked);
+    foreach (
+        [
+            'order' => 'order_number',
+            'delivery_note' => 'delivery_note_number',
+            'subtotal' => 'subtotal',
+            'vat' => 'vat',
+            'total' => 'total',
+        ] as $key => $column
+    ) {
         array_key_exists($key, $want) && $check($group, $key, $path, $want[$key], $totals[$column] ?? null, $marked);
     }
     $lines = rows('SELECT * FROM doc_lines WHERE document_id = ? ORDER BY position', [$document['id']]);
@@ -65,7 +95,13 @@ foreach (expected() as $file) {
     if (isset($want['prices'])) {
         $prices = array_map(floatval(...), array_column($lines, 'unit_price'));
         foreach ($want['prices'] as $price) {
-            $check($group, 'price', $path, $price, in_array((float) $price, $prices, true) ? $price : json_encode($prices));
+            $check(
+                $group,
+                'price',
+                $path,
+                $price,
+                in_array((float) $price, $prices, true) ? $price : json_encode($prices),
+            );
         }
     }
 }
@@ -73,7 +109,12 @@ $out = [];
 foreach ($score as $group => $fields) {
     $right = array_sum(array_column($fields, 0));
     $all = array_sum(array_column($fields, 1));
-    $out[] = [$group, "$right of $all", round(100 * $right / $all, 1).'%', implode(', ', array_keys(array_filter($fields, fn ($f) => $f[0] < $f[1])))];
+    $out[] = [
+        $group,
+        "$right of $all",
+        round((100 * $right) / $all, 1) . '%',
+        implode(', ', array_keys(array_filter($fields, fn($f) => $f[0] < $f[1]))),
+    ];
 }
 table(['Documents', 'Values read correctly', '%', 'Fields with errors'], $out);
 echo "\n", implode("\n", $errors), "\n";

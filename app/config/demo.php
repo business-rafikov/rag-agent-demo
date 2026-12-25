@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * Settings of the demo. Meaning and defaults: claude/main/ai.md and claude/main/security.md.
  * Other settings: providers.php, agent.php, languages.php, documents.php, forms.php, reading.php, company.php.
@@ -19,15 +21,15 @@ return [
         // Bytes added to the estimated size of a call for what the AI library and the provider add themselves
         'overhead' => ['call' => 1000, 'tool' => 3000, 'message' => 50, 'tool_call' => 100],
         'prices' => [
-            'input' => env('AI_PRICE_INPUT', 4.00),
-            'output' => env('AI_PRICE_OUTPUT', 20.00),
-            'cache_read' => env('AI_PRICE_CACHE_READ', 0.20),
-            'cache_write' => env('AI_PRICE_CACHE_WRITE', 5.00),
+            'input' => env('AI_PRICE_INPUT', 4.0),
+            'output' => env('AI_PRICE_OUTPUT', 20.0),
+            'cache_read' => env('AI_PRICE_CACHE_READ', 0.2),
+            'cache_write' => env('AI_PRICE_CACHE_WRITE', 5.0),
         ],
     ],
 
     'limits' => [
-        'cost_per_question' => env('AI_MAX_COST_PER_QUESTION_USD', 0.50),
+        'cost_per_question' => env('AI_MAX_COST_PER_QUESTION_USD', 0.5),
         'daily_budget' => env('AI_DAILY_BUDGET_USD', 2),
         'monthly_budget' => env('AI_MONTHLY_BUDGET_USD', 30),
         'question_chars' => (int) env('AI_MAX_QUESTION_CHARS', 1000),
@@ -48,11 +50,16 @@ return [
     // Lengths in characters and numbers of passages in the results of the agent's tools
     'tools' => [
         'search_chars' => 500,
-        'sql_chars' => 4000, 'sql_value_chars' => 500, 'sql_error_chars' => 2000,
+        'sql_chars' => 4000,
+        'sql_value_chars' => 500,
+        'sql_error_chars' => 2000,
         'calculation_chars' => 1000,
         'document_passages' => 60,
         // compare_documents: largest number of documents; passages looked through, shown, and their length
-        'compare_documents' => 6, 'compare_look' => 40, 'compare_show' => 4, 'compare_chars' => 700,
+        'compare_documents' => 6,
+        'compare_look' => 40,
+        'compare_show' => 4,
+        'compare_chars' => 700,
         // Shorter quotes stand in many passages, so they count only with the right passage number.
         'quote_chars' => 12,
         // Differences up to these values come from rounding and are not reported.
@@ -87,7 +94,8 @@ return [
         // Words of a question: shortest and largest number. Words from "cut_from" letters are searched by their first part, so that other endings match.
         'words' => ['min' => 3, 'max' => 40, 'cut_from' => 6, 'cut_to' => 0.75],
         // Largest number of pieces of a question without spaces, and of passages found with them before filters apply
-        'pieces' => 60, 'piece_results' => 200,
+        'pieces' => 60,
+        'piece_results' => 200,
         // Passages compared in detail after the lists are merged
         'merged' => 60,
     ],
@@ -108,7 +116,8 @@ return [
 
     'interface' => [
         // Rows per page of the lists, and conversations in the menu
-        'rows' => 50, 'conversations' => 50,
+        'rows' => 50,
+        'conversations' => 50,
         // Documents shown under one step of the agent
         'step_documents' => 10,
         // An answer is sent in parts of this length after it was checked.
@@ -121,7 +130,19 @@ return [
     'export_hours' => (int) env('EXPORT_KEEP_HOURS', 24),
 
     // Everything that exists only in this installation, in the order in which it can be restored. The rest is rebuilt from the repository.
-    'backup_tables' => ['users', 'conversations', 'messages', 'citations', 'agent_runs', 'agent_steps', 'budget_periods', 'budget_reservations', 'usage_counters', 'findings', 'finding_evidence'],
+    'backup_tables' => [
+        'users',
+        'conversations',
+        'messages',
+        'citations',
+        'agent_runs',
+        'agent_steps',
+        'budget_periods',
+        'budget_reservations',
+        'usage_counters',
+        'findings',
+        'finding_evidence',
+    ],
 
     'state' => env('STATE_PATH', storage_path('app')),
 ];

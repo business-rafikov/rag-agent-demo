@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Ai;
 
 final class ToolResult
@@ -12,7 +14,12 @@ final class ToolResult
      * @param  list<int>  $documents  documents used
      * @param  string|null  $list  key of the list that may be shortened if the result is too long
      */
-    public function __construct(private array $data, public readonly string $summary, public readonly array $documents = [], private ?string $list = null) {}
+    public function __construct(
+        private array $data,
+        public readonly string $summary,
+        public readonly array $documents = [],
+        private ?string $list = null,
+    ) {}
 
     /** The result for the AI model: JSON, marked as data, never longer than the limit. */
     public function text(int $limit): string
@@ -27,6 +34,6 @@ final class ToolResult
             $text = json_encode($data, self::FLAGS);
         }
 
-        return mb_strlen($text) > $limit ? mb_substr($text, 0, $limit - 40).' [shortened, too long]' : $text;
+        return mb_strlen($text) > $limit ? mb_substr($text, 0, $limit - 40) . ' [shortened, too long]' : $text;
     }
 }

@@ -1,0 +1,19 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 5
+    paths:
+        - app
+        - config
+        - database
+        - tests
+    # Classes and functions that PHPStan cannot know: the C functions of PDFium, and a type of Laravel that it cannot resolve
+    ignoreErrors:
+        - '#Call to an undefined method FFI::FPDF#'
+        -
+            identifier: argument.unresolvableType
+            path: app/Tools/SearchDocuments.php
+        -
+            message: '#where\(\) expects .* Illuminate\\Database\\Query\\Builder given#'
+            path: app/Ai/SavedAnswers.php

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Import;
 
 use App\Enums\FormLabel;
@@ -34,10 +36,10 @@ final class FormValues
     private function line(string $line, int $page): void
     {
         $cells = array_map(trim(...), explode(' | ', $line));
-        if ($this->next !== null && ! str_contains($line, ':')) {
+        if ($this->next !== null && !str_contains($line, ':')) {
             $this->partyBelow($cells);
         }
-        foreach ([...(count($cells) > 1 ? [implode(' ', $cells)] : []), ...$cells] as $cell) {
+        foreach ([...count($cells) > 1 ? [implode(' ', $cells)] : [], ...$cells] as $cell) {
             $this->cell($cell);
         }
         if (count($cells) >= 2) {
@@ -49,7 +51,7 @@ final class FormValues
     private function partyBelow(array $cells): void
     {
         $this->values[$this->next] ??= $cells[0];
-        if (! isset($cells[1]) || ! $this->labels->label($cells[0], $this->scan)) {
+        if (!isset($cells[1]) || !$this->labels->label($cells[0], $this->scan)) {
             $this->party = $this->next;
             $this->next = null;
         }
@@ -57,8 +59,7 @@ final class FormValues
 
     private function cell(string $cell): void
     {
-        // Chinese and Arabic forms can use a wide colon.
-        if (preg_match('/^(.{1,70}?)\s*[:：]\s*(.+)$/u', $cell, $m)) {
+        if (preg_match('/^(.{1,70}?)\s*[' . config('forms.colons') . ']\s*(.+)$/u', $cell, $m)) {
             $label = $this->labels->label($m[1], $this->scan);
             $label && $this->value($label, $m[2]);
 
@@ -78,7 +79,7 @@ final class FormValues
             FormLabel::Date, FormLabel::Due => $this->date($label, $text),
             FormLabel::Period => $this->period($text),
             FormLabel::Order, FormLabel::Note => $this->reference($label, $text),
-            FormLabel::Number => $this->values['number'] ??= preg_replace('/\s+/', '', explode(' | ', $text)[0]),
+            FormLabel::Number => ($this->values['number'] ??= preg_replace('/\s+/', '', explode(' | ', $text)[0])),
             default => null,
         };
     }
@@ -92,14 +93,14 @@ final class FormValues
     private function tax(string $text): void
     {
         if ($this->party && preg_match('/[A-Z]{3}-?\d{3,5}-?[A-Z]{3}/', $text, $m)) {
-            $this->values[$this->party.'_tax'] ??= $m[0];
+            $this->values[$this->party . '_tax'] ??= $m[0];
         }
     }
 
     private function date(FormLabel $label, string $text): void
     {
         $dates = $this->dates($text);
-        $dates && $this->values[$label->value] ??= end($dates);
+        $dates && ($this->values[$label->value] ??= end($dates));
     }
 
     private function period(string $text): void
@@ -123,9 +124,11 @@ final class FormValues
 
     private function total(array $cells, int $page): void
     {
-        $label = $this->labels->label($cells[count($cells) - 2], $this->scan, FormLabel::totals()) ?? $this->labels->label($cells[0], $this->scan, FormLabel::totals());
+        $label =
+            $this->labels->label($cells[count($cells) - 2], $this->scan, FormLabel::totals()) ??
+            $this->labels->label($cells[0], $this->scan, FormLabel::totals());
         $number = Text::number(end($cells));
-        if ($label && $number !== null && ! isset($this->values[$label->value])) {
+        if ($label && $number !== null && !isset($this->values[$label->value])) {
             $this->values[$label->value] = $number;
             $this->values['totals_page'] = $page;
         }
@@ -134,6 +137,11 @@ final class FormValues
     /** Leaves out dates of other calendars that were misread as the common one. */
     private function dates(string $text): array
     {
-        return array_values(array_filter(Text::dates($text), fn ($d) => $d >= config('company.earliest_date') && $d <= config('company.latest_date')));
+        return array_values(
+            array_filter(
+                Text::dates($text),
+                fn($d) => $d >= config('company.earliest_date') && $d <= config('company.latest_date'),
+            ),
+        );
     }
 }

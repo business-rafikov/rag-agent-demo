@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Ai;
 
 use App\Languages\Language;
@@ -23,12 +25,19 @@ class Auditor implements Agent, Conversational, HasMiddleware, HasProviderOption
     use Promptable;
 
     /** @param list<Message> $history */
-    public function __construct(private Run $run, private array $history, private StepGuard $guard, private Connector $connector) {}
+    public function __construct(
+        private Run $run,
+        private array $history,
+        private StepGuard $guard,
+        private Connector $connector,
+    ) {}
 
     public function instructions(): string
     {
         return strtr(File::get(resource_path('prompts/agent.md')), [
-            '{company}' => config('company.name'), '{language}' => Language::names()[$this->run->language], '{steps}' => (string) $this->maxSteps(),
+            '{company}' => config('company.name'),
+            '{language}' => Language::names()[$this->run->language],
+            '{steps}' => (string) $this->maxSteps(),
         ]);
     }
 
@@ -39,7 +48,7 @@ class Auditor implements Agent, Conversational, HasMiddleware, HasProviderOption
 
     public function tools(): iterable
     {
-        return array_map(fn ($class) => new $class($this->run), config('agent.tools'));
+        return array_map(fn($class) => new $class($this->run), config('agent.tools'));
     }
 
     public function middleware(): array

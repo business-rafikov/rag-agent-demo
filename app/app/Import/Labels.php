@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Import;
 
 use App\Enums\FormLabel;
 use App\Enums\TableColumn;
+use App\Languages\Language;
 use App\Support\Text;
 
 /** Recognises the labels and column headings of forms in all languages, also with small mistakes. */
@@ -26,7 +29,13 @@ final class Labels
     {
         $names = $only ? array_column($only, 'value') : FormLabel::values();
 
-        return FormLabel::tryFrom((string) $this->meaning($text, $scan, array_filter($this->labels, fn ($pair) => in_array($pair[0], $names, true))));
+        return FormLabel::tryFrom(
+            (string) $this->meaning(
+                $text,
+                $scan,
+                array_filter($this->labels, fn($pair) => in_array($pair[0], $names, true)),
+            ),
+        );
     }
 
     public function column(string $text, bool $scan): ?TableColumn
@@ -74,17 +83,26 @@ final class Labels
         $parts = [$text, ...preg_split('#\s*/\s*#u', $text)];
         if ($scan) {
             // The dash between two languages is often lost in a scan, so both scripts are also tried alone.
-            $parts[] = preg_replace('/(?!\p{Latin})[\p{L}\p{M}]+/u', ' ', $text);
-            $parts[] = preg_replace('/\p{Latin}+/u', ' ', $text);
+            $parts[] = preg_replace(Language::otherScripts(), ' ', $text);
+            $parts[] = preg_replace(Language::mainScript(), ' ', $text);
         }
 
-        return array_filter(array_map($this->key(...), $parts), fn ($key) => $key !== '' && mb_strlen($key) <= config('reading.label.max'));
+        return array_filter(
+            array_map($this->key(...), $parts),
+            fn($key) => $key !== '' && mb_strlen($key) <= config('reading.label.max'),
+        );
     }
 
     /** Like Text::key, but "№" and "N°" stay different from an empty text. */
     private function key(string $text): string
     {
-        return Text::key(str_replace(['№', 'N°', 'N º', 'No.', '('.config('company.currency').')', '%'], ['numero', 'numero', 'numero', 'numero', '', ''], $text));
+        return Text::key(
+            str_replace(
+                ['№', 'N°', 'N º', 'No.', '(' . config('company.currency') . ')', '%'],
+                ['numero', 'numero', 'numero', 'numero', '', ''],
+                $text,
+            ),
+        );
     }
 
     /**
@@ -95,7 +113,7 @@ final class Labels
     {
         $pairs = [];
         foreach ($groups as $name => $words) {
-            array_push($pairs, ...array_map(fn ($word) => [$name, $this->key($word)], $words));
+            array_push($pairs, ...array_map(fn($word) => [$name, $this->key($word)], $words));
         }
 
         return $pairs;

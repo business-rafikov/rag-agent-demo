@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * AI systems that can be chosen with AI_PROVIDER in .env. To add one, add an entry here: claude/main/ai.md.
  *
@@ -15,24 +17,51 @@
  */
 return [
     'anthropic' => [
-        'driver' => 'anthropic', 'url' => 'https://api.anthropic.com/v1', 'requires' => ['key', 'model'],
-        'free' => false, 'always_paid' => true, 'local' => false, 'simulated' => false, 'can_forbid_tools' => true, 'options' => [],
+        'driver' => 'anthropic',
+        'url' => 'https://api.anthropic.com/v1',
+        'requires' => ['key', 'model'],
+        'free' => false,
+        'always_paid' => true,
+        'local' => false,
+        'simulated' => false,
+        'can_forbid_tools' => true,
+        'options' => [],
     ],
 
     'openai-compatible' => [
-        'driver' => 'openai-compatible', 'url' => null, 'requires' => ['base_url', 'model'],
-        'free' => false, 'always_paid' => false, 'local' => false, 'simulated' => false, 'can_forbid_tools' => true, 'options' => [],
+        'driver' => 'openai-compatible',
+        'url' => null,
+        'requires' => ['base_url', 'model'],
+        'free' => false,
+        'always_paid' => false,
+        'local' => false,
+        'simulated' => false,
+        'can_forbid_tools' => true,
+        'options' => [],
     ],
 
     'ollama' => [
-        'driver' => 'ollama', 'url' => env('MODELS_URL'), 'requires' => ['model'],
-        'free' => true, 'always_paid' => false, 'local' => true, 'simulated' => false, 'can_forbid_tools' => false,
+        'driver' => 'ollama',
+        'url' => env('MODELS_URL'),
+        'requires' => ['model'],
+        'free' => true,
+        'always_paid' => false,
+        'local' => true,
+        'simulated' => false,
+        'can_forbid_tools' => false,
         // num_ctx: text that the model can read at once, in tokens. Without it Ollama cuts long conversations without a message.
         'options' => ['think' => false, 'num_ctx' => (int) env('AI_CONTEXT_TOKENS', 24576)],
     ],
 
     'simulated' => [
-        'driver' => 'ollama', 'url' => null, 'requires' => [],
-        'free' => true, 'always_paid' => false, 'local' => false, 'simulated' => true, 'can_forbid_tools' => true, 'options' => [],
+        'driver' => 'ollama',
+        'url' => null,
+        'requires' => [],
+        'free' => true,
+        'always_paid' => false,
+        'local' => false,
+        'simulated' => true,
+        'can_forbid_tools' => true,
+        'options' => [],
     ],
 ];

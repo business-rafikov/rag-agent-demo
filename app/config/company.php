@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /** The invented company of the dataset. */
 return [
     'name' => 'Meridian Habitat Group',

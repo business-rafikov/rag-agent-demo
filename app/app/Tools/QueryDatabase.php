@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tools;
 
 use App\Ai\ToolError;
@@ -24,7 +26,10 @@ class QueryDatabase extends BaseTool
 
     public function description(): string
     {
-        return strtr(parent::description(), ['{tables}' => AgentViews::description(), '{rows}' => (string) config('demo.limits.sql_rows')]);
+        return strtr(parent::description(), [
+            '{tables}' => AgentViews::description(),
+            '{rows}' => (string) config('demo.limits.sql_rows'),
+        ]);
     }
 
     public function schema(JsonSchema $schema): array
@@ -34,7 +39,7 @@ class QueryDatabase extends BaseTool
 
     protected function rules(): array
     {
-        return ['sql' => 'required|string|max:'.config('demo.tools.sql_chars')];
+        return ['sql' => 'required|string|max:' . config('demo.tools.sql_chars')];
     }
 
     protected function run(array $input): ToolResult
@@ -49,7 +54,7 @@ class QueryDatabase extends BaseTool
         $rows = [];
         $more = false;
         try {
-            $pdo->exec("SET SESSION max_statement_time = $seconds, SESSION sql_select_limit = ".($limit + 1));
+            $pdo->exec("SET SESSION max_statement_time = $seconds, SESSION sql_select_limit = " . ($limit + 1));
             $pdo->exec('SET SESSION TRANSACTION READ ONLY');
             $statement = $pdo->prepare($sql);
             $statement->execute();
@@ -58,15 +63,28 @@ class QueryDatabase extends BaseTool
                     $more = true;
                     break;
                 }
-                $rows[] = array_map(fn ($v) => is_string($v) ? mb_substr($v, 0, config('demo.tools.sql_value_chars')) : $v, $row);
+                $rows[] = array_map(
+                    fn($v) => is_string($v) ? mb_substr($v, 0, config('demo.tools.sql_value_chars')) : $v,
+                    $row,
+                );
             }
             $statement->closeCursor();
         } catch (PDOException $e) {
             DB::purge('agent');
-            $message = str_contains($e->getMessage(), 'max_statement_time') ? "The query took longer than $seconds seconds." : ($e->errorInfo[2] ?? 'The query failed.');
+            $message = str_contains($e->getMessage(), 'max_statement_time')
+                ? "The query took longer than $seconds seconds."
+                : $e->errorInfo[2] ?? 'The query failed.';
             if (str_contains($message, 'Unknown column')) {
                 preg_match_all('/\b(?:from|join)\s+`?([a-z_]+)/i', $sql, $used);
-                $message .= '. The columns are: '.implode('; ', array_filter(explode("\n", AgentViews::description()), fn ($t) => in_array(strstr($t, '(', true), $used[1], true)));
+                $message .=
+                    '. The columns are: ' .
+                    implode(
+                        '; ',
+                        array_filter(
+                            explode("\n", AgentViews::description()),
+                            fn($t) => in_array(strstr($t, '(', true), $used[1], true),
+                        ),
+                    );
             }
             throw new ToolError(mb_substr($message, 0, config('demo.tools.sql_error_chars')));
         }
@@ -76,12 +94,18 @@ class QueryDatabase extends BaseTool
             $this->run->tables[$table] = true;
         }
         foreach ($rows as $row) {
-            isset($row['document_id']) && $documents[] = (int) $row['document_id'];
+            isset($row['document_id']) && ($documents[] = (int) $row['document_id']);
         }
 
         return new ToolResult(
-            ['rows' => $rows, 'row_count' => count($rows)] + ($more ? ['more' => "Only the first $limit rows are shown."] : []),
-            count($rows).($more ? ' or more' : '').' rows from '.(implode(', ', array_unique($tables[1])) ?: 'the database'), array_values(array_unique($documents)), 'rows',
+            ['rows' => $rows, 'row_count' => count($rows)] +
+                ($more ? ['more' => "Only the first $limit rows are shown."] : []),
+            count($rows) .
+                ($more ? ' or more' : '') .
+                ' rows from ' .
+                (implode(', ', array_unique($tables[1])) ?: 'the database'),
+            array_values(array_unique($documents)),
+            'rows',
         );
     }
 
@@ -91,7 +115,7 @@ class QueryDatabase extends BaseTool
         $sql = rtrim(trim($sql), "; \n\r\t");
         // Text in quotes is left out of the checks.
         $code = preg_replace("/'(?:[^'\\\\]|\\\\.|'')*'|\"(?:[^\"\\\\]|\\\\.|\"\")*\"/s", "''", $sql);
-        if (! preg_match('/^\(?\s*(select|with)\b/i', $code)) {
+        if (!preg_match('/^\(?\s*(select|with)\b/i', $code)) {
             throw new ToolError('Only SELECT statements are allowed.');
         }
         if (str_contains($code, ';')) {
@@ -100,7 +124,13 @@ class QueryDatabase extends BaseTool
         if (preg_match('#/\*|--\s|\#|@@#', $code)) {
             throw new ToolError('Comments and server variables are not allowed.');
         }
-        if (preg_match('/\b(into\s+(outfile|dumpfile|@)|for\s+update|lock\s+in|procedure|sleep|benchmark|load_file|get_lock|release_lock|information_schema|performance_schema|mysql)\b/i', $code, $m)) {
+        if (
+            preg_match(
+                '/\b(into\s+(outfile|dumpfile|@)|for\s+update|lock\s+in|procedure|sleep|benchmark|load_file|get_lock|release_lock|information_schema|performance_schema|mysql)\b/i',
+                $code,
+                $m,
+            )
+        ) {
             throw new ToolError("\"$m[1]\" is not allowed.");
         }
 

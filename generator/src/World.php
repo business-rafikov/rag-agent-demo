@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Generator;
 
 use DateTimeImmutable;
@@ -53,7 +55,7 @@ final class World
         foreach ($this->tables as $table => &$rows) {
             if (isset($orderBy[$table])) {
                 $column = $orderBy[$table];
-                uasort($rows, fn ($a, $b) => $a[$column] <=> $b[$column]);
+                uasort($rows, fn($a, $b) => $a[$column] <=> $b[$column]);
             }
             $id = 0;
             foreach ($rows as $key => &$row) {
@@ -91,7 +93,10 @@ final class World
             $entry['records'] = array_map(function (string $record) use ($ids) {
                 [$table] = explode(':', $record, 2);
 
-                return ['table' => $table, 'id' => ($ids[$record] ?? throw new RuntimeException("Unknown record $record"))['id']];
+                return [
+                    'table' => $table,
+                    'id' => ($ids[$record] ?? throw new RuntimeException("Unknown record $record"))['id'],
+                ];
             }, $entry['records'] ?? []);
         }
     }
@@ -99,7 +104,7 @@ final class World
     /** Next weekday, the date itself included. */
     public static function weekday(string $date, int $plusDays = 0): string
     {
-        $d = (new DateTimeImmutable($date))->modify(sprintf('%+d days', $plusDays));
+        $d = new DateTimeImmutable($date)->modify(sprintf('%+d days', $plusDays));
         while ((int) $d->format('N') > 5) {
             $d = $d->modify('+1 day');
         }
@@ -109,6 +114,6 @@ final class World
 
     public static function shift(string $date, string $change): string
     {
-        return (new DateTimeImmutable($date))->modify($change)->format('Y-m-d');
+        return new DateTimeImmutable($date)->modify($change)->format('Y-m-d');
     }
 }

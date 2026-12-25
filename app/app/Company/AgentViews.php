@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Company;
 
 use Illuminate\Support\Facades\DB;
@@ -16,7 +18,8 @@ final class AgentViews
     /** Whether a record of this view can be a source. It needs a number of its own. */
     public static function isCitable(string $name): bool
     {
-        return in_array($name, self::names(), true) && in_array('id', config('agent.document_views')[$name]['columns'] ?? ['id'], true);
+        return in_array($name, self::names(), true)
+            && in_array('id', config('agent.document_views')[$name]['columns'] ?? ['id'], true);
     }
 
     public static function create(): void
@@ -26,11 +29,13 @@ final class AgentViews
             $queries[$name] = DB::table("company.$name");
         }
         foreach (config('agent.document_views') as $name => $view) {
-            $queries[$name] = DB::table("docs.$name")->select($view['columns'])->where($view['only'] ?? []);
+            $queries[$name] = DB::table("docs.$name")
+                ->select($view['columns'])
+                ->where($view['only'] ?? []);
         }
         foreach ($queries as $name => $query) {
             // Laravel has no method to create a view.
-            DB::unprepared("CREATE OR REPLACE SQL SECURITY DEFINER VIEW agent.$name AS ".$query->toRawSql());
+            DB::unprepared("CREATE OR REPLACE SQL SECURITY DEFINER VIEW agent.$name AS " . $query->toRawSql());
         }
     }
 
@@ -38,10 +43,24 @@ final class AgentViews
     public static function description(): string
     {
         return cache()->remember('agent-views', 300, function () {
-            $columns = DB::connection('agent')->table('information_schema.columns')->where('table_schema', 'agent')
-                ->orderBy('table_name')->orderBy('ordinal_position')->get(['table_name as t', 'column_name as c', 'column_type as y']);
+            $columns = DB::connection('agent')
+                ->table('information_schema.columns')
+                ->where('table_schema', 'agent')
+                ->orderBy('table_name')
+                ->orderBy('ordinal_position')
+                ->get(['table_name as t', 'column_name as c', 'column_type as y']);
 
-            return $columns->groupBy('t')->map(fn ($rows, $table) => $table.'('.$rows->map(fn ($r) => $r->c.(str_starts_with($r->y, 'enum') ? ' '.$r->y : ''))->implode(', ').')')->implode("\n");
+            return $columns
+                ->groupBy('t')
+                ->map(
+                    fn($rows, $table) => $table .
+                        '(' .
+                        $rows
+                            ->map(fn($r) => $r->c . (str_starts_with($r->y, 'enum') ? ' ' . $r->y : ''))
+                            ->implode(', ') .
+                        ')',
+                )
+                ->implode("\n");
         });
     }
 }

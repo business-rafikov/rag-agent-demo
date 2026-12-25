@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Support;
 
 use InvalidArgumentException;
@@ -19,14 +21,16 @@ final class Calculator
         $rest = preg_replace('/\s+/', ' ', strtr($expression, ['×' => '*', '÷' => '/', '−' => '-']));
         preg_match_all('/\G\s*(\d+(?:\.\d+)?|\.\d+|[a-z]+|[-+*\/(),%])/i', $rest, $matches);
         if (strlen(implode('', $matches[0])) !== strlen(rtrim($rest))) {
-            throw new InvalidArgumentException('Only numbers, + - * / ( ) and the functions sum, min, max, avg, abs, round are allowed. Write numbers without thousands separators.');
+            throw new InvalidArgumentException(
+                'Only numbers, + - * / ( ) and the functions sum, min, max, avg, abs, round are allowed. Write numbers without thousands separators.',
+            );
         }
         $this->tokens = array_map(strtolower(...), $matches[1]);
         $value = $this->sum();
         if ($this->tokens) {
             throw new InvalidArgumentException("Unexpected \"{$this->tokens[0]}\".");
         }
-        if (! is_finite($value)) {
+        if (!is_finite($value)) {
             throw new InvalidArgumentException('The result is too large.');
         }
 
@@ -54,7 +58,7 @@ final class Calculator
         while (in_array($this->tokens[0] ?? '', ['*', '/'], true)) {
             $operator = array_shift($this->tokens);
             $right = $this->factor();
-            if ($operator === '/' && $right == 0) {
+            if ($operator === '/' && (float) $right === 0.0) {
                 throw new InvalidArgumentException('Division by zero.');
             }
             $value = $operator === '*' ? $value * $right : $value / $right;
@@ -84,8 +88,12 @@ final class Calculator
             }
             $this->expect(')');
             $value = match ($token) {
-                'sum' => array_sum($values), 'min' => min($values), 'max' => max($values), 'avg' => array_sum($values) / count($values),
-                'abs' => abs($values[0]), 'round' => round($values[0], (int) max(0, min(6, $values[1] ?? 0))),
+                'sum' => array_sum($values),
+                'min' => min($values),
+                'max' => max($values),
+                'avg' => array_sum($values) / count($values),
+                'abs' => abs($values[0]),
+                'round' => round($values[0], (int) max(0, min(6, $values[1] ?? 0))),
             };
         } else {
             throw new InvalidArgumentException("Unexpected \"$token\".");

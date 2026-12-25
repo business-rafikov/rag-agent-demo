@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Ai;
 
 use App\Enums\DocumentType;
@@ -43,47 +45,74 @@ class Simulator
                 $results[$result->name] = json_decode((string) $result->result, true) ?? [];
             }
         }
-        if (! $results) {
+        if (!$results) {
             return self::call(StepKind::SearchDocuments, ['query' => $run->question]);
         }
         $passages = $results[StepKind::SearchDocuments->value]['passages'] ?? [];
-        if (! isset($results[StepKind::CompareDocuments->value])) {
+        if (!isset($results[StepKind::CompareDocuments->value])) {
             foreach ($passages as $passage) {
                 $number = DB::table('docs.documents')->where('id', $passage['document_id'])->value('doc_number');
-                if (DocumentType::from($passage['type'])->isInvoice() && $number && str_contains($run->question, $number)) {
+                if (
+                    DocumentType::from($passage['type'])->isInvoice()
+                    && $number
+                    && str_contains($run->question, $number)
+                ) {
                     return self::call(StepKind::CompareDocuments, ['document_ids' => [$passage['document_id']]]);
                 }
             }
         }
 
         $comparison = $results[StepKind::CompareDocuments->value] ?? [];
-        if (str_contains(mb_strtolower($run->question), 'finding') && ! empty($comparison['differences']) && ! isset($results[StepKind::SaveFinding->value])) {
+        if (
+            str_contains(mb_strtolower($run->question), 'finding')
+            && !empty($comparison['differences'])
+            && !isset($results[StepKind::SaveFinding->value])
+        ) {
             return self::call(StepKind::SaveFinding, [
-                'title' => "Invoice {$comparison['invoice']} does not match its contract or delivery", 'type' => FindingType::Invoice->value, 'explanation' => implode("\n", $comparison['differences']), 'evidence' => $this->evidence($comparison),
+                'title' => "Invoice {$comparison['invoice']} does not match its contract or delivery",
+                'type' => FindingType::Invoice->value,
+                'explanation' => implode("\n", $comparison['differences']),
+                'evidence' => $this->evidence($comparison),
             ]);
         }
 
-        return self::text(isset($results[StepKind::CompareDocuments->value]['products']) ? $this->comparison($results[StepKind::CompareDocuments->value]) : $this->passages($passages));
+        return self::text(
+            isset($results[StepKind::CompareDocuments->value]['products'])
+                ? $this->comparison($results[StepKind::CompareDocuments->value])
+                : $this->passages($passages),
+        );
     }
 
     public static function text(string $text, int $input = 1000, int $output = 100): StepResponse
     {
-        return new StepResponse($text, [], FinishReason::Stop, new TextUsage($input, $output), new Meta('simulated', 'simulated'));
+        return new StepResponse(
+            $text,
+            [],
+            FinishReason::Stop,
+            new TextUsage($input, $output),
+            new Meta('simulated', 'simulated'),
+        );
     }
 
     public static function call(StepKind $tool, array $arguments, int $input = 1000, int $output = 100): StepResponse
     {
-        return new StepResponse('', [new ToolCall('call_'.Str::random(12), $tool->value, $arguments)], FinishReason::ToolCalls, new TextUsage($input, $output), new Meta('simulated', 'simulated'));
+        return new StepResponse(
+            '',
+            [new ToolCall('call_' . Str::random(12), $tool->value, $arguments)],
+            FinishReason::ToolCalls,
+            new TextUsage($input, $output),
+            new Meta('simulated', 'simulated'),
+        );
     }
 
     private function passages(array $passages): string
     {
-        if (! $passages) {
+        if (!$passages) {
             return '<not_found/>';
         }
         $text = "These passages fit the question best:\n";
         foreach (array_slice($passages, 0, 3) as $p) {
-            $text .= "\n- {$p['file']}: ".$this->cite($p['passage_id'], $this->line($p['text']));
+            $text .= "\n- {$p['file']}: " . $this->cite($p['passage_id'], $this->line($p['text']));
         }
 
         return $text;
@@ -93,17 +122,23 @@ class Simulator
     {
         $text = "Comparison of invoice **{$result['invoice']}** with its order, delivery notes and contract, prices valid on {$result['date_for_prices']}:\n\n| Product | Invoiced | Agreed |\n|---|---|---|\n";
         foreach ($result['products'] as $p) {
-            $text .= "| {$p['description']} | {$p['invoiced_price']} | ".($p['agreed_prices'][0]['price'] ?? 'not found')." |\n";
+            $text .=
+                "| {$p['description']} | {$p['invoiced_price']} | " .
+                ($p['agreed_prices'][0]['price'] ?? 'not found') .
+                " |\n";
         }
         $text .= $result['differences'] ? "\nPossible violations or errors:\n" : "\nNo differences were found.\n";
         foreach ($result['differences'] as $difference) {
             $text .= "\n- $difference";
         }
         foreach ($this->evidence($result) as $item) {
-            $text .= "\n\n{$item['file']}: ".$this->cite($item['passage_id'], $item['quote']);
+            $text .= "\n\n{$item['file']}: " . $this->cite($item['passage_id'], $item['quote']);
         }
 
-        return $text.($result['invoice_record_id'] ? "\n\nRecord of the invoice: <record table=\"invoices\" id=\"{$result['invoice_record_id']}\"/>" : '');
+        return $text .
+            ($result['invoice_record_id']
+                ? "\n\nRecord of the invoice: <record table=\"invoices\" id=\"{$result['invoice_record_id']}\"/>"
+                : '');
     }
 
     /** @return list<array{file: string, passage_id: int, quote: string}> the first line about a compared product in each document with prices */
@@ -111,8 +146,10 @@ class Simulator
     {
         $found = [];
         foreach ($result['documents'] as $document) {
-            $quote = $this->showsPrices($document['type']) ? $this->productLine($document['passages'], array_column($result['products'], 'description')) : null;
-            $quote && $found[] = ['file' => $document['file']] + $quote;
+            $quote = $this->showsPrices($document['type'])
+                ? $this->productLine($document['passages'], array_column($result['products'], 'description'))
+                : null;
+            $quote && ($found[] = ['file' => $document['file']] + $quote);
         }
 
         return $found;
@@ -122,7 +159,10 @@ class Simulator
     private function productLine(array $passages, array $products): ?array
     {
         foreach ($passages as $passage) {
-            $line = array_find(explode("\n", $passage['text']), fn ($line) => array_any($products, fn ($product) => str_contains($line, $product)));
+            $line = array_find(
+                explode("\n", $passage['text']),
+                fn($line) => array_any($products, fn($product) => str_contains($line, $product)),
+            );
             if ($line !== null) {
                 return ['passage_id' => $passage['passage_id'], 'quote' => $line];
             }
@@ -140,13 +180,13 @@ class Simulator
 
     private function line(string $text): string
     {
-        $lines = array_filter(array_map(trim(...), explode("\n", $text)), fn ($l) => mb_strlen($l) >= 12);
+        $lines = array_filter(array_map(trim(...), explode("\n", $text)), fn($l) => mb_strlen($l) >= 12);
 
         return mb_substr(array_values($lines)[0] ?? trim($text), 0, 200);
     }
 
     private function cite(int $id, string $quote): string
     {
-        return "<cite id=\"$id\"><q>".e($quote).'</q></cite>';
+        return "<cite id=\"$id\"><q>" . e($quote) . '</q></cite>';
     }
 }

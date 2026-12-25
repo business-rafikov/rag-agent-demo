@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Generator;
 
 /** Reads data/languages.php. */
@@ -25,13 +27,16 @@ final class Languages
     {
         $fonts = array_column(self::all(), 'font');
 
-        return implode(',', array_map(fn ($font) => "\"$font\"", array_unique(['Noto Sans', self::font($lang), ...$fonts])));
+        return implode(
+            ',',
+            array_map(fn($font) => "\"$font\"", array_unique(['Noto Sans', self::font($lang), ...$fonts])),
+        );
     }
 
     private static function all(): array
     {
         static $all = null;
 
-        return $all ??= require __DIR__.'/../data/languages.php';
+        return $all ??= require __DIR__ . '/../data/languages.php';
     }
 }

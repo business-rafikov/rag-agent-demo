@@ -1,6 +1,8 @@
 <?php
 
-$connection = fn (string $database, string $user, ?string $password) => [
+declare(strict_types=1);
+
+$connection = fn(string $database, string $user, ?string $password) => [
     'driver' => 'mariadb',
     'host' => env('DB_HOST', '127.0.0.1'),
     'port' => env('DB_PORT', '3306'),

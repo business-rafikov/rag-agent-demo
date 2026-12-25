@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 /** How a question to the agent ended. Used for answers, runs and questions that were not accepted. */

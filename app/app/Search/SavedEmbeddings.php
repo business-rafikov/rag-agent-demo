@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Search;
 
 use Illuminate\Support\Facades\File;
@@ -18,7 +20,7 @@ final class SavedEmbeddings
         }
         $size = 32 + 4 * config('demo.embeddings.dimensions');
         $result = [];
-        foreach (File::glob($this->directory().'/part-*.gz') as $file) {
+        foreach (File::glob($this->directory() . '/part-*.gz') as $file) {
             foreach (str_split((string) gzdecode(File::get($file)), $size) as $record) {
                 if (strlen($record) === $size) {
                     $result[bin2hex(substr($record, 0, 32))] = substr($record, 32);
@@ -33,28 +35,28 @@ final class SavedEmbeddings
     public function save(iterable $vectors): int
     {
         File::ensureDirectoryExists($this->directory(), 0777);
-        File::delete(File::glob($this->directory().'/part-*.gz'));
+        File::delete(File::glob($this->directory() . '/part-*.gz'));
         $part = 1;
         $count = 0;
         $buffer = '';
-        $write = function () use (&$part, &$buffer) {
+        $write = function () use (&$part, &$buffer): void {
             File::put(sprintf('%s/part-%03d.gz', $this->directory(), $part++), gzencode($buffer, 9));
             $buffer = '';
         };
         foreach ($vectors as $hash => $vector) {
-            $buffer .= hex2bin($hash).$vector;
+            $buffer .= hex2bin($hash) . $vector;
             $count++;
             strlen($buffer) >= config('demo.embeddings.part_bytes') && $write();
         }
         $buffer !== '' && $write();
-        File::put($this->directory().'/model.txt', config('demo.embeddings.model')."\n");
+        File::put($this->directory() . '/model.txt', config('demo.embeddings.model') . "\n");
 
         return $count;
     }
 
     public function model(): ?string
     {
-        $file = $this->directory().'/model.txt';
+        $file = $this->directory() . '/model.txt';
 
         return File::isFile($file) ? trim(File::get($file)) : null;
     }

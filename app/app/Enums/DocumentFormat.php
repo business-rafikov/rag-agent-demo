@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 /** File formats that the import can read, by file extension. Each needs its own method in App\Import\Reader. */

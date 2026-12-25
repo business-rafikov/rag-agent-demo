@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 /** Kind of a document. The folder of a file decides it: config/documents.php. */
@@ -36,9 +38,9 @@ enum DocumentType: string
     /** @return array<string, string> the types that can be chosen in a filter, with their labels */
     public static function choices(): array
     {
-        $types = array_filter(self::cases(), fn (self $type) => $type !== self::Other);
+        $types = array_filter(self::cases(), fn(self $type) => $type !== self::Other);
 
-        return array_combine(array_column($types, 'value'), array_map(fn (self $type) => $type->label(), $types));
+        return array_combine(array_column($types, 'value'), array_map(fn(self $type) => $type->label(), $types));
     }
 
     /** @return list<self> */

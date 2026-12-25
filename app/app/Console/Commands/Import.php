@@ -1,11 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Enums\DocumentFormat;
 use App\Enums\DocumentStatus;
 use App\Import\Importer;
 use App\Import\ProductLinker;
+use App\Languages\Keywords\KeywordSearches;
 use App\Search\Embedder;
 use App\Search\Index;
 use App\Search\SavedEmbeddings;
@@ -23,7 +26,7 @@ class Import extends Command
 
     protected $description = 'Imports new and changed documents, removes deleted ones and computes missing embeddings';
 
-    public function handle(Importer $importer): int
+    public function handle(Importer $importer, Index $index, KeywordSearches $languages): int
     {
         // Two imports at the same time would disturb each other.
         if ((int) DB::scalar('SELECT GET_LOCK("demo-import", 0)') !== 1) {
@@ -32,32 +35,44 @@ class Import extends Command
             return self::FAILURE;
         }
         $files = $this->files();
-        $known = DB::table('docs.documents')->get(['path', 'hash', 'reader_version', 'status'])->keyBy('path');
+        $known = DB::table('docs.documents')
+            ->get(['path', 'hash', 'reader_version', 'status'])
+            ->keyBy('path');
         foreach ($known->keys()->diff($files) as $path) {
-            DB::transaction(fn () => Importer::remove($path));
+            DB::transaction(fn() => Importer::remove($path));
             $this->line("Removed $path");
         }
         // Records of the company can change which supplier a document belongs to, so their hash counts too.
         $records = DB::table('docs.import_state')->where('name', 'company_records')->value('value');
-        $sameRecords = $records === DB::table('docs.import_state')->where('name', 'documents_read_with_records')->value('value');
-        $todo = array_values(array_filter($files, fn ($path) => ! $sameRecords || ! isset($known[$path]) || $known[$path]->status === DocumentStatus::Failed->value
-            || (int) $known[$path]->reader_version !== config('demo.import.version')
-            || $known[$path]->hash !== hash_file('sha256', Importer::root().'/'.$path)));
+        $sameRecords =
+            $records === DB::table('docs.import_state')->where('name', 'documents_read_with_records')->value('value');
+        $todo = array_values(
+            array_filter(
+                $files,
+                fn($path) => !$sameRecords
+                    || !isset($known[$path])
+                    || $known[$path]->status === DocumentStatus::Failed->value
+                    || (int) $known[$path]->reader_version !== config('demo.import.version')
+                    || $known[$path]->hash !== hash_file('sha256', Importer::root() . '/' . $path),
+            ),
+        );
         $this->state('documents_total', count($files));
-        $this->info(count($files).' documents, '.count($todo).' to read');
+        $this->info(count($files) . ' documents, ' . count($todo) . ' to read');
 
         $failed = $this->readAll($todo, $importer);
         $this->state('documents_read_with_records', (string) $records);
         if ($todo) {
-            $this->info((new ProductLinker)->link().' product lines connected');
+            $this->info(new ProductLinker()->link() . ' product lines connected');
         }
-        Index::refreshRules();
-        $changes = Index::syncSpaceless();
-        $this->info("Keyword search for languages without spaces: {$changes['added']} passages added, {$changes['removed']} removed");
+        $index->refreshRules();
+        $changes = $languages->synchronise();
+        $this->info(
+            "Keyword search for languages without spaces: {$changes['added']} passages added, {$changes['removed']} removed",
+        );
         $ok = $this->option('no-embeddings') || $this->embed();
-        $this->info('Import finished'.($failed ? ", $failed files could not be read" : ''));
+        $this->info('Import finished' . ($failed ? ", $failed files could not be read" : ''));
 
-        return $failed || ! $ok ? self::FAILURE : self::SUCCESS;
+        return $failed || !$ok ? self::FAILURE : self::SUCCESS;
     }
 
     /** @return list<string> paths relative to the folder with the documents */
@@ -65,8 +80,10 @@ class Import extends Command
     {
         $root = Importer::root();
         $files = [];
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)) as $file) {
-            if ($file->isFile() && ! $file->isLink() && DocumentFormat::ofFile($file->getFilename())) {
+        foreach (
+            new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)) as $file
+        ) {
+            if ($file->isFile() && !$file->isLink() && DocumentFormat::ofFile($file->getFilename())) {
                 $files[] = substr($file->getPathname(), strlen($root) + 1);
             }
         }
@@ -83,7 +100,10 @@ class Import extends Command
         while ($todo || $running) {
             while ($todo && count($running) < config('demo.import.parallel')) {
                 $path = array_shift($todo);
-                $process = new Process([PHP_BINARY, '-d', 'ffi.enable=1', base_path('artisan'), 'demo:import-file', $path], timeout: config('demo.import.seconds_per_file'));
+                $process = new Process(
+                    [PHP_BINARY, '-d', 'ffi.enable=1', base_path('artisan'), 'demo:import-file', $path],
+                    timeout: config('demo.import.seconds_per_file'),
+                );
                 $process->start();
                 $running[$path] = $process;
             }
@@ -120,9 +140,18 @@ class Import extends Command
         if ($process->isSuccessful()) {
             return false;
         }
-        $stored = DB::table('docs.documents')->where('path', $path)->where('status', DocumentStatus::Failed)->where('hash', hash_file('sha256', Importer::root().'/'.$path))->exists();
-        if (! $stored || $error) {
-            $importer->fail($path, $error ?? 'The program for reading files stopped: '.trim($process->getErrorOutput().$process->getOutput()));
+        $stored = DB::table('docs.documents')
+            ->where('path', $path)
+            ->where('status', DocumentStatus::Failed)
+            ->where('hash', hash_file('sha256', Importer::root() . '/' . $path))
+            ->exists();
+        if (!$stored || $error) {
+            $importer->fail(
+                $path,
+                $error ??
+                    'The program for reading files stopped: ' .
+                        trim($process->getErrorOutput() . $process->getOutput()),
+            );
         }
         $this->error("Failed: $path");
 
@@ -131,24 +160,28 @@ class Import extends Command
 
     private function embed(): bool
     {
-        $missing = DB::table('docs.chunks as c')->join('docs.documents as d', 'd.id', '=', 'c.document_id')->leftJoin(config('demo.embeddings.table').' as e', 'e.chunk_id', '=', 'c.id')
-            ->whereNull('e.chunk_id')->orderBy('c.id')->get(['c.id', 'c.text', 'c.content_hash', 'd.type', 'd.title', 'd.doc_number', 'd.doc_date']);
+        $missing = DB::table('docs.chunks as c')
+            ->join('docs.documents as d', 'd.id', '=', 'c.document_id')
+            ->leftJoin(config('demo.embeddings.table') . ' as e', 'e.chunk_id', '=', 'c.id')
+            ->whereNull('e.chunk_id')
+            ->orderBy('c.id')
+            ->get(['c.id', 'c.text', 'c.content_hash', 'd.type', 'd.title', 'd.doc_number', 'd.doc_date']);
         if ($missing->isEmpty()) {
             return true;
         }
-        $saved = (new SavedEmbeddings)->load();
-        [$found, $missing] = $missing->partition(fn ($c) => isset($saved[$c->content_hash]));
+        $saved = new SavedEmbeddings()->load();
+        [$found, $missing] = $missing->partition(fn($c) => isset($saved[$c->content_hash]));
         foreach ($found as $chunk) {
             $this->store($chunk, $saved[$chunk->content_hash]);
         }
-        $this->info(count($found).' embeddings loaded, '.count($missing).' to compute');
+        $this->info(count($found) . ' embeddings loaded, ' . count($missing) . ' to compute');
         if ($missing->isEmpty()) {
             return true;
         }
         $embedder = app(Embedder::class);
         // The model is downloaded on the first start, which can take some time.
         $end = now()->addMinutes(config('demo.embeddings.download_minutes'));
-        while (! $embedder->isReady()) {
+        while (!$embedder->isReady()) {
             if (now() > $end) {
                 $this->error('The embedding model is not available. Search uses keywords only until the next import');
 
@@ -158,7 +191,10 @@ class Import extends Command
         }
         foreach ($missing->chunk(config('demo.embeddings.group')) as $group) {
             $group = $group->values();
-            $vectors = $embedder->embed($group->map(fn ($c) => Index::embeddingText($c, $c->text))->all(), config('demo.embeddings.import_seconds'));
+            $vectors = $embedder->embed(
+                $group->map(fn($c) => Index::embeddingText($c, $c->text))->all(),
+                config('demo.embeddings.import_seconds'),
+            );
             foreach ($group as $i => $chunk) {
                 $this->store($chunk, $vectors[$i]);
             }
@@ -170,10 +206,14 @@ class Import extends Command
     private function store(object $chunk, string $vector): void
     {
         // Raw SQL: vectors are bytes, which cannot be sent as text.
-        DB::table(config('demo.embeddings.table'))->insert(['chunk_id' => $chunk->id, 'content_hash' => $chunk->content_hash, 'embedding' => DB::raw("x'".bin2hex($vector)."'")]);
+        DB::table(config('demo.embeddings.table'))->insert([
+            'chunk_id' => $chunk->id,
+            'content_hash' => $chunk->content_hash,
+            'embedding' => DB::raw("x'" . bin2hex($vector) . "'"),
+        ]);
     }
 
-    private function state(string $name, string $value): void
+    private function state(string $name, string|int $value): void
     {
         DB::table('docs.import_state')->updateOrInsert(['name' => $name], ['value' => $value]);
     }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Ai\Budget;
@@ -21,7 +23,7 @@ class SessionController extends Controller
     public function state(Request $request, Connector $connector, Budget $budget, SavedAnswers $saved): array
     {
         $user = $request->user();
-        if (! $user) {
+        if (!$user) {
             return ['user' => null];
         }
         $problem = $connector->problem() ?? ($budget->isUsedUp() ? 'The budget for AI answers is used up.' : null);
@@ -29,8 +31,19 @@ class SessionController extends Controller
 
         return [
             'user' => ['name' => $user->name, 'is_admin' => $user->is_admin],
-            'ai' => ['problem' => $problem, 'simulated' => $connector->isSimulated(), 'local' => $connector->isLocal(), 'question_chars' => config('demo.limits.question_chars')],
-            'documents' => ['ready' => $ready, 'total' => max($ready, (int) DB::table('docs.import_state')->where('name', 'documents_total')->value('value'))],
+            'ai' => [
+                'problem' => $problem,
+                'simulated' => $connector->isSimulated(),
+                'local' => $connector->isLocal(),
+                'question_chars' => config('demo.limits.question_chars'),
+            ],
+            'documents' => [
+                'ready' => $ready,
+                'total' => max(
+                    $ready,
+                    (int) DB::table('docs.import_state')->where('name', 'documents_total')->value('value'),
+                ),
+            ],
             'examples' => $saved->questions(),
             'labels' => $this->labels(),
         ];
@@ -39,7 +52,10 @@ class SessionController extends Controller
     /** Names and lists that the user interface shows. They are defined only here in the backend. */
     private function labels(): array
     {
-        $labels = fn (array $cases) => array_combine(array_column($cases, 'value'), array_map(fn ($case) => $case->label(), $cases));
+        $labels = fn(array $cases) => array_combine(
+            array_column($cases, 'value'),
+            array_map(fn($case) => $case->label(), $cases),
+        );
 
         return [
             'company' => config('company.name'),
@@ -50,14 +66,17 @@ class SessionController extends Controller
             'document_types' => DocumentType::choices(),
             'steps' => $labels(StepKind::cases()),
             'finding_statuses' => $labels(FindingStatus::cases()),
-            'answers' => array_combine(AnswerStatus::values(), array_map(fn ($s) => ['title' => $s->title(), 'note' => $s->note()], AnswerStatus::cases())),
+            'answers' => array_combine(
+                AnswerStatus::values(),
+                array_map(fn($s) => ['title' => $s->title(), 'note' => $s->note()], AnswerStatus::cases()),
+            ),
         ];
     }
 
     public function login(Request $request): array
     {
         $values = $request->validate(['name' => 'required|string|max:60', 'password' => 'required|string|max:200']);
-        if (! Auth::attempt($values)) {
+        if (!Auth::attempt($values)) {
             abort(422, 'The name or the password is wrong.');
         }
         $request->session()->regenerate();
@@ -78,8 +97,14 @@ class SessionController extends Controller
     public function options(): array
     {
         return [
-            'suppliers' => DB::table('company.suppliers')->whereIn('id', DB::table('docs.documents')->select('supplier_id'))->orderBy('name')->get(['id', 'name']),
-            'properties' => DB::table('company.properties')->whereIn('id', DB::table('docs.documents')->select('property_id'))->orderBy('name')->get(['id', 'name']),
+            'suppliers' => DB::table('company.suppliers')
+                ->whereIn('id', DB::table('docs.documents')->select('supplier_id'))
+                ->orderBy('name')
+                ->get(['id', 'name']),
+            'properties' => DB::table('company.properties')
+                ->whereIn('id', DB::table('docs.documents')->select('property_id'))
+                ->orderBy('name')
+                ->get(['id', 'name']),
         ];
     }
 }

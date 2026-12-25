@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tools;
 
 use App\Ai\Run;
@@ -30,19 +32,23 @@ abstract class BaseTool implements Tool
 
     public function description(): string
     {
-        return strtr((require resource_path('prompts/tools.php'))[$this->name()], ['{currency}' => config('company.currency')]);
+        $prompts = require resource_path('prompts/tools.php');
+
+        return strtr($prompts[$this->name()], [
+            '{currency}' => config('company.currency'),
+        ]);
     }
 
     public function handle(Request $request): string
     {
         // Models sometimes send null for values they leave out.
-        $input = array_filter($request->all(), fn ($v) => $v !== null && $v !== '' && $v !== []);
+        $input = array_filter($request->all(), fn($v) => $v !== null && $v !== '' && $v !== []);
         ksort($input);
 
         return $this->run->tool($this->kind(), $input, function (array $input) {
             $validator = Validator::make($input, $this->rules());
             if ($validator->fails()) {
-                throw new ToolError('Wrong input: '.implode(' ', $validator->errors()->all()));
+                throw new ToolError('Wrong input: ' . implode(' ', $validator->errors()->all()));
             }
 
             return $this->run($validator->validated());

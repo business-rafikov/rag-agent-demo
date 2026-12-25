@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Import;
 
 use App\Languages\Language;
@@ -24,13 +26,18 @@ final class Catalog
         $aliases = $company->table('supplier_aliases')->get()->groupBy('supplier_id');
         foreach ($company->table('suppliers')->orderBy('id')->get() as $row) {
             $this->suppliers[$row->id] = [
-                'names' => array_values(array_unique([$row->name, $row->native_name, ...($aliases[$row->id] ?? collect())->pluck('alias')])),
+                'names' => array_values(
+                    array_unique([$row->name, $row->native_name, ...($aliases[$row->id] ?? collect())->pluck('alias')]),
+                ),
                 'tax' => $row->tax_number,
                 'domain' => $row->email ? substr(strrchr($row->email, '@'), 1) : null,
             ];
         }
         foreach ($company->table('properties')->get() as $row) {
-            $this->properties[$row->id] = array_filter([$row->name, explode(',', (string) $row->address)[0]], fn ($n) => mb_strlen($n) > 5);
+            $this->properties[$row->id] = array_filter(
+                [$row->name, explode(',', (string) $row->address)[0]],
+                fn($n) => mb_strlen($n) > 5,
+            );
         }
         foreach ($company->table('employees')->get() as $row) {
             $this->employees[$row->id] = array_values(array_unique(array_filter([$row->name, $row->native_name])));
@@ -64,11 +71,12 @@ final class Catalog
         $key = Text::key($text);
         $found = [];
         foreach ($this->suppliers as $id => $supplier) {
-            $hit = ($supplier['tax'] && str_contains($key, Text::key($supplier['tax'])))
-                || ($supplier['domain'] && str_contains(mb_strtolower($text), '@'.$supplier['domain']))
+            $hit =
+                ($supplier['tax'] && str_contains($key, Text::key($supplier['tax'])))
+                || ($supplier['domain'] && str_contains(mb_strtolower($text), '@' . $supplier['domain']))
                 || $this->mentions($key, $supplier['names']);
             // Two records with the same tax number are one company.
-            $hit && $found[$supplier['tax'] ?: "id$id"] ??= $id;
+            $hit && ($found[$supplier['tax'] ?: "id$id"] ??= $id);
         }
 
         return count($found) === 1 ? reset($found) : null;
@@ -77,7 +85,7 @@ final class Catalog
     public function propertyIn(string $text): ?int
     {
         $key = Text::key($text);
-        $found = array_keys(array_filter($this->properties, fn ($names) => $this->mentions($key, $names)));
+        $found = array_keys(array_filter($this->properties, fn($names) => $this->mentions($key, $names)));
 
         return count($found) === 1 ? $found[0] : null;
     }
@@ -85,7 +93,7 @@ final class Catalog
     public function employeeIn(string $text): ?int
     {
         $key = Text::key($text);
-        $found = array_keys(array_filter($this->employees, fn ($names) => $this->mentions($key, $names)));
+        $found = array_keys(array_filter($this->employees, fn($names) => $this->mentions($key, $names)));
 
         return count($found) === 1 ? $found[0] : null;
     }
@@ -94,7 +102,7 @@ final class Catalog
     private static function shortest(string $name): int
     {
         foreach (Language::all('name_letters') as $lang => $letters) {
-            if (preg_match('/\p{'.Language::scripts()[$lang].'}/u', $name)) {
+            if (preg_match('/\p{' . Language::scripts()[$lang] . '}/u', $name)) {
                 return $letters;
             }
         }

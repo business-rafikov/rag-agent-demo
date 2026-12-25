@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * The example questions with answers prepared during development from the sample documents, not by an AI call.
  * They are shown when the AI system is off or its budget is used up. A test checks every quote and every record.
@@ -26,7 +28,8 @@ return [
         - Hanlan: invoice (a scan) <cite file="invoices/2025-06-30_hanlan.pdf"><q>15.56 | 9,336.00</q></cite>, contract <cite file="contracts/contract_hanlan.pdf"><q>地砖 60×60 厘米 | 平方米 | 14.60 VCR</q><t>Floor tile 60×60 cm, m², 14.60 VCR</t></cite>
 
         The higher cement price of Orvelle is not in this list, because an amendment was signed.
-        A,
+        A
+        ,
     ],
     [
         'lang' => 'en',
@@ -40,7 +43,8 @@ return [
         This is a **possible violation** of article 4 of the Accounting and Cash Act: <cite file="laws/accounting_and_cash_act.pdf"><q>Every payment received or made in cash is entered in the cash ledger no later than the next working day.</q></cite>
 
         Cash that is missing from the payment records as well cannot be found by this comparison. E-mails about apartment sales mention such payments.
-        A,
+        A
+        ,
     ],
     [
         'lang' => 'en',
@@ -52,7 +56,8 @@ return [
         - Edmund Carrowby confirmed it: <cite file="emails/2025-06-09_1.eml"><q>yes, I agreed to this on the phone. Just pay the new price, we do not need paperwork for every small thing.</q></cite>
         - The contract does not allow this: <cite file="contracts/contract_hanlan.pdf"><q>任何价格变更必须由双方签署书面补充协议。电话或电子邮件约定无效。</q><t>Every change of price requires a written amendment signed by both parties. Agreements by telephone or e-mail are not valid.</t></cite>
         - The law says the same: <cite file="laws/accounting_and_cash_act.pdf"><q>Agreement by telephone or e-mail is not sufficient.</q></cite>
-        A,
+        A
+        ,
     ],
     [
         'lang' => 'am',
@@ -64,7 +69,8 @@ return [
         - ከመስከረም እስከ ታኅሣሥ 2025 (እ.ኤ.አ.) የተመዘገበው የሰዓት ክፍያ 15.50 VCR ነው፦ <record table="payroll" id="447"/> <record table="payroll" id="469"/> <record table="payroll" id="491"/> <record table="payroll" id="513"/>
         - ሠራተኛው አዲስ ውል አልፈረመም፦ <cite file="emails/2025-10-06_1.eml"><q>አዲስ ውል አልፈረምኩም።</q></cite>
         - ሕጉ፦ <cite file="laws/labour_protection_act.pdf"><q>No worker may be paid less than the rate in the signed contract.</q><t>ማንም ሠራተኛ በተፈረመው ውል ካለው ክፍያ በታች ሊከፈለው አይችልም።</t></cite>
-        A,
+        A
+        ,
     ],
     [
         'lang' => 'fr',
@@ -82,7 +88,8 @@ return [
 
         - Première facture : <cite file="invoices/2024-04-04_hanlan.pdf"><q>编号 / No.: HL20240122</q><t>N° : HL20240122</t></cite>, seconde facture : <cite file="einvoices/2024-04-12_hanlan.xml"><q>id: HL20240122-1</q></cite>
         - Deux paiements : <record table="payments" id="32"/> <record table="payments" id="46"/>
-        A,
+        A
+        ,
     ],
     [
         'lang' => 'ru',
@@ -98,7 +105,8 @@ return [
 
         - В договоре указывается полная цена, включая наличные: <cite file="laws/property_transactions_act.pdf"><q>A sale contract states the full price that the buyer pays, including every part paid in cash.</q><t>В договоре продажи указывается полная цена, которую платит покупатель, включая каждую часть, уплаченную наличными.</t></cite>
         - Сумма наличными выше предела: <cite file="laws/accounting_and_cash_act.pdf"><q>A single cash payment may not exceed 5,000 VCR.</q><t>Один платёж наличными не может превышать 5 000 VCR.</t></cite>
-        A,
+        A
+        ,
     ],
     [
         'lang' => 'ar',
@@ -111,7 +119,8 @@ return [
         - القانون: <cite file="laws/labour_protection_act.pdf"><q>Keeping such a document is prohibited, even with the worker’s consent.</q><t>الاحتفاظ بمثل هذه الوثيقة محظور، حتى بموافقة العامل.</t></cite>
 
         في حالة أخرى أُعيد الجواز في اليوم نفسه بعد تصويره، وهذا مسموح به: <cite file="laws/labour_protection_act.pdf"><q>An employer may inspect and copy a passport or other identity document but returns it on the same day.</q><t>يجوز لصاحب العمل فحص جواز السفر أو أي وثيقة هوية أخرى ونسخها، على أن يعيدها في اليوم نفسه.</t></cite>
-        A,
+        A
+        ,
     ],
     [
         'lang' => 'hi',
@@ -123,7 +132,8 @@ return [
         - रोकड़ बही में उसी भुगतान के लिए 2,278.16 VCR लिखे हैं, यानी 400.00 VCR अधिक: <record table="cash_ledger" id="81"/>
         - आपूर्तिकर्ता कम राशि की पुष्टि करता है: <cite file="emails/2025-07-22_1.eml"><q>हमारी रसीद भी 1,878.16 VCR की है।</q></cite>
         - कानून: <cite file="laws/accounting_and_cash_act.pdf"><q>Keeping two versions of one payment is prohibited.</q><t>एक भुगतान के दो रूप रखना निषिद्ध है।</t></cite>
-        A,
+        A
+        ,
     ],
     [
         'lang' => 'zh',
@@ -135,7 +145,8 @@ return [
         - **没有付款日期**：2025年8月的一笔工资，净额 2,736.00 VCR <record table="payroll" id="434"/>。没有找到说明原因的文件。
 
         法律规定的期限：<cite file="laws/labour_protection_act.pdf"><q>The wage of a month is paid in full no later than the 5th day of the following month.</q><t>当月工资最迟在次月第5日全额支付。</t></cite>
-        A,
+        A
+        ,
     ],
     [
         'lang' => 'km',
@@ -146,6 +157,7 @@ return [
         - កម្មករបានសរសេរថា៖ <cite file="emails/2025-07-07_1.eml"><q>ក្នុងខែមិថុនា 2025 ខ្ញុំបានធ្វើការថែមម៉ោងចំនួន 23 ម៉ោង</q></cite>
         - កំណត់ត្រាប្រាក់ខែបង្ហាញម៉ោងបន្ថែម 0៖ <record table="payroll" id="377"/>
         - ច្បាប់៖ <cite file="laws/labour_protection_act.pdf"><q>Each hour of overtime is paid at no less than 1.5 times the contract rate</q><t>ម៉ោងបន្ថែមនីមួយៗត្រូវបង់យ៉ាងតិច 1.5 ដងនៃអត្រាក្នុងកិច្ចសន្យា</t></cite>
-        A,
+        A
+        ,
     ],
 ];

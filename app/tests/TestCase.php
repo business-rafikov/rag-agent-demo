@@ -1,10 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests;
 
 use App\Ai\Simulator;
 use App\Models\User;
 use App\Search\Embedder;
+use Closure;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +15,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Gateway\StepResponse;
+use RuntimeException;
 
 /** All tests use the imported sample dataset. Changes are undone after each test. */
 abstract class TestCase extends BaseTestCase
@@ -24,23 +28,34 @@ abstract class TestCase extends BaseTestCase
         Sleep::fake();
         // A real request to any provider would make the test fail.
         Http::preventStrayRequests();
-        $this->app->instance(Embedder::class, new class extends Embedder
-        {
-            public function embed(array $texts, int $timeout = 120): array
-            {
-                throw new \RuntimeException('No model in tests');
-            }
-        });
-        config(['demo.limits.user_minute' => 100, 'demo.limits.ip_minute' => 100, 'demo.limits.user_day' => 100, 'demo.limits.ip_day' => 100]);
+        $this->app->instance(
+            Embedder::class,
+            new class extends Embedder {
+                public function embed(array $texts, int $timeout = 120): array
+                {
+                    throw new RuntimeException('No model in tests');
+                }
+            },
+        );
+        config([
+            'demo.limits.user_minute' => 100,
+            'demo.limits.ip_minute' => 100,
+            'demo.limits.user_day' => 100,
+            'demo.limits.ip_day' => 100,
+        ]);
     }
 
     protected function user(bool $admin = false): User
     {
-        return User::create(['name' => 'test-'.bin2hex(random_bytes(4)), 'password' => 'secret-password', 'is_admin' => $admin]);
+        return User::create([
+            'name' => 'test-' . bin2hex(random_bytes(4)),
+            'password' => 'secret-password',
+            'is_admin' => $admin,
+        ]);
     }
 
     /** Behaves like a paid provider, but every reply comes from the script. */
-    protected function script(\Closure|StepResponse ...$replies): void
+    protected function script(Closure|StepResponse ...$replies): void
     {
         app(Simulator::class)->script(...$replies);
     }
@@ -48,7 +63,11 @@ abstract class TestCase extends BaseTestCase
     /** @return array<string, list<array>> events by name */
     protected function ask(User $user, string $question, array $more = []): array
     {
-        return self::events($this->actingAs($user)->postJson('/api/ask', ['question' => $question] + $more)->assertOk());
+        return self::events(
+            $this->actingAs($user)
+                ->postJson('/api/ask', ['question' => $question] + $more)
+                ->assertOk(),
+        );
     }
 
     protected static function events(TestResponse $response): array
@@ -70,6 +89,9 @@ abstract class TestCase extends BaseTestCase
     /** Number of the passage that contains the text. */
     protected function passage(string $path, string $text): int
     {
-        return (int) DB::table('docs.chunks')->where('document_id', $this->document($path))->where('text', 'like', "%$text%")->value('id');
+        return (int) DB::table('docs.chunks')
+            ->where('document_id', $this->document($path))
+            ->where('text', 'like', "%$text%")
+            ->value('id');
     }
 }

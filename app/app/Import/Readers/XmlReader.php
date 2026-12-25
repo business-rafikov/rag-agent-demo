@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Import\Readers;
+
+use App\Import\Content;
+use App\Languages\Language;
+use App\Support\Text;
+use DOMElement;
+use Illuminate\Support\Facades\File;
+
+/** Electronic invoices. Each supplier uses its own names; all known ones are in config/formats.php. */
+final class XmlReader implements FormatReader
+{
+    /** @var array<string, mixed> */
+    private array $names;
+
+    /** @var array<string, string> name => value; "seller/name" is the name inside the element "seller" */
+    private array $values = [];
+
+    /** @var list<array<string, string>> product lines */
+    private array $lines = [];
+
+    /** @var list<string> readable text */
+    private array $text = [];
+
+    public function __construct()
+    {
+        $this->names = config('formats.electronic_invoice');
+    }
+
+    public function read(string $file): Content
+    {
+        $this->walk(SafeXml::parse(File::get($file))->documentElement, '');
+        $content = new Content();
+        $content->fields = $this->fields($this->names['fields'], $this->values);
+        $content->fields['lines'] = array_map(fn($line) => $this->fields($this->names['line'], $line), $this->lines);
+        $language = $this->values[$this->names['language']] ?? null;
+        $content->language = Language::exists($language) ? $language : null;
+        $content->ownWords = implode("\n", [
+            $content->fields['supplier'] ?? '',
+            ...array_column($content->fields['lines'], 'description'),
+        ]);
+        $content->addTextPage(implode("\n", $this->text));
+
+        return $content;
+    }
+
+    /**
+     * @param  array<string, list<string>>  $fields  field => its possible names
+     * @param  array<string, string>  $values
+     * @return array<string, string>
+     */
+    private function fields(array $fields, array $values): array
+    {
+        $found = [];
+        foreach ($fields as $field => $names) {
+            $name = array_find($names, fn($name) => isset($values[$name]));
+            $name !== null && ($found[$field] = $values[$name]);
+        }
+
+        return $found;
+    }
+
+    /** Collects the values of an element and writes it as readable text. */
+    private function walk(DOMElement $element, string $party): void
+    {
+        $name = strtolower($element->localName);
+        $children = array_values(
+            array_filter(iterator_to_array($element->childNodes), fn($n) => $n instanceof DOMElement),
+        );
+        $attributes = $this->attributes($element);
+        if (in_array($name, $this->names['line_elements'], true) && ($children || count($attributes) > 2)) {
+            $this->line($children, $attributes);
+
+            return;
+        }
+        if ($name === $this->names['party']) {
+            $party = strtolower($attributes[$this->names['party_role']] ?? '');
+        } elseif (in_array($name, $this->names['party_elements'], true) && $children) {
+            $party = $name;
+        }
+        foreach ($attributes as $key => $value) {
+            $this->keep($party, $key, $value);
+        }
+        if ($attributes && $name !== $this->names['root']) {
+            $this->text[] = "{$element->localName}: " . implode(' | ', $this->pairs($attributes));
+        }
+        $value = trim(Text::clean($element->textContent));
+        if (!$children && $value !== '') {
+            $this->keep($party, $name, $value);
+            $this->text[] = "{$element->localName}: $value";
+        }
+        if ($children && !$attributes && $element->parentNode instanceof DOMElement) {
+            $this->text[] = $element->localName;
+        }
+        foreach ($children as $child) {
+            $this->walk($child, $party);
+        }
+    }
+
+    /** @param list<DOMElement> $children */
+    private function line(array $children, array $attributes): void
+    {
+        $line = $attributes;
+        $parts = $this->pairs($attributes);
+        foreach ($children as $child) {
+            $value = trim(Text::clean($child->textContent));
+            $line[strtolower($child->localName)] = $value;
+            if ($unit = $child->getAttribute($this->names['unit_attribute'])) {
+                $line[$this->names['line']['unit'][0]] = $unit;
+                $value .= " $unit";
+            }
+            $parts[] = "{$child->localName}: $value";
+        }
+        $this->lines[] = $line;
+        $this->text[] = implode(' | ', $parts);
+    }
+
+    /** @return array<string, string> */
+    private function attributes(DOMElement $element): array
+    {
+        $attributes = [];
+        foreach ($element->attributes as $attribute) {
+            $attributes[strtolower($attribute->nodeName)] = trim(Text::clean($attribute->value));
+        }
+
+        return $attributes;
+    }
+
+    /** The first value of a name counts. */
+    private function keep(string $party, string $name, string $value): void
+    {
+        $this->values[$party !== '' ? "$party/$name" : $name] ??= $value;
+    }
+
+    /** @return list<string> */
+    private function pairs(array $values): array
+    {
+        return array_map(fn($name, $value) => "$name: $value", array_keys($values), $values);
+    }
+}

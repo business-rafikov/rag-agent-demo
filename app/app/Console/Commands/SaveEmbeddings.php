@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Search\SavedEmbeddings;
@@ -15,11 +17,16 @@ class SaveEmbeddings extends Command
     public function handle(SavedEmbeddings $saved): int
     {
         $vectors = (function () {
-            foreach (DB::table(config('demo.embeddings.table'))->orderBy('content_hash')->get(['content_hash', 'embedding'])->unique('content_hash') as $row) {
+            foreach (
+                DB::table(config('demo.embeddings.table'))
+                    ->orderBy('content_hash')
+                    ->get(['content_hash', 'embedding'])
+                    ->unique('content_hash') as $row
+            ) {
                 yield $row->content_hash => $row->embedding;
             }
         })();
-        $this->info($saved->save($vectors).' embeddings saved');
+        $this->info($saved->save($vectors) . ' embeddings saved');
 
         return self::SUCCESS;
     }

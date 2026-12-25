@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Enums\AnswerStatus;
 use App\Enums\ExportStatus;
 use App\Enums\FindingStatus;
@@ -9,11 +11,10 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
     public function up(): void
     {
-        Schema::create('users', function (Blueprint $t) {
+        Schema::create('users', function (Blueprint $t): void {
             $t->id();
             $t->string('name', 60)->unique();
             $t->string('password');
@@ -21,7 +22,7 @@ return new class extends Migration
             $t->rememberToken();
             $t->timestamps();
         });
-        Schema::create('sessions', function (Blueprint $t) {
+        Schema::create('sessions', function (Blueprint $t): void {
             $t->string('id')->primary();
             $t->foreignId('user_id')->nullable()->index();
             $t->string('ip_address', 45)->nullable();
@@ -29,17 +30,17 @@ return new class extends Migration
             $t->longText('payload');
             $t->integer('last_activity')->index();
         });
-        Schema::create('cache', function (Blueprint $t) {
+        Schema::create('cache', function (Blueprint $t): void {
             $t->string('key')->primary();
             $t->mediumText('value');
             $t->integer('expiration')->index();
         });
-        Schema::create('cache_locks', function (Blueprint $t) {
+        Schema::create('cache_locks', function (Blueprint $t): void {
             $t->string('key')->primary();
             $t->string('owner');
             $t->integer('expiration')->index();
         });
-        Schema::create('jobs', function (Blueprint $t) {
+        Schema::create('jobs', function (Blueprint $t): void {
             $t->id();
             $t->string('queue')->index();
             $t->longText('payload');
@@ -49,13 +50,13 @@ return new class extends Migration
             $t->unsignedInteger('created_at');
         });
 
-        Schema::create('conversations', function (Blueprint $t) {
+        Schema::create('conversations', function (Blueprint $t): void {
             $t->id();
             $t->foreignId('user_id')->constrained()->cascadeOnDelete();
             $t->string('title', 200);
             $t->timestamps();
         });
-        Schema::create('messages', function (Blueprint $t) {
+        Schema::create('messages', function (Blueprint $t): void {
             $t->id();
             $t->foreignId('conversation_id')->constrained()->cascadeOnDelete();
             $t->enum('role', MessageRole::values());
@@ -66,7 +67,7 @@ return new class extends Migration
             $t->boolean('simulated')->default(false);
             $t->timestamps();
         });
-        Schema::create('citations', function (Blueprint $t) {
+        Schema::create('citations', function (Blueprint $t): void {
             $t->id();
             $t->foreignId('message_id')->constrained()->cascadeOnDelete();
             $t->unsignedSmallInteger('number');
@@ -79,7 +80,7 @@ return new class extends Migration
             $t->string('record_table', 40)->nullable();
             $t->unsignedInteger('record_id')->nullable();
         });
-        Schema::create('agent_runs', function (Blueprint $t) {
+        Schema::create('agent_runs', function (Blueprint $t): void {
             $t->id();
             $t->foreignId('user_id')->constrained()->cascadeOnDelete();
             $t->foreignId('conversation_id')->nullable()->constrained()->cascadeOnDelete();
@@ -97,7 +98,7 @@ return new class extends Migration
             $t->timestamps();
             $t->index('created_at');
         });
-        Schema::create('agent_steps', function (Blueprint $t) {
+        Schema::create('agent_steps', function (Blueprint $t): void {
             $t->id();
             $t->foreignId('agent_run_id')->constrained()->cascadeOnDelete();
             $t->unsignedSmallInteger('number');
@@ -113,13 +114,13 @@ return new class extends Migration
             $t->text('error')->nullable();
             $t->timestamp('created_at')->useCurrent();
         });
-        Schema::create('budget_periods', function (Blueprint $t) {
+        Schema::create('budget_periods', function (Blueprint $t): void {
             // "2026-01-15" for a day, "2026-01" for a month
             $t->string('period', 10)->primary();
             $t->decimal('spent', 12, 6)->default(0);
             $t->decimal('reserved', 12, 6)->default(0);
         });
-        Schema::create('budget_reservations', function (Blueprint $t) {
+        Schema::create('budget_reservations', function (Blueprint $t): void {
             $t->id();
             $t->foreignId('agent_run_id')->constrained()->cascadeOnDelete();
             $t->string('day', 10);
@@ -129,14 +130,14 @@ return new class extends Migration
             $t->string('status', 10)->default(ReservationStatus::Open);
             $t->timestamps();
         });
-        Schema::create('usage_counters', function (Blueprint $t) {
+        Schema::create('usage_counters', function (Blueprint $t): void {
             // for example "user:5:2026-01-15T10:32"
             $t->string('counter', 100)->primary();
             $t->unsignedInteger('requests')->default(0);
             $t->timestamp('expires_at')->index();
         });
 
-        Schema::create('findings', function (Blueprint $t) {
+        Schema::create('findings', function (Blueprint $t): void {
             $t->id();
             $t->foreignId('agent_run_id')->nullable()->constrained()->nullOnDelete();
             $t->foreignId('message_id')->nullable()->constrained()->nullOnDelete();
@@ -152,7 +153,7 @@ return new class extends Migration
             $t->timestamp('decided_at')->nullable();
             $t->timestamps();
         });
-        Schema::create('finding_evidence', function (Blueprint $t) {
+        Schema::create('finding_evidence', function (Blueprint $t): void {
             $t->id();
             $t->foreignId('finding_id')->constrained()->cascadeOnDelete();
             $t->unsignedBigInteger('chunk_id')->nullable();
@@ -162,7 +163,7 @@ return new class extends Migration
             $t->string('record_table', 40)->nullable();
             $t->unsignedInteger('record_id')->nullable();
         });
-        Schema::create('exports', function (Blueprint $t) {
+        Schema::create('exports', function (Blueprint $t): void {
             $t->id();
             $t->foreignId('user_id')->constrained()->cascadeOnDelete();
             $t->string('status', 10)->default(ExportStatus::Waiting);

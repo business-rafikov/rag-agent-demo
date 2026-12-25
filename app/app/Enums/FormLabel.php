@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 /** Labelled values on a business form. Their words in all languages: config/forms.php. */

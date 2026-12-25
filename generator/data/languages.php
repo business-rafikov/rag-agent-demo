@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /** Font and writing direction of the languages in the dataset. Every other list of languages belongs here too. */
 return [
     'en' => ['font' => 'Noto Sans', 'direction' => 'ltr'],

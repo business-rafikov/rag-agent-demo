@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Support;
 
 use App\Languages\Language;
@@ -38,9 +40,14 @@ final class Text
     public static function number(?string $text): ?float
     {
         $text = self::asciiDigits(trim((string) $text));
-        $text = preg_replace('/[\s\x{00a0}\x{202f}\x{066c}’\']/u', '', $text);
-        $text = preg_replace('/('.implode('|', [config('company.currency'), ...config('company.currency_words')]).')$/iu', '', str_replace('٫', '.', $text));
-        if (! preg_match('/^-?\d[\d.,]*$/', $text)) {
+        $text = strtr($text, array_merge(...array_values(Language::all('number_marks'))));
+        $text = preg_replace('/[\s\x{00a0}\x{202f}’\']/u', '', $text);
+        $text = preg_replace(
+            '/(' . implode('|', [config('company.currency'), ...config('company.currency_words')]) . ')$/iu',
+            '',
+            $text,
+        );
+        if (!preg_match('/^-?\d[\d.,]*$/', $text)) {
             return null;
         }
         $last = max((int) strrpos($text, '.'), (int) strrpos($text, ','));
@@ -49,7 +56,7 @@ final class Text
             $same = substr_count($text, $text[$last]);
             $isDecimal = $decimals !== 3 && $same === 1;
             $whole = preg_replace('/[.,]/', '', substr($text, 0, $last));
-            $text = $isDecimal ? $whole.'.'.substr($text, $last + 1) : $whole.substr($text, $last + 1);
+            $text = $isDecimal ? $whole . '.' . substr($text, $last + 1) : $whole . substr($text, $last + 1);
         }
 
         return (float) $text;
@@ -61,18 +68,27 @@ final class Text
         $text = self::asciiDigits($text);
         $months = array_merge(...array_values(Language::all('months')));
         $text = preg_replace(array_values(Language::all('ignored_dates')), '', $text);
-        preg_match_all('#(?<y>\d{4})-(?<m>\d{2})-(?<d>\d{2})|(?<d2>\d{1,2})[./-](?<m2>\d{1,2})[./-](?<y2>\d{4})|(?<y3>\d{4})\s*年\s*(?<m3>\d{1,2})\s*月\s*(?<d3>\d{1,2})\s*日|(?<d4>\d{1,2})\s+(?<m4>\p{L}{3,9})\.?\s+(?<y4>\d{4})#u', $text, $matches, PREG_SET_ORDER);
+        // Dates written in the way of one language get the common form first.
+        $text = preg_replace_callback(
+            array_values(Language::all('dates')),
+            fn(array $m) => sprintf('%04d-%02d-%02d', $m['y'], $m['m'], $m['d']),
+            $text,
+        );
+        preg_match_all(
+            '#(?<y>\d{4})-(?<m>\d{2})-(?<d>\d{2})|(?<d2>\d{1,2})[./-](?<m2>\d{1,2})[./-](?<y2>\d{4})|(?<d4>\d{1,2})\s+(?<m4>\p{L}{3,9})\.?\s+(?<y4>\d{4})#u',
+            $text,
+            $matches,
+            PREG_SET_ORDER,
+        );
         $dates = [];
         foreach ($matches as $m) {
             if (($m['y'] ?? '') !== '') {
                 $date = [$m['y'], $m['m'], $m['d']];
             } elseif (($m['y2'] ?? '') !== '') {
                 $date = [$m['y2'], $m['m2'], $m['d2']];
-            } elseif (($m['y3'] ?? '') !== '') {
-                $date = [$m['y3'], $m['m3'], $m['d3']];
             } else {
                 $name = mb_strtolower($m['m4']);
-                $month = $months[mb_substr($name, 0, 4)] ?? $months[mb_substr($name, 0, 3)] ?? 0;
+                $month = $months[mb_substr($name, 0, 4)] ?? ($months[mb_substr($name, 0, 3)] ?? 0);
                 $date = [$m['y4'], $month, $m['d4']];
             }
             if (checkdate((int) $date[1], (int) $date[2], (int) $date[0])) {

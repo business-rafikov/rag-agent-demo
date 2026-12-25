@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tools;
 
 use App\Ai\ToolError;
@@ -31,17 +33,44 @@ class GetDocument extends BaseTool
 
     protected function run(array $input): ToolResult
     {
-        $document = DB::table('docs.documents as d')->leftJoin('company.suppliers as s', 's.id', '=', 'd.supplier_id')->where('d.id', $input['document_id'])->where('d.status', DocumentStatus::Ready)
-            ->first(['d.id as document_id', 'd.path as file', 'd.type', 'd.title', 'd.doc_date as date', 'd.valid_from', 'd.valid_to', 'd.version', 'd.is_draft', 'd.pages', 'd.ocr_confidence', 's.name as supplier']);
-        if (! $document) {
-            throw new ToolError('There is no document with this ID. IDs come from search_documents or from the column id of the table documents.');
+        $document = DB::table('docs.documents as d')
+            ->leftJoin('company.suppliers as s', 's.id', '=', 'd.supplier_id')
+            ->where('d.id', $input['document_id'])
+            ->where('d.status', DocumentStatus::Ready)
+            ->first([
+                'd.id as document_id',
+                'd.path as file',
+                'd.type',
+                'd.title',
+                'd.doc_date as date',
+                'd.valid_from',
+                'd.valid_to',
+                'd.version',
+                'd.is_draft',
+                'd.pages',
+                'd.ocr_confidence',
+                's.name as supplier',
+            ]);
+        if (!$document) {
+            throw new ToolError(
+                'There is no document with this ID. IDs come from search_documents or from the column id of the table documents.',
+            );
         }
-        $chunks = DB::table('docs.chunks')->where('document_id', $input['document_id'])->when($input['page'] ?? null, fn ($q, $page) => $q->where('page', $page))
-            ->orderBy('position')->limit(config('demo.tools.document_passages'))->get(['id as passage_id', 'page', 'text']);
+        $chunks = DB::table('docs.chunks')
+            ->where('document_id', $input['document_id'])
+            ->when($input['page'] ?? null, fn($q, $page) => $q->where('page', $page))
+            ->orderBy('position')
+            ->limit(config('demo.tools.document_passages'))
+            ->get(['id as passage_id', 'page', 'text']);
         foreach ($chunks as $chunk) {
             $this->run->passages[$chunk->passage_id] = true;
         }
 
-        return new ToolResult(array_filter((array) $document, fn ($v) => $v !== null) + ['passages' => $chunks->all()], "Opened {$document->file}", [$document->document_id], 'passages');
+        return new ToolResult(
+            array_filter((array) $document, fn($v) => $v !== null) + ['passages' => $chunks->all()],
+            "Opened {$document->file}",
+            [$document->document_id],
+            'passages',
+        );
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Models\User;
@@ -20,8 +22,11 @@ class CreateUser extends Command
 
             return self::FAILURE;
         }
-        $user = User::updateOrCreate(['name' => $this->argument('name')], ['password' => $password, 'is_admin' => (bool) $this->option('admin')]);
-        $this->info("User \"{$user->name}\"".($user->is_admin ? ' (administrator)' : '').' can log in.');
+        $user = User::updateOrCreate(
+            ['name' => $this->argument('name')],
+            ['password' => $password, 'is_admin' => (bool) $this->option('admin')],
+        );
+        $this->info("User \"{$user->name}\"" . ($user->is_admin ? ' (administrator)' : '') . ' can log in.');
         $this->option('password') || $this->line("Password: $password");
 
         return self::SUCCESS;

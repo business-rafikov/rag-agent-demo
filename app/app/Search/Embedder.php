@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Search;
 
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Throwable;
 
 /** Gets embeddings from the local model. */
 class Embedder
@@ -14,10 +17,16 @@ class Embedder
      */
     public function embed(array $texts, int $timeout): array
     {
-        $response = Http::timeout($timeout)->connectTimeout(3)->post(config('demo.embeddings.url').'/api/embed', [
-            'model' => config('demo.embeddings.model'), 'input' => $texts, 'truncate' => true,
-        ])->throw()->json('embeddings');
-        if (! is_array($response) || count($response) !== count($texts)) {
+        $response = Http::timeout($timeout)
+            ->connectTimeout(3)
+            ->post(config('demo.embeddings.url') . '/api/embed', [
+                'model' => config('demo.embeddings.model'),
+                'input' => $texts,
+                'truncate' => true,
+            ])
+            ->throw()
+            ->json('embeddings');
+        if (!is_array($response) || count($response) !== count($texts)) {
             throw new RuntimeException('The embedding model gave an unexpected reply');
         }
 
@@ -33,10 +42,17 @@ class Embedder
     public function isReady(): bool
     {
         try {
-            $names = Http::timeout(3)->connectTimeout(2)->get(config('demo.embeddings.url').'/api/tags')->json('models.*.name') ?? [];
+            $names =
+                Http::timeout(3)
+                    ->connectTimeout(2)
+                    ->get(config('demo.embeddings.url') . '/api/tags')
+                    ->json('models.*.name') ?? [];
 
-            return (bool) array_filter($names, fn ($name) => str_starts_with($name, config('demo.embeddings.model').':'));
-        } catch (\Throwable) {
+            return (bool) array_filter(
+                $names,
+                fn($name) => str_starts_with($name, config('demo.embeddings.model') . ':'),
+            );
+        } catch (Throwable) {
             return false;
         }
     }

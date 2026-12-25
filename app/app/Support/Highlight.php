@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Support;
 
 /** Finds a quote in a text, although spaces, line breaks or kinds of quotation marks may differ. */
@@ -17,7 +19,7 @@ final class Highlight
         // A number must not be found inside a longer one: "4.60" is not a quote from "14.60".
         while ($at !== false) {
             $end = $at + mb_strlen($wanted);
-            if (! self::cutsNumber($text, $positions, $at) && ! self::cutsNumber($text, $positions, $end)) {
+            if (!self::cutsNumber($text, $positions, $at) && !self::cutsNumber($text, $positions, $end)) {
                 return [$positions[$at], $positions[$end - 1] - $positions[$at] + 1];
             }
             $at = mb_strpos($plain, $wanted, $at + 1);
@@ -42,7 +44,12 @@ final class Highlight
             $last = count($lines) - 1;
             $middle = ($top + $bottom) / 2;
             if ($last >= 0 && $middle > $lines[$last][1] && $middle < $lines[$last][3]) {
-                $lines[$last] = [min($lines[$last][0], $left), min($lines[$last][1], $top), max($lines[$last][2], $right), max($lines[$last][3], $bottom)];
+                $lines[$last] = [
+                    min($lines[$last][0], $left),
+                    min($lines[$last][1], $top),
+                    max($lines[$last][2], $right),
+                    max($lines[$last][3], $bottom),
+                ];
             } else {
                 $lines[] = [$left, $top, $right, $bottom];
             }
@@ -57,13 +64,26 @@ final class Highlight
             return false;
         }
 
-        return (bool) preg_match('/^(?:\d[\d]|\d[.,]|[.,]\d)$/u', mb_substr($text, $positions[$at] - 1, 2)) && preg_match('/\d/u', mb_substr($text, $positions[$at], 2));
+        return (bool) preg_match('/^(?:\d[\d]|\d[.,]|[.,]\d)$/u', mb_substr($text, $positions[$at] - 1, 2))
+            && preg_match('/\d/u', mb_substr($text, $positions[$at], 2));
     }
 
     /** @return array{string, list<int>} the text without spaces and table lines, and the original position of each character */
     private static function reduce(string $text): array
     {
-        static $same = ['“' => '"', '”' => '"', '„' => '"', '«' => '"', '»' => '"', '’' => "'", '‘' => "'", '–' => '-', '—' => '-', '−' => '-', '‑' => '-'];
+        static $same = [
+            '“' => '"',
+            '”' => '"',
+            '„' => '"',
+            '«' => '"',
+            '»' => '"',
+            '’' => "'",
+            '‘' => "'",
+            '–' => '-',
+            '—' => '-',
+            '−' => '-',
+            '‑' => '-',
+        ];
         $plain = '';
         $positions = [];
         foreach (mb_str_split($text) as $i => $char) {

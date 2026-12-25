@@ -17,6 +17,7 @@
         "zbateson/mail-mime-parser": "4.0.9"
     },
     "require-dev": {
+        "larastan/larastan": "3.16.0",
         "laravel/pint": "^1.27",
         "phpunit/phpunit": "^12.5.12"
     },

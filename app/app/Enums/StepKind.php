@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 /** One step of the agent: a call of the AI model or of a tool. The values of the tools are their names for the model. */
@@ -31,6 +33,6 @@ enum StepKind: string
     /** True for tools that read documents or records. Only after one of them "not found" can be true. */
     public function readsSources(): bool
     {
-        return ! in_array($this, [self::Model, self::Calculate, self::SaveFinding], true);
+        return !in_array($this, [self::Model, self::Calculate, self::SaveFinding], true);
     }
 }

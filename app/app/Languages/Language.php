@@ -1,9 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Languages;
 
-use App\Enums\KeywordIndex;
-use App\Languages\Custom\CustomLanguage;
+use App\Support\Text;
 
 /** The languages of config/languages.php. Recognises them by script, and those in the Latin script by common words. */
 final class Language
@@ -43,26 +44,43 @@ final class Language
         return config('languages')[$code]['messages'][$message];
     }
 
-    /** @return array<string, array<string, mixed>> languages whose words are searched in this index */
-    public static function inIndex(KeywordIndex $index): array
+    /** The same preparation for passages and for search words. */
+    public static function normalise(string $text): string
     {
-        return array_filter(config('languages'), fn ($language) => $language['index'] === $index);
-    }
+        $text = Text::asciiDigits(Text::clean($text));
+        $text = strtr($text, array_merge(...array_values(self::all('same_letters'))));
 
-    /** @return array<string, CustomLanguage> script => code for the language */
-    public static function custom(): array
-    {
-        return array_map(fn ($class) => new $class, array_column(self::inIndex(KeywordIndex::Custom), 'custom', 'script'));
+        return preg_replace(array_values(self::all('ignored_letters')), '', $text);
     }
 
     /** Pattern for one letter of any of these languages. */
     public static function letterOf(array $languages): string
     {
         // "(?!)" never fits: there is no such language.
-        return $languages ? '['.implode('', array_map(fn ($script) => "\\p{{$script}}", array_column($languages, 'script'))).']' : '(?!)';
+        return $languages
+            ? '[' . implode('', array_map(fn($script) => "\\p{{$script}}", array_column($languages, 'script'))) . ']'
+            : '(?!)';
     }
 
-    /** Digits of all scripts, except the Western ones. */
+    /** Pattern for words in the script that several languages share */
+    public static function mainScript(): string
+    {
+        return '/\p{' . config('reading.detection.main_script') . '}+/u';
+    }
+
+    /** Pattern for words in all other scripts */
+    public static function otherScripts(): string
+    {
+        return '/(?!\p{' . config('reading.detection.main_script') . '})[\p{L}\p{M}]+/u';
+    }
+
+    /** Characters that end a sentence, for use inside [] of a pattern */
+    public static function sentenceEnds(): string
+    {
+        return '.!?' . implode('', self::all('sentence_end'));
+    }
+
+    /** Digits of all scripts, except the Western ones */
     public static function digits(): array
     {
         return array_merge(...array_values(self::all('digits')));
@@ -75,7 +93,7 @@ final class Language
         foreach (self::scripts() as $lang => $script) {
             $scores[$lang] = preg_match_all("/\\p{{$script}}/u", $text) * self::weight($lang);
         }
-        preg_match_all('/\p{Latin}+/u', $text, $m);
+        preg_match_all(self::mainScript(), $text, $m);
         $words = array_map(mb_strtolower(...), $m[0]);
         $hits = [];
         foreach (self::all('words') as $lang => $list) {
@@ -87,7 +105,7 @@ final class Language
         $all = array_sum($hits);
         foreach ($hits as $lang => $n) {
             if ($all > 0 && $n / $all >= config('reading.detection.words_part')) {
-                $scores[$lang] = (int) ($latin * $n / $all);
+                $scores[$lang] = (int) (($latin * $n) / $all);
             }
         }
         $total = array_sum($scores);
@@ -96,25 +114,36 @@ final class Language
         }
         arsort($scores);
 
-        return array_keys(array_filter($scores, fn ($s) => $s >= config('reading.detection.letters') && $s / $total >= config('reading.detection.part'))) ?: [array_key_first($scores)];
+        return array_keys(
+            array_filter(
+                $scores,
+                fn($s) => $s >= config('reading.detection.letters') && $s / $total >= config('reading.detection.part'),
+            ),
+        ) ?: [array_key_first($scores)];
     }
 
     /** The language of a question. Names in another script do not count much. */
     public static function ofQuestion(string $text): string
     {
-        $latin = preg_match_all('/\p{Latin}/u', $text);
+        $latin = preg_match_all('/\p{' . config('reading.detection.main_script') . '}/u', $text);
         foreach (self::scripts() as $lang => $script) {
             $count = preg_match_all("/\\p{{$script}}/u", $text);
-            if ($count >= config('reading.detection.question_letters') && $count * self::weight($lang) >= $latin * config('reading.detection.question_part')) {
+            if (
+                $count >= config('reading.detection.question_letters')
+                && $count * self::weight($lang) >= $latin * config('reading.detection.question_part')
+            ) {
                 return $lang;
             }
         }
-        preg_match_all('/\p{Latin}+/u', mb_strtolower($text), $m);
+        preg_match_all(self::mainScript(), mb_strtolower($text), $m);
         $letters = self::all('letters');
         $best = [-1, self::fallback()];
         foreach (self::all('words') as $lang => $list) {
             $score = count(array_intersect($m[0], explode(' ', $list)));
-            if ($score > $best[0] || ($score === $best[0] && isset($letters[$lang]) && preg_match("/[{$letters[$lang]}]/u", $text))) {
+            if (
+                $score > $best[0]
+                || ($score === $best[0] && isset($letters[$lang]) && preg_match("/[{$letters[$lang]}]/u", $text))
+            ) {
                 $best = [$score, $lang];
             }
         }
@@ -135,6 +164,6 @@ final class Language
 
     private static function rows(): array
     {
-        return array_map(fn ($code, $language) => ['code' => $code] + $language, self::codes(), config('languages'));
+        return array_map(fn($code, $language) => ['code' => $code] + $language, self::codes(), config('languages'));
     }
 }

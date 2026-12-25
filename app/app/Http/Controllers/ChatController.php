@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Ai\AskQuestion;
@@ -19,15 +21,28 @@ class ChatController extends Controller
 {
     public function index(Request $request): array
     {
-        return DB::table('conversations')->where('user_id', $request->user()->id)->orderByDesc('updated_at')->limit(config('demo.interface.conversations'))->get(['id', 'title', 'updated_at'])->all();
+        return DB::table('conversations')
+            ->where('user_id', $request->user()->id)
+            ->orderByDesc('updated_at')
+            ->limit(config('demo.interface.conversations'))
+            ->get(['id', 'title', 'updated_at'])
+            ->all();
     }
 
     public function show(Request $request, int $id): array
     {
-        $conversation = DB::table('conversations')->where('id', $id)->where('user_id', $request->user()->id)->first(['id', 'title']) ?? abort(404);
+        $conversation =
+            DB::table('conversations')
+                ->where('id', $id)
+                ->where('user_id', $request->user()->id)
+                ->first(['id', 'title']) ?? abort(404);
         $messages = DB::table('messages')->where('conversation_id', $id)->orderBy('id')->pluck('id');
 
-        return ['id' => $conversation->id, 'title' => $conversation->title, 'messages' => $messages->map(fn ($m) => self::message($m))->all()];
+        return [
+            'id' => $conversation->id,
+            'title' => $conversation->title,
+            'messages' => $messages->map(fn($m) => self::message($m))->all(),
+        ];
     }
 
     public function destroy(Request $request, int $id): array
@@ -41,26 +56,56 @@ class ChatController extends Controller
     /** Answers with a stream of events: the steps of the agent, then the checked answer. */
     public function ask(Request $request, AskQuestion $ask): StreamedResponse|JsonResponse
     {
-        $values = $request->validate(['question' => 'required|string', 'conversation_id' => 'nullable|integer', 'filters' => 'array']);
-        $filterValues = array_intersect_key($values['filters'] ?? [], array_flip(['types', 'date_from', 'date_to', 'language', 'supplier_id', 'property_id']));
+        $values = $request->validate([
+            'question' => 'required|string',
+            'conversation_id' => 'nullable|integer',
+            'filters' => 'array',
+        ]);
+        $filterValues = array_intersect_key(
+            $values['filters'] ?? [],
+            array_flip(['types', 'date_from', 'date_to', 'language', 'supplier_id', 'property_id']),
+        );
         $user = $request->user();
         try {
-            [$question, $conversation] = $ask->accept($user, (string) $request->ip(), $values['conversation_id'] ?? null, $values['question']);
+            [$question, $conversation] = $ask->accept(
+                $user,
+                (string) $request->ip(),
+                $values['conversation_id'] ?? null,
+                $values['question'],
+            );
         } catch (RunStopped $e) {
-            return response()->json(['status' => $e->status, 'message' => $e->getMessage()], $e->status === AnswerStatus::Limit ? 429 : 503);
+            return response()->json(
+                ['status' => $e->status, 'message' => $e->getMessage()],
+                $e->status === AnswerStatus::Limit ? 429 : 503,
+            );
         }
 
-        return response()->stream(function () use ($ask, $user, $conversation, $question, $filterValues) {
-            // The end of the connection is checked before every AI call, so a cancelled question is stored correctly.
-            ignore_user_abort(true);
-            set_time_limit(0);
-            $id = $ask->answer($user, $conversation, $question, Filters::make($filterValues), $filterValues, self::send(...));
-            $message = self::message($id);
-            foreach (mb_str_split($message['content'], config('demo.interface.stream_chars')) as $part) {
-                self::send(StreamEvent::Text, ['text' => $part]);
-            }
-            self::send(StreamEvent::Done, ['message' => $message]);
-        }, 200, ['Content-Type' => 'text/event-stream', 'Cache-Control' => 'no-cache, no-transform', 'X-Accel-Buffering' => 'no']);
+        return response()->stream(
+            function () use ($ask, $user, $conversation, $question, $filterValues): void {
+                // The end of the connection is checked before every AI call, so a cancelled question is stored correctly.
+                ignore_user_abort(true);
+                set_time_limit(0);
+                $id = $ask->answer(
+                    $user,
+                    $conversation,
+                    $question,
+                    Filters::make($filterValues),
+                    $filterValues,
+                    self::send(...),
+                );
+                $message = self::message($id);
+                foreach (mb_str_split($message['content'], config('demo.interface.stream_chars')) as $part) {
+                    self::send(StreamEvent::Text, ['text' => $part]);
+                }
+                self::send(StreamEvent::Done, ['message' => $message]);
+            },
+            200,
+            [
+                'Content-Type' => 'text/event-stream',
+                'Cache-Control' => 'no-cache, no-transform',
+                'X-Accel-Buffering' => 'no',
+            ],
+        );
     }
 
     public function saved(Request $request, SavedAnswers $saved, int $position): array
@@ -70,8 +115,10 @@ class ChatController extends Controller
 
     private static function send(StreamEvent $event, array $data): void
     {
-        echo "event: {$event->value}\ndata: ".json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)."\n\n";
-        if (! app()->runningUnitTests()) {
+        echo "event: {$event->value}\ndata: " .
+            json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) .
+            "\n\n";
+        if (!app()->runningUnitTests()) {
             ob_get_level() && ob_flush();
             flush();
         }
@@ -80,17 +127,56 @@ class ChatController extends Controller
     public static function message(int $id): array
     {
         $message = DB::table('messages')->where('id', $id)->first();
-        $run = DB::table('agent_runs')->where('message_id', $id)->first(['id', 'cost', 'milliseconds', 'citations_rejected']);
+        $run = DB::table('agent_runs')
+            ->where('message_id', $id)
+            ->first(['id', 'cost', 'milliseconds', 'citations_rejected']);
 
         return [
-            'id' => $message->id, 'role' => $message->role, 'content' => $message->content, 'lang' => $message->lang, 'status' => $message->status, 'simulated' => (bool) $message->simulated,
-            'citations' => DB::table('citations')->where('message_id', $id)->orderBy('number')->get(['id', 'number', 'document_path as path', 'quote', 'translation', 'record_table', 'record_id'])->all(),
-            'steps' => $run ? DB::table('agent_steps')->where('agent_run_id', $run->id)->where('kind', '<>', StepKind::Model)->orderBy('number')->get(['kind as tool', 'input', 'summary', 'documents', 'error'])->map(fn ($s) => [
-                'tool' => $s->tool, 'state' => $s->error ? StepState::Error : StepState::Done, 'input' => json_decode($s->input ?? '[]'), 'summary' => $s->summary ?? $s->error,
-                'documents' => DB::table('docs.documents')->whereIn('id', array_slice(json_decode($s->documents ?? '[]'), 0, config('demo.interface.step_documents')))->get(['id', 'path'])->all(),
-            ])->all() : [],
-            'rejected' => $run->citations_rejected ?? 0, 'cost' => $run ? (float) $run->cost : null, 'milliseconds' => $run->milliseconds ?? null,
-            'findings' => DB::table('findings')->where('message_id', $id)->get(['id', 'title', 'status'])->all(),
+            'id' => $message->id,
+            'role' => $message->role,
+            'content' => $message->content,
+            'lang' => $message->lang,
+            'status' => $message->status,
+            'simulated' => (bool) $message->simulated,
+            'citations' => DB::table('citations')
+                ->where('message_id', $id)
+                ->orderBy('number')
+                ->get(['id', 'number', 'document_path as path', 'quote', 'translation', 'record_table', 'record_id'])
+                ->all(),
+            'steps' => $run
+                ? DB::table('agent_steps')
+                    ->where('agent_run_id', $run->id)
+                    ->where('kind', '<>', StepKind::Model)
+                    ->orderBy('number')
+                    ->get(['kind as tool', 'input', 'summary', 'documents', 'error'])
+                    ->map(
+                        fn($s) => [
+                            'tool' => $s->tool,
+                            'state' => $s->error ? StepState::Error : StepState::Done,
+                            'input' => json_decode($s->input ?? '[]'),
+                            'summary' => $s->summary ?? $s->error,
+                            'documents' => DB::table('docs.documents')
+                                ->whereIn(
+                                    'id',
+                                    array_slice(
+                                        json_decode($s->documents ?? '[]'),
+                                        0,
+                                        config('demo.interface.step_documents'),
+                                    ),
+                                )
+                                ->get(['id', 'path'])
+                                ->all(),
+                        ],
+                    )
+                    ->all()
+                : [],
+            'rejected' => $run->citations_rejected ?? 0,
+            'cost' => $run ? (float) $run->cost : null,
+            'milliseconds' => $run->milliseconds ?? null,
+            'findings' => DB::table('findings')
+                ->where('message_id', $id)
+                ->get(['id', 'title', 'status'])
+                ->all(),
         ];
     }
 }

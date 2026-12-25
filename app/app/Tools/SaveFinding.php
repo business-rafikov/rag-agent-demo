@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Tools;
 
 use App\Ai\Citations;
@@ -26,20 +28,35 @@ class SaveFinding extends BaseTool
             'type' => $schema->string()->enum(FindingType::values())->required(),
             'explanation' => $schema->string()->required(),
             'law' => $schema->string()->description('Law and article, or company rule'),
-            'amount' => $schema->number()->description('Amount in question, in '.config('company.currency')),
-            'evidence' => $schema->array()->items($schema->object([
-                'passage_id' => $schema->integer(), 'quote' => $schema->string()->description('Exact words from the passage'),
-                'table' => $schema->string(), 'record_id' => $schema->integer(),
-            ]))->description('Each item is either a passage with a quote, or a table with a record ID')->required(),
+            'amount' => $schema->number()->description('Amount in question, in ' . config('company.currency')),
+            'evidence' => $schema
+                ->array()
+                ->items(
+                    $schema->object([
+                        'passage_id' => $schema->integer(),
+                        'quote' => $schema->string()->description('Exact words from the passage'),
+                        'table' => $schema->string(),
+                        'record_id' => $schema->integer(),
+                    ]),
+                )
+                ->description('Each item is either a passage with a quote, or a table with a record ID')
+                ->required(),
         ];
     }
 
     protected function rules(): array
     {
         return [
-            'title' => 'required|string|max:300', 'type' => 'required|in:'.implode(',', FindingType::values()), 'explanation' => 'required|string|max:3000',
-            'law' => 'string|max:200', 'amount' => 'numeric|between:-100000000,100000000', 'evidence' => 'required|array|min:1|max:20',
-            'evidence.*.passage_id' => 'nullable|integer', 'evidence.*.quote' => 'nullable|string|max:2000', 'evidence.*.table' => 'nullable|string|max:40', 'evidence.*.record_id' => 'nullable|integer',
+            'title' => 'required|string|max:300',
+            'type' => 'required|in:' . implode(',', FindingType::values()),
+            'explanation' => 'required|string|max:3000',
+            'law' => 'string|max:200',
+            'amount' => 'numeric|between:-100000000,100000000',
+            'evidence' => 'required|array|min:1|max:20',
+            'evidence.*.passage_id' => 'nullable|integer',
+            'evidence.*.quote' => 'nullable|string|max:2000',
+            'evidence.*.table' => 'nullable|string|max:40',
+            'evidence.*.record_id' => 'nullable|integer',
         ];
     }
 
@@ -51,17 +68,30 @@ class SaveFinding extends BaseTool
         $citations = new Citations($this->run);
         $evidence = [];
         foreach ($input['evidence'] as $item) {
-            $checked = isset($item['passage_id'], $item['quote']) ? $citations->passage((int) $item['passage_id'], $item['quote'])
-                : (isset($item['table'], $item['record_id']) ? $citations->record($item['table'], (int) $item['record_id']) : null);
-            $checked && $evidence[] = $checked;
+            $checked = isset($item['passage_id'], $item['quote'])
+                ? $citations->passage((int) $item['passage_id'], $item['quote'])
+                : (isset($item['table'], $item['record_id'])
+                    ? $citations->record($item['table'], (int) $item['record_id'])
+                    : null);
+            $checked && ($evidence[] = $checked);
         }
-        if (! $evidence) {
-            throw new ToolError('None of the evidence could be verified. Use passages and records returned by the tools, and copy quotes exactly.');
+        if (!$evidence) {
+            throw new ToolError(
+                'None of the evidence could be verified. Use passages and records returned by the tools, and copy quotes exactly.',
+            );
         }
         $id = DB::transaction(function () use ($input, $evidence) {
             $id = DB::table('findings')->insertGetId([
-                'agent_run_id' => $this->run->id, 'user_id' => $this->run->user, 'title' => $input['title'], 'type' => $input['type'], 'explanation' => $input['explanation'],
-                'law' => $input['law'] ?? null, 'amount' => $input['amount'] ?? null, 'status' => FindingStatus::Proposed, 'created_at' => now(), 'updated_at' => now(),
+                'agent_run_id' => $this->run->id,
+                'user_id' => $this->run->user,
+                'title' => $input['title'],
+                'type' => $input['type'],
+                'explanation' => $input['explanation'],
+                'law' => $input['law'] ?? null,
+                'amount' => $input['amount'] ?? null,
+                'status' => FindingStatus::Proposed,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
             foreach ($evidence as $item) {
                 DB::table('finding_evidence')->insert(['finding_id' => $id] + $item);
@@ -71,6 +101,14 @@ class SaveFinding extends BaseTool
         });
         $this->run->findings[] = $id;
 
-        return new ToolResult(['status' => FindingStatus::Proposed, 'finding_id' => $id, 'evidence_verified' => count($evidence), 'evidence_rejected' => count($input['evidence']) - count($evidence)], "Proposed: {$input['title']}");
+        return new ToolResult(
+            [
+                'status' => FindingStatus::Proposed,
+                'finding_id' => $id,
+                'evidence_verified' => count($evidence),
+                'evidence_rejected' => count($input['evidence']) - count($evidence),
+            ],
+            "Proposed: {$input['title']}",
+        );
     }
 }

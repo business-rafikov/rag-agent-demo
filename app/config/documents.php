@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Enums\DocumentType;
 
 /** Folders of the dataset and the type of the documents in them. */

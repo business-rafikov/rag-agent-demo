@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * How the import recognises text, tables and values. These numbers were measured on the sample; they are not in .env,
  * because every change needs a new import (increase import.version in demo.php) and a new check: evaluation/README.md.
@@ -28,12 +30,17 @@ return [
 
     // Which languages a text contains
     'detection' => [
+        // Script of the languages that are recognised by their words, because several share it
+        'main_script' => 'Latin',
         // Different typical words needed for a language in the Latin script, and its smallest part of all such words
-        'words' => 2, 'words_part' => 0.25,
+        'words' => 2,
+        'words_part' => 0.25,
         // Smallest number of letters, and smallest part of the whole text
-        'letters' => 12, 'part' => 0.035,
+        'letters' => 12,
+        'part' => 0.035,
         // A question: smallest number of letters, and their number compared with Latin letters
-        'question_letters' => 3, 'question_part' => 0.5,
+        'question_letters' => 3,
+        'question_part' => 0.5,
     ],
 
     // Distances on a page, as a part of the height of the letters
@@ -41,11 +48,15 @@ return [
         // Gap that begins a new table cell
         'cell_gap' => 0.85,
         // Words belong to one row up to this distance of their middles; letters higher than row_height points count as that high.
-        'row_distance' => 0.45, 'row_height' => 16,
+        'row_distance' => 0.45,
+        'row_height' => 16,
         // Smallest shared height of words in one row, and shared width from which a word stands below another
-        'same_row' => 0.5, 'below' => 0.3,
+        'same_row' => 0.5,
+        'below' => 0.3,
         // Gap that begins a new word. Letters of the wide scripts have larger gaps inside a word.
-        'word_gap' => 0.17, 'word_gap_wide' => 0.225, 'wide_scripts' => '/[\x{0900}-\x{097f}\x{1780}-\x{17ff}\x{3000}-\x{9fff}]/u',
+        'word_gap' => 0.17,
+        'word_gap_wide' => 0.225,
+        'wide_scripts' => '/[\x{0900}-\x{097f}\x{1780}-\x{17ff}\x{3000}-\x{9fff}]/u',
         // Largest gap between the thousands of one number: "5 404,00"
         'thousands_gap' => 0.35,
     ],
@@ -56,14 +67,30 @@ return [
         'page_letters' => 20,
         'dpi' => 200,
         // Straightening: width of the small copy, border that is ignored and step between points (pixels), brightness (0-255) below which a point is dark
-        'angle' => ['width' => 827, 'border' => 30, 'step' => 3, 'dark' => 200,
+        'angle' => [
+            'width' => 827,
+            'border' => 30,
+            'step' => 3,
+            'dark' => 200,
             // Tested angles: steps to each side and their size in degrees, first roughly, then exactly
-            'search' => [['steps' => 10, 'size' => 0.3], ['steps' => 2, 'size' => 0.1]], 'smallest' => 0.1],
+            'search' => [['steps' => 10, 'size' => 0.3], ['steps' => 2, 'size' => 0.1]],
+            'smallest' => 0.1,
+        ],
         // Confidence (0-100) from which a word is used
         'confidence' => ['word' => 30, 'code' => 40, 'number' => 60],
+        // Words with a lower confidence are left out completely.
+        'lowest' => 5,
+        // Codes such as "PO-2025-8498" and numbers, which the model of the first language reads best
+        'code' => '/^[A-Z]{2,3}[-\/]?\d[\d\-\/A-Z]{5,}[.:]?$/',
+        'number' => '/^\d[\d.,\/-]*%?$/',
+        // How Tesseract looks for text on the page (3: finds columns and lines itself), and its time limit
+        'page_mode' => 3,
+        'seconds' => 120,
         // Shared area from which two words stand at the same place; a wider word than this is not a number
-        'same_place' => 0.5, 'wider' => 1.5,
+        'same_place' => 0.5,
+        'wider' => 1.5,
         // Letters needed to recognise the script: number, and part of all letters
-        'script_letters' => 15, 'script_part' => 0.1,
+        'script_letters' => 15,
+        'script_part' => 0.1,
     ],
 ];

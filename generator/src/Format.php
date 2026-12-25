@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Generator;
 
 use DateTimeImmutable;
@@ -31,7 +33,7 @@ final class Format
     /** Quantities without unnecessary decimals. */
     public static function quantity(float $value, string $lang, ?string $system = null): string
     {
-        return self::number($value, $lang, floor($value) == $value ? 0 : 1, $system);
+        return self::number($value, $lang, floor($value) === $value ? 0 : 1, $system);
     }
 
     public static function date(string $date, string $lang, ?string $system = null): string
@@ -42,7 +44,7 @@ final class Format
             'ru' => $d->format('d.m.Y'),
             'hi' => $d->format('d-m-Y'),
             'zh' => $d->format('Y年n月j日'),
-            'am' => self::ethiopian($date).' ዓ.ም. ('.$d->format('d/m/Y').')',
+            'am' => self::ethiopian($date) . ' ዓ.ም. (' . $d->format('d/m/Y') . ')',
             default => $d->format('d/m/Y'),
         };
 
@@ -53,16 +55,29 @@ final class Format
     {
         [$year, $month] = array_map(intval(...), explode('-', $period));
         $names = [
-            'fr' => ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
+            'fr' => [
+                'janvier',
+                'février',
+                'mars',
+                'avril',
+                'mai',
+                'juin',
+                'juillet',
+                'août',
+                'septembre',
+                'octobre',
+                'novembre',
+                'décembre',
+            ],
             'km' => ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'],
         ];
 
         return match ($lang) {
             'zh' => "{$year}年{$month}月",
-            'km' => $names['km'][$month - 1].' '.$year,
-            'fr' => $names['fr'][$month - 1].' '.$year,
+            'km' => $names['km'][$month - 1] . ' ' . $year,
+            'fr' => $names['fr'][$month - 1] . ' ' . $year,
             'am' => sprintf('%02d/%d', $month, $year),
-            default => (new DateTimeImmutable("$period-01"))->format('F Y'),
+            default => new DateTimeImmutable("$period-01")->format('F Y'),
         };
     }
 
@@ -72,12 +87,19 @@ final class Format
         [$y, $m, $d] = array_map(intval(...), explode('-', $date));
         $a = intdiv(14 - $m, 12);
         $yy = $y + 4800 - $a;
-        $jdn = $d + intdiv(153 * ($m + 12 * $a - 3) + 2, 5) + 365 * $yy + intdiv($yy, 4) - intdiv($yy, 100) + intdiv($yy, 400) - 32045;
+        $jdn =
+            $d +
+            intdiv(153 * ($m + 12 * $a - 3) + 2, 5) +
+            365 * $yy +
+            intdiv($yy, 4) -
+            intdiv($yy, 100) +
+            intdiv($yy, 400) -
+            32045;
         $r = ($jdn - 1723856) % 1461;
-        $n = $r % 365 + 365 * intdiv($r, 1460);
+        $n = ($r % 365) + 365 * intdiv($r, 1460);
         $year = 4 * intdiv($jdn - 1723856, 1461) + intdiv($r, 365) - intdiv($r, 1460);
 
-        return sprintf('%02d/%02d/%d', $n % 30 + 1, intdiv($n, 30) + 1, $year);
+        return sprintf('%02d/%02d/%d', ($n % 30) + 1, intdiv($n, 30) + 1, $year);
     }
 
     private static function indian(float $value, int $decimals): string
@@ -85,8 +107,8 @@ final class Format
         [$whole, $fraction] = array_pad(explode('.', number_format($value, $decimals, '.', '')), 2, null);
         $tail = substr($whole, -3);
         $head = substr($whole, 0, -3);
-        $head = $head === '' ? '' : preg_replace('/\B(?=(\d{2})+$)/', ',', $head).',';
+        $head = $head === '' ? '' : preg_replace('/\B(?=(\d{2})+$)/', ',', $head) . ',';
 
-        return $head.$tail.($fraction === null ? '' : ".$fraction");
+        return $head . $tail . ($fraction === null ? '' : ".$fraction");
     }
 }

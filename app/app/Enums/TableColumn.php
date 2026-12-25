@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 /** Columns of the product table on a form. Their headings in all languages: config/forms.php. */

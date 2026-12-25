@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Search\Filters;
@@ -20,11 +22,22 @@ class SearchCheck extends Command
             $filters = Filters::make([]);
             $start = microtime(true);
             $rows = match ($this->option('mode')) {
-                'keywords' => $search->details($search->merge($search->keywordLists($query, $filters)), (int) $this->option('limit'), null),
-                'meaning' => $search->details($search->merge([[1.0, $search->byMeaning($query, $filters)]]), (int) $this->option('limit'), null),
+                'keywords' => $search->details(
+                    $search->merge($search->keywordLists($query, $filters)),
+                    (int) $this->option('limit'),
+                    null,
+                ),
+                'meaning' => $search->details(
+                    $search->merge([[1.0, $search->byMeaning($query, $filters)]]),
+                    (int) $this->option('limit'),
+                    null,
+                ),
                 default => $search->find($query, $filters, (int) $this->option('limit')),
             };
-            $results[] = ['ms' => round((microtime(true) - $start) * 1000), 'found' => $rows->map(fn ($r) => ['chunk' => $r->id, 'path' => $r->path])->all()];
+            $results[] = [
+                'ms' => round((microtime(true) - $start) * 1000),
+                'found' => $rows->map(fn($r) => ['chunk' => $r->id, 'path' => $r->path])->all(),
+            ];
         }
         $this->output->write(json_encode($results));
 

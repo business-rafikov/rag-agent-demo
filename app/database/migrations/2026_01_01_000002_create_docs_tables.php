@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Enums\DocumentStatus;
 use App\Enums\PassageKind;
 use App\Enums\ReadMethod;
@@ -9,11 +11,10 @@ use Illuminate\Database\Schema\ColumnDefinition;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
+return new class extends Migration {
     public function up(): void
     {
-        Schema::create('docs.documents', function (Blueprint $t) {
+        Schema::create('docs.documents', function (Blueprint $t): void {
             $t->increments('id');
             $t->string('path', 300)->unique();
             $t->char('hash', 64);
@@ -38,16 +39,18 @@ return new class extends Migration
             $t->timestamp('imported_at')->useCurrent();
             $t->index(['type', 'doc_date']);
         });
-        Schema::create('docs.pages', function (Blueprint $t) {
+        Schema::create('docs.pages', function (Blueprint $t): void {
             $this->document($t);
             $t->unsignedSmallInteger('number');
             $t->mediumText('text');
             $t->decimal('width', 8, 2)->nullable();
             $t->decimal('height', 8, 2)->nullable();
-            $t->mediumText('words')->nullable()->comment('JSON: [start, length, left, top, right, bottom] for each word');
+            $t->mediumText('words')
+                ->nullable()
+                ->comment('JSON: [start, length, left, top, right, bottom] for each word');
             $t->primary(['document_id', 'number']);
         });
-        Schema::create('docs.chunks', function (Blueprint $t) {
+        Schema::create('docs.chunks', function (Blueprint $t): void {
             $t->increments('id');
             $this->document($t);
             $t->unsignedSmallInteger('page');
@@ -59,7 +62,7 @@ return new class extends Migration
             $t->unique(['document_id', 'position']);
         });
 
-        Schema::create('docs.search_text', function (Blueprint $t) {
+        Schema::create('docs.search_text', function (Blueprint $t): void {
             $t->unsignedInteger('chunk_id')->primary();
             $t->mediumText('body')->fulltext();
             // Columns of the languages in app/Languages/Custom
@@ -68,7 +71,7 @@ return new class extends Migration
             $t->unsignedSmallInteger('rules_version');
             $t->foreign('chunk_id')->references('id')->on('docs.chunks')->cascadeOnDelete();
         });
-        Schema::create('docs.search_asian_spaceless', function (Blueprint $t) {
+        Schema::create('docs.search_asian_spaceless', function (Blueprint $t): void {
             $t->engine('Mroonga');
             $t->charset('utf8mb4');
             $t->collation('utf8mb4_general_ci');
@@ -76,16 +79,18 @@ return new class extends Migration
             $t->mediumText('body');
         });
         // Laravel has no method to choose the tokenizer of Mroonga, which decides how text is cut into search words.
-        DB::statement('ALTER TABLE docs.search_asian_spaceless ADD FULLTEXT ft_body (body) COMMENT \'tokenizer "TokenBigramSplitSymbolAlphaDigit"\'');
+        DB::statement(
+            'ALTER TABLE docs.search_asian_spaceless ADD FULLTEXT ft_body (body) COMMENT \'tokenizer "TokenBigramSplitSymbolAlphaDigit"\'',
+        );
         // No foreign key: rows deleted through one stay in the vector index of MariaDB 12.3, and searches then find nothing.
-        Schema::create('docs.embeddings_bge_m3', function (Blueprint $t) {
+        Schema::create('docs.embeddings_bge_m3', function (Blueprint $t): void {
             $t->unsignedInteger('chunk_id')->primary();
             $t->char('content_hash', 64);
             $t->vector('embedding', 1024);
             $t->vectorIndex('embedding')->operatorClass('distance=cosine');
         });
 
-        Schema::create('docs.doc_parties', function (Blueprint $t) {
+        Schema::create('docs.doc_parties', function (Blueprint $t): void {
             $t->increments('id');
             $this->document($t);
             $t->unsignedSmallInteger('page');
@@ -94,7 +99,7 @@ return new class extends Migration
             $t->string('tax_number', 40)->nullable();
             $this->reading($t);
         });
-        Schema::create('docs.doc_lines', function (Blueprint $t) {
+        Schema::create('docs.doc_lines', function (Blueprint $t): void {
             $t->increments('id');
             $this->document($t);
             $t->unsignedSmallInteger('page');
@@ -108,7 +113,7 @@ return new class extends Migration
             $t->decimal('amount', 14, 2)->nullable();
             $this->reading($t);
         });
-        Schema::create('docs.doc_totals', function (Blueprint $t) {
+        Schema::create('docs.doc_totals', function (Blueprint $t): void {
             $this->document($t)->primary();
             $t->unsignedSmallInteger('page');
             $t->string('order_number', 60)->nullable();
@@ -121,7 +126,7 @@ return new class extends Migration
             $this->reading($t);
         });
 
-        Schema::create('docs.import_state', function (Blueprint $t) {
+        Schema::create('docs.import_state', function (Blueprint $t): void {
             $t->string('name', 60)->primary();
             $t->string('value', 200);
             $t->timestamp('updated_at')->useCurrent()->useCurrentOnUpdate();

@@ -1,14 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests;
 
 use App\Ai\Connector;
 use App\Enums\FormLabel;
-use App\Enums\KeywordIndex;
 use App\Enums\TableColumn;
-use App\Languages\Custom\CustomLanguage;
+use App\Languages\Keywords\KeywordSearch;
+use App\Languages\Keywords\KeywordSearches;
+use App\Languages\Keywords\SpacelessPieces;
 use App\Languages\Language;
-use App\Search\Search;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Process\Process;
 
@@ -21,49 +23,84 @@ class ConfigurationTest extends TestCase
         foreach (config('languages') as $code => $language) {
             $this->assertContains($language['ocr'], $installed, "Text recognition for $code");
             $this->assertContains($language['direction'], ['ltr', 'rtl']);
-            $this->assertNotFalse($language['script'] ? preg_match("/\\p{{$language['script']}}/u", 'a') : isset($language['words']));
+            $this->assertNotFalse(
+                $language['script'] ? preg_match("/\\p{{$language['script']}}/u", 'a') : isset($language['words']),
+            );
             $this->assertNotEmpty($language['messages']['not_found']);
             $this->assertNotEmpty($language['messages']['refused']);
             foreach ($language['digits'] ?? [] as $digits) {
                 $this->assertSame(10, mb_strlen($digits));
             }
-            if ($language['index'] === KeywordIndex::Spaceless) {
+            $this->assertTrue(is_subclass_of($language['keywords'], KeywordSearch::class));
+            if ($language['keywords'] === SpacelessPieces::class) {
                 $this->assertNotFalse(preg_match($language['piece'], 'a'));
                 $this->assertGreaterThan(0, $language['piece_length']);
             }
         }
-        foreach (Language::custom() as $language) {
-            $this->assertInstanceOf(CustomLanguage::class, $language);
-            $this->assertTrue(Schema::hasColumns('docs.search_text', array_keys($language->columns('ደረሰኝ'))));
-        }
+        $columns = app(KeywordSearches::class)->columns('ደረሰኝ');
+        $this->assertNotEmpty($columns);
+        $this->assertTrue(Schema::hasColumns('docs.search_text', array_keys($columns)));
     }
 
     public function test_a_language_needs_only_an_entry_in_the_configuration(): void
     {
-        config(['languages.th' => ['name' => 'Thai', 'direction' => 'ltr', 'script' => 'Thai', 'index' => KeywordIndex::Spaceless, 'ocr' => 'tha', 'piece' => '/\X/u', 'piece_length' => 3, 'messages' => ['not_found' => '-', 'refused' => '-']]]);
+        config([
+            'languages.th' => [
+                'name' => 'Thai',
+                'direction' => 'ltr',
+                'script' => 'Thai',
+                'keywords' => SpacelessPieces::class,
+                'ocr' => 'tha',
+                'piece' => '/\X/u',
+                'piece_length' => 3,
+                'messages' => ['not_found' => '-', 'refused' => '-'],
+            ],
+        ]);
         $this->assertSame('th', Language::ofQuestion('ราคาเท่าไหร่'));
         $this->assertSame(['th'], Language::detect('ใบแจ้งหนี้สำหรับปูนซีเมนต์'));
-        $this->assertNotEmpty(Search::spacelessPieces('ราคาเท่าไหร่'));
+        $search = new SpacelessPieces(['th' => config('languages.th')]);
+        $this->assertNotEmpty($search->pieces('ราคาเท่าไหร่'));
         $this->assertSame('Thai', $this->actingAs($this->user())->getJson('/api/state')->json('labels.languages.th'));
     }
 
     public function test_a_provider_needs_only_an_entry_in_the_configuration(): void
     {
-        $connector = new Connector;
-        config(['demo.ai.provider' => 'example', 'demo.ai.key' => '', 'demo.ai.model' => 'm', 'demo.ai.base_url' => '']);
+        $connector = new Connector();
+        config([
+            'demo.ai.provider' => 'example',
+            'demo.ai.key' => '',
+            'demo.ai.model' => 'm',
+            'demo.ai.base_url' => '',
+        ]);
         $this->assertSame('AI_PROVIDER has an unknown value.', $connector->problem());
-        config(['providers.example' => ['driver' => 'mistral', 'url' => 'https://ai.example', 'requires' => ['key', 'model'], 'always_paid' => true] + config('providers.anthropic')]);
+        config([
+            'providers.example' =>
+                [
+                    'driver' => 'mistral',
+                    'url' => 'https://ai.example',
+                    'requires' => ['key', 'model'],
+                    'always_paid' => true,
+                ] + config('providers.anthropic'),
+        ]);
         $this->assertSame('No key for the AI system is set.', $connector->problem());
         config(['demo.ai.key' => 'k']);
         $this->assertNull($connector->problem());
         $connector->register();
-        $this->assertSame(['driver' => 'mistral', 'key' => 'k', 'url' => 'https://ai.example'], config('ai.providers.demo'));
+        $this->assertSame(
+            ['driver' => 'mistral', 'key' => 'k', 'url' => 'https://ai.example'],
+            config('ai.providers.demo'),
+        );
     }
 
     /** The browser has no access to the enums of the backend, so its copy is compared here. */
     public function test_the_user_interface_uses_the_same_values(): void
     {
-        preg_match_all('/export const (\w+) = Object\.freeze\(\{(.*?)\}\)/', file_get_contents(base_path('frontend/src/enums.js')), $enums, PREG_SET_ORDER);
+        preg_match_all(
+            '/export const (\w+) = Object\.freeze\(\{(.*?)\}\)/',
+            file_get_contents(base_path('frontend/src/enums.js')),
+            $enums,
+            PREG_SET_ORDER,
+        );
         $this->assertNotEmpty($enums);
         foreach ($enums as [, $enum, $body]) {
             preg_match_all("/(\w+): '(\w+)'/", $body, $values, PREG_SET_ORDER);

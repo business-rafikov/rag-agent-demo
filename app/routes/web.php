@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DocumentController;
@@ -8,11 +10,11 @@ use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
 // There is no route for imports, embeddings or tests: they run only from the command line.
-Route::prefix('api')->group(function () {
+Route::prefix('api')->group(function (): void {
     Route::get('state', [SessionController::class, 'state'])->middleware('throttle:120,1,state');
     Route::post('login', [SessionController::class, 'login'])->middleware('throttle:10,1,login');
 
-    Route::middleware(['auth', 'throttle:300,1,all'])->group(function () {
+    Route::middleware(['auth', 'throttle:300,1,all'])->group(function (): void {
         Route::post('logout', [SessionController::class, 'logout']);
         Route::get('options', [SessionController::class, 'options']);
 
@@ -34,10 +36,12 @@ Route::prefix('api')->group(function () {
         Route::get('exports/{id}', [FindingController::class, 'exportState'])->whereNumber('id');
         Route::get('exports/{id}/file', [FindingController::class, 'exportFile'])->whereNumber('id');
 
-        Route::middleware('admin')->prefix('admin')->group(function () {
-            Route::get('overview', [AdminController::class, 'overview']);
-            Route::get('runs', [AdminController::class, 'runs']);
-            Route::get('runs/{id}', [AdminController::class, 'run'])->whereNumber('id');
-        });
+        Route::middleware('admin')
+            ->prefix('admin')
+            ->group(function (): void {
+                Route::get('overview', [AdminController::class, 'overview']);
+                Route::get('runs', [AdminController::class, 'runs']);
+                Route::get('runs/{id}', [AdminController::class, 'run'])->whereNumber('id');
+            });
     });
 });

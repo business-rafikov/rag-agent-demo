@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Import;
 
 /** What was read from one file, the same for all formats. */
@@ -25,7 +27,21 @@ final class Content
     /** @param list<list<string>> $rows */
     public function addTextPage(string $text, array $rows = []): void
     {
-        $cells = array_map(fn ($y, $row) => array_map(fn ($x, $cell) => ['text' => $cell, 'left' => $x * 100.0, 'right' => $x * 100.0 + 90, 'top' => $y * 10.0, 'bottom' => $y * 10.0 + 8], array_keys($row), $row), array_keys($rows), $rows);
+        $cells = array_map(
+            fn($y, $row) => array_map(
+                fn($x, $cell) => [
+                    'text' => $cell,
+                    'left' => $x * 100.0,
+                    'right' => $x * 100.0 + 90,
+                    'top' => $y * 10.0,
+                    'bottom' => $y * 10.0 + 8,
+                ],
+                array_keys($row),
+                $row,
+            ),
+            array_keys($rows),
+            $rows,
+        );
         $this->pages[] = ['text' => $text, 'width' => null, 'height' => null, 'words' => null, 'rows' => $cells];
     }
 

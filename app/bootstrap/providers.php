@@ -1,7 +1,8 @@
 <?php
 
-use App\Providers\AppServiceProvider;
+declare(strict_types=1);
 
-return [
-    AppServiceProvider::class,
-];
+use App\Providers\AppServiceProvider;
+use App\Providers\LanguageServiceProvider;
+
+return [AppServiceProvider::class, LanguageServiceProvider::class];

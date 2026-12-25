@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Import;
 
 use App\Enums\DocumentType;
@@ -38,7 +40,7 @@ final class ProductTable
         $this->texts = [];
         $first = count($this->lines);
         foreach ($rows as $row) {
-            if (! $this->row($row, $page)) {
+            if (!$this->row($row, $page)) {
                 break;
             }
         }
@@ -56,7 +58,7 @@ final class ProductTable
 
             return true;
         }
-        if (! $this->columns) {
+        if (!$this->columns) {
             return true;
         }
         // The totals below the table end it.
@@ -69,8 +71,8 @@ final class ProductTable
         foreach (TableColumn::numbers() as $column) {
             $numbers[$column->value] = Text::number($values[$column->value] ?? null);
         }
-        $numbers = array_filter($numbers, fn ($v) => $v !== null);
-        if (! $numbers) {
+        $numbers = array_filter($numbers, fn($v) => $v !== null);
+        if (!$numbers) {
             return $this->rowWithoutNumbers($row, $values, $middle);
         }
         if (isset($values['description']) || count($numbers) >= 2) {
@@ -96,8 +98,8 @@ final class ProductTable
     private function headings(array $row): ?array
     {
         $found = array_merge(...array_map($this->headingsIn(...), $row));
-        $names = array_unique(array_map(fn ($f) => $f[0]->value, $found));
-        $hasPrices = ! array_diff([TableColumn::Price->value, TableColumn::Description->value], $names);
+        $names = array_unique(array_map(fn($f) => $f[0]->value, $found));
+        $hasPrices = !array_diff([TableColumn::Price->value, TableColumn::Description->value], $names);
 
         return count($names) >= 3 || (count($names) >= 2 && $hasPrices) ? $found : null;
     }
@@ -117,7 +119,7 @@ final class ProductTable
         $half = ($cell['right'] - $cell['left']) / 2;
         foreach ($words as $i => $word) {
             $name = $this->labels->column($word, true);
-            $name && $found[] = [$name, $cell['left'] + $i * $half, $cell['left'] + ($i + 1) * $half];
+            $name && ($found[] = [$name, $cell['left'] + $i * $half, $cell['left'] + ($i + 1) * $half]);
         }
 
         return $found;
@@ -130,7 +132,9 @@ final class ProductTable
         foreach ($row as $cell) {
             $column = $this->column($cell);
             $between = $column === TableColumn::Description ? ' / ' : ' ';
-            $values[$column->value] = isset($values[$column->value]) ? $values[$column->value].$between.$cell['text'] : $cell['text'];
+            $values[$column->value] = isset($values[$column->value])
+                ? $values[$column->value] . $between . $cell['text']
+                : $cell['text'];
         }
 
         return $values;
@@ -154,17 +158,27 @@ final class ProductTable
     private function product(array $values, array $numbers, int $page): array
     {
         return [
-            'page' => $page, 'position' => count($this->lines) + 1, 'description' => $values['description'] ?? '', 'unit' => isset($values['unit']) ? mb_substr($values['unit'], 0, 40) : null,
-            'quantity_ordered' => $numbers['ordered'] ?? null, 'quantity' => $numbers[$this->type === DocumentType::DeliveryNote ? 'delivered' : 'quantity'] ?? null,
-            'unit_price' => $numbers['price'] ?? null, 'amount' => $numbers['amount'] ?? null, 'method' => $this->scan ? ReadMethod::Ocr : ReadMethod::Code, 'uncertain' => 0,
+            'page' => $page,
+            'position' => count($this->lines) + 1,
+            'description' => $values['description'] ?? '',
+            'unit' => isset($values['unit']) ? mb_substr($values['unit'], 0, 40) : null,
+            'quantity_ordered' => $numbers['ordered'] ?? null,
+            'quantity' => $numbers[$this->type === DocumentType::DeliveryNote ? 'delivered' : 'quantity'] ?? null,
+            'unit_price' => $numbers['price'] ?? null,
+            'amount' => $numbers['amount'] ?? null,
+            'method' => $this->scan ? ReadMethod::Ocr : ReadMethod::Code,
+            'uncertain' => 0,
         ];
     }
 
     /** A description can take several lines; its other parts belong to the nearest row with numbers on the same page. */
     private function addText(int $first, float $middle, string $text): void
     {
-        $distances = array_map(fn ($line) => abs($line['middle'] - $middle), array_slice($this->lines, $first, preserve_keys: true));
-        if (! $distances || min($distances) >= config('reading.line_distance')) {
+        $distances = array_map(
+            fn($line) => abs($line['middle'] - $middle),
+            array_slice($this->lines, $first, preserve_keys: true),
+        );
+        if (!$distances || min($distances) >= config('reading.line_distance')) {
             return;
         }
         $line = &$this->lines[array_search(min($distances), $distances, true)];

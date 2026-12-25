@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Import;
 
 use App\Languages\Language;
@@ -10,8 +12,6 @@ use App\Languages\Language;
  */
 final class Layout
 {
-    /** A gap wider than this part of the text height starts a new table cell. */
-
     /**
      * Text in the order of the file, which follows columns and table cells correctly.
      *
@@ -29,7 +29,7 @@ final class Layout
         $line = [];
         foreach ($words as $word) {
             $last = end($line);
-            if ($last && ! (self::sameRow($last, $word) && self::continues($line, $word))) {
+            if ($last && !(self::sameRow($last, $word) && self::continues($line, $word))) {
                 $lines[] = $line;
                 $line = [];
             }
@@ -64,23 +64,35 @@ final class Layout
      */
     public static function rows(array $words): array
     {
-        return array_map(fn ($row) => array_map(fn ($cell) => [
-            'text' => implode(' ', array_column($cell, 0)), 'left' => min(array_column($cell, 1)), 'right' => max(array_column($cell, 3)),
-            'top' => min(array_column($cell, 2)), 'bottom' => max(array_column($cell, 4)),
-        ], self::cells($row)), self::groupRows($words));
+        return array_map(
+            fn($row) => array_map(
+                fn($cell) => [
+                    'text' => implode(' ', array_column($cell, 0)),
+                    'left' => min(array_column($cell, 1)),
+                    'right' => max(array_column($cell, 3)),
+                    'top' => min(array_column($cell, 2)),
+                    'bottom' => max(array_column($cell, 4)),
+                ],
+                self::cells($row),
+            ),
+            self::groupRows($words),
+        );
     }
 
     /** @return list<list<array>> */
     private static function groupRows(array $words): array
     {
-        usort($words, fn ($a, $b) => ($a[2] + $a[4]) <=> ($b[2] + $b[4]));
+        usort($words, fn($a, $b) => $a[2] + $a[4] <=> $b[2] + $b[4]);
         ['row_distance' => $distance, 'row_height' => $highest] = config('reading.layout');
         $rows = [];
         foreach ($words as $word) {
             $placed = false;
             for ($i = count($rows) - 1; $i >= max(0, count($rows) - 3); $i--) {
                 // Compared with the average of the row, because letters and digits have different heights.
-                $middle = (array_sum(array_column($rows[$i], 2)) + array_sum(array_column($rows[$i], 4))) / 2 / count($rows[$i]);
+                $middle =
+                    (array_sum(array_column($rows[$i], 2)) + array_sum(array_column($rows[$i], 4))) /
+                    2 /
+                    count($rows[$i]);
                 $height = max($word[4] - $word[2], $rows[$i][0][4] - $rows[$i][0][2]);
                 if (abs(($word[2] + $word[4]) / 2 - $middle) < $distance * min($height, $highest)) {
                     $rows[$i][] = $word;
@@ -88,7 +100,7 @@ final class Layout
                     break;
                 }
             }
-            $placed || $rows[] = [$word];
+            $placed || ($rows[] = [$word]);
         }
 
         return $rows;
@@ -105,15 +117,18 @@ final class Layout
     private static function continues(array $line, array $word): bool
     {
         $below = config('reading.layout.below');
-        $overlapping = array_filter($line, fn ($w) => min($w[3], $word[3]) - max($w[1], $word[1]) > $below * min($w[3] - $w[1], $word[3] - $word[1]));
+        $overlapping = array_filter(
+            $line,
+            fn($w) => min($w[3], $word[3]) - max($w[1], $word[1]) > $below * min($w[3] - $w[1], $word[3] - $word[1]),
+        );
 
-        return ! $overlapping;
+        return !$overlapping;
     }
 
     /**
      * Splits a row at wide gaps and puts cells and words into reading order.
      *
-     * @return list<list<array{string, float, float, float, float}>>
+     * @return list<list<array>>
      */
     private static function cells(array $row): array
     {
@@ -121,16 +136,23 @@ final class Layout
         foreach ($row as $word) {
             $rtl += self::isRtl($word[0]) ? 1 : 0;
         }
-        usort($row, fn ($a, $b) => $a[1] <=> $b[1]);
+        usort($row, fn($a, $b) => $a[1] <=> $b[1]);
         $cells = [];
         foreach ($row as $word) {
             $last = $cells ? end($cells[count($cells) - 1]) : null;
-            if ($last === null || config('reading.layout.cell_gap') * max(8.0, $word[4] - $word[2], $last[4] - $last[2]) < $word[1] - $last[3]) {
+            if (
+                $last === null
+                || config('reading.layout.cell_gap') * max(8.0, $word[4] - $word[2], $last[4] - $last[2]) <
+                    $word[1] - $last[3]
+            ) {
                 $cells[] = [];
             }
             $cells[count($cells) - 1][] = $word;
         }
-        $cells = array_map(fn ($cell) => array_filter($cell, fn ($w) => self::isRtl($w[0])) ? self::rightToLeft($cell) : $cell, $cells);
+        $cells = array_map(
+            fn($cell) => array_filter($cell, fn($w) => self::isRtl($w[0])) ? self::rightToLeft($cell) : $cell,
+            $cells,
+        );
 
         return $rtl ? array_reverse($cells) : $cells;
     }
@@ -141,7 +163,7 @@ final class Layout
         $result = [];
         $run = [];
         foreach (array_reverse($cell) as $word) {
-            if (self::isRtl($word[0]) || ! preg_match('/[\p{L}\p{N}]/u', $word[0])) {
+            if (self::isRtl($word[0]) || !preg_match('/[\p{L}\p{N}]/u', $word[0])) {
                 array_push($result, ...array_reverse($run));
                 $run = [];
                 $result[] = $word;
@@ -159,7 +181,12 @@ final class Layout
     {
         static $pattern = null;
 
-        return $pattern ??= '/(?!['.implode('', Language::digits()).'])'.Language::letterOf(array_filter(config('languages'), fn ($l) => $l['direction'] === 'rtl')).'/u';
+        return $pattern ??=
+            '/(?![' .
+            implode('', Language::digits()) .
+            '])' .
+            Language::letterOf(array_filter(config('languages'), fn($l) => $l['direction'] === 'rtl')) .
+            '/u';
     }
 
     public static function isRtl(string $text): bool
