@@ -176,7 +176,7 @@ for my approval. Stop again after stage 6 and after each later stage.
 6. User interface
 7. Tests and results table
 8. Full dataset and a repeat of the tests
-9. README, architecture diagram and a 2-minute demo script
+9. Write README and update all docs
 
 Do not generate the full dataset before I approve the sample. If something here
 is unclear or technically unwise, tell me before building it.
