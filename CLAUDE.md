@@ -11,10 +11,11 @@ be checked.
 - Laravel, Vue and MariaDB: latest stable versions. Check the current versions
   first and pin them.
 - MariaDB native vector search for embeddings.
-- An AI model with tool use, called from the Laravel backend. The code must not
-  depend on one provider: provider, model name and API key are set in .env. Test
-  with a free, open source local model first; a paid API such as Claude can
-  replace it later. Never expose a key to the browser.
+- An AI model with tool use, called from the Laravel backend through a generic
+  connector. The code must not depend on one provider: provider, model name, API
+  key and prices are set in .env. The default settings are for Claude, but it is
+  not used in tests yet. Paid APIs and free local models must be interchangeable.
+  Never expose a key to the browser.
 - A multilingual open source embedding model for semantic search, run locally.
   Test BGE-M3 and the best open alternative on the 100-file sample with 32
   questions across all 8 languages. Compare how often the right document is in
@@ -24,7 +25,8 @@ be checked.
 ## Licensing and legal: MUST
 - Use only libraries, tools, models and fonts under open source licenses that
   allow integration into commercial software: MIT, BSD, Apache-2.0, LGPL and
-  similar. Approved exception: MariaDB server (GPL), run as a separate program.
+  similar. Approved exception: MariaDB server with the Mroonga plugin (GPL), run
+  as a separate program.
 - Never use proprietary code, or code found online without a clear license that
   allows it.
 - Do not create legal issues for the owner. Check the license before adding
@@ -161,13 +163,14 @@ Write 100 test questions with known answers, covering all 8 languages. Include
 Report the real results, including weak ones.
 
 ## Work in stages
-Stop after each stage, show the result and wait for my approval.
+Build stages 2-6 in one go, but stop after the sample dataset (stage 2) and wait
+for my approval. Stop again after stage 6 and after each later stage.
 1. Plan: architecture, database schema, versions, risks, estimated API cost
 2. Sample dataset: about 100 files in all formats and languages, with answer key
 3. Thin working version: 20 documents, one question type (invoice against
    contract), a simple chat page and clickable citations. Use a provisional
-   embedding model. Deploy it online only after login, spending limits and the
-   AI off switch work. Propose hosting options and monthly cost in stage 1.
+   embedding model. Include login, spending limits and the AI off switch. The app
+   runs locally; no public demo until I decide on it.
 4. Import, OCR and search, with measured search quality
 5. Agent and tools
 6. User interface
@@ -178,7 +181,7 @@ Stop after each stage, show the result and wait for my approval.
 Do not generate the full dataset before I approve the sample. If something here
 is unclear or technically unwise, tell me before building it.
 
-Start with stage 1 only.
+Write no code until I allow it.
 
 ## Implementation notes
 
@@ -201,7 +204,8 @@ Start with stage 1 only.
 - "docker compose up" starts a working demo on an empty machine.
 - The import is safe to repeat: it skips unchanged files, using a hash.
 - Store computed embeddings in a persistent Docker volume, and provide an
-  export file so a new installation can load them without paying again. If the
+  export in the repository (compressed, in parts under 50 MB) so a new
+  installation can load them instead of computing them again. If the
   embedding model changes, recompute them only after my approval.
 
 ### Documentation
