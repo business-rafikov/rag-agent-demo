@@ -18,7 +18,7 @@
 ## Findings
 
 - **MariaDB's index misses most results behind a narrow filter**, and does so silently. We force exact comparison for filtered searches.
-- **Built-in keyword search finds nothing in Chinese or Khmer, in both databases.** Our own splitting into character pairs worked in both, on one sentence per language. MariaDB also needs `innodb_ft_min_token_size=1`. Hindi and Arabic matched whole words, but word forms are not unified.
+- **Built-in keyword search finds nothing in Chinese or Khmer, in both databases.** All options, including Amharic, are compared in [004-language-search.md](004-language-search.md).
 
 ## When PostgreSQL would be better
 

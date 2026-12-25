@@ -1,6 +1,6 @@
 # Architecture
 
-Status: stage 1 proposal, waiting for approval. Agent, models and cost: [ai.md](ai.md). Limits and access: [security.md](security.md).
+Status: stage 1 proposal, waiting for approval. Agent and models: [ai.md](ai.md). Costs: [costs.md](costs.md). Limits and access: [security.md](security.md).
 
 ## Components (Docker Compose)
 
@@ -79,7 +79,7 @@ Differences between documents are calculated when asked. The import never stores
 3. Merge by reciprocal rank fusion, then prefer the version valid on the relevant date and flag conflicts.
 
 - Vector search uses exact comparison when any filter is set, and the vector index only without filters. Reason and measurements: [../decisions/001-database.md](../decisions/001-database.md).
-- Chinese and Khmer text is split into overlapping pairs of characters (Khmer: character clusters) by our code, on import and on query.
+- Chinese, Khmer and Amharic text is prepared for keyword search by our own code, on import and on query: [../decisions/004-language-search.md](../decisions/004-language-search.md).
 
 ## Citations
 
