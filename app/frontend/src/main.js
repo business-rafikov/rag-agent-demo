@@ -1,0 +1,15 @@
+import '@fontsource/noto-sans/400.css'
+import '@fontsource/noto-sans/600.css'
+import '@fontsource/noto-sans-arabic/400.css'
+import '@fontsource/noto-sans-arabic/600.css'
+import '@fontsource/noto-sans-devanagari/400.css'
+import '@fontsource/noto-sans-devanagari/600.css'
+import '@fontsource/noto-sans-ethiopic/400.css'
+import '@fontsource/noto-sans-ethiopic/600.css'
+import '@fontsource/noto-sans-khmer/400.css'
+import '@fontsource/noto-sans-khmer/600.css'
+import { createApp } from 'vue'
+import App from './App.vue'
+import './style.css'
+
+createApp(App).mount('#app')

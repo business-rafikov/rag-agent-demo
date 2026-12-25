@@ -1,0 +1,83 @@
+<script setup>
+import { computed, onActivated, ref } from 'vue'
+import { api } from '../api'
+import { money, time } from '../text'
+
+const emit = defineEmits(['open'])
+const findings = ref(null)
+const shown = ref('all')
+const error = ref('')
+const exporting = ref('')
+
+const LABELS = { proposed: 'Not decided', approved: 'Approved', rejected: 'Rejected' }
+const visible = computed(() => (findings.value ?? []).filter((f) => shown.value === 'all' || f.status === shown.value))
+
+const load = async () => (findings.value = await api('findings').catch((e) => ((error.value = e.message), findings.value)))
+onActivated(load)
+
+async function save(finding, change) {
+  error.value = ''
+  try {
+    await api(`findings/${finding.id}`, 'PATCH', change)
+    Object.assign(finding, change)
+  } catch (e) {
+    error.value = e.message
+  }
+}
+
+async function exportAll() {
+  error.value = ''
+  exporting.value = 'Preparing the file…'
+  try {
+    const { id } = await api('exports', 'POST')
+    for (let i = 0; i < 60; i++) {
+      const { status } = await api(`exports/${id}`)
+      if (status === 'ready') {
+        exporting.value = ''
+        location.href = `/api/exports/${id}/file`
+        return
+      }
+      if (status === 'failed') break
+      await new Promise((done) => setTimeout(done, 1000))
+    }
+    error.value = 'The Excel file could not be created.'
+  } catch (e) {
+    error.value = e.message
+  }
+  exporting.value = ''
+}
+</script>
+
+<template>
+  <section class="page-body">
+    <div class="bar">
+      <h1>Findings</h1>
+      <select v-model="shown" aria-label="Show"><option value="all">All</option><option v-for="(label, s) in LABELS" :key="s" :value="s">{{ label }}</option></select>
+      <button type="button" :disabled="!findings?.length || !!exporting" @click="exportAll">{{ exporting || 'Export to Excel' }}</button>
+    </div>
+    <p v-if="error" class="notice bad" role="alert">{{ error }}</p>
+    <p v-if="findings && !findings.length" class="soft">No findings yet. Ask the assistant in the chat to record one, for example: “Record this as a finding.”</p>
+    <article v-for="f in visible" :key="f.id" class="card finding">
+      <header>
+        <span class="tag warn">Possible violation</span>
+        <span class="tag" :class="f.status">{{ LABELS[f.status] }}</span>
+        <span class="soft small">{{ time(f.created_at) }}</span>
+      </header>
+      <h2 dir="auto">{{ f.title }}</h2>
+      <p dir="auto">{{ f.explanation }}</p>
+      <p v-if="f.law || f.amount" class="soft">{{ f.law }}<template v-if="f.law && f.amount"> · </template><template v-if="f.amount">{{ money(f.amount) }} VCR</template></p>
+      <ul class="evidence">
+        <li v-for="e in f.evidence" :key="e.id">
+          <button type="button" class="plain" @click="emit('open', { evidence: e.id })">{{ e.path ?? `Record ${e.record_table} ${e.record_id}` }}</button>
+          <blockquote v-if="e.quote" dir="auto">{{ e.quote }}</blockquote>
+        </li>
+      </ul>
+      <label>Comment <textarea :value="f.comment" rows="2" dir="auto" maxlength="2000" @change="save(f, { comment: $event.target.value })" /></label>
+      <div class="buttons">
+        <button type="button" class="primary" :disabled="f.status === 'approved'" @click="save(f, { status: 'approved' })">Approve</button>
+        <button type="button" :disabled="f.status === 'rejected'" @click="save(f, { status: 'rejected' })">Reject</button>
+        <button v-if="f.status !== 'proposed'" type="button" class="plain" @click="save(f, { status: 'proposed' })">Undo decision</button>
+      </div>
+    </article>
+  </section>
+</template>
