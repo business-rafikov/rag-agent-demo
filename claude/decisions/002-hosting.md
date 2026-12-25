@@ -1,12 +1,7 @@
 # 002: Hosting
 
-Decision: pending owner approval. Needed in stage 3. Prices come from search results, not from the providers' live pages (blocked in this environment); check before ordering. VAT is excluded.
+Decision: pending owner approval, needed in stage 3. Prices: [../main/costs.md](../main/costs.md).
 
-| Option | Size | Per month | Note |
-|---|---|---|---|
-| Hetzner CX43 | 16 GB | about EUR 16 | Cheapest, but often sold out |
-| Hetzner CPX32 | 8 GB | about EUR 35.50 | Reported as orderable |
-| DigitalOcean Basic | 8 GB | about $48 | Simple, more locations |
-| DigitalOcean Basic | 16 GB | about $96 | Only needed with local BGE-M3 |
+**Recommendation:** Hetzner CX43 (16 GB) if available, otherwise Hetzner CPX32 (8 GB). DigitalOcean is the simpler but more expensive alternative.
 
-**Recommendation:** Hetzner CX43 if available, otherwise CPX32. Add about EUR 0.50 for IPv4, a domain, and the AI budget ($30). With Voyage embeddings 8 GB should be enough; BGE-M3 on the server is expected to need 16 GB (not measured).
+With Voyage embeddings 8 GB should be enough. Running BGE-M3 on the server is expected to need 16 GB (not measured).
