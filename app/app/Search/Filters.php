@@ -33,7 +33,9 @@ final class Filters
         $id = fn($v) => is_numeric($v) && $v > 0 ? (int) $v : null;
 
         return new self(
-            array_values(array_intersect(array_keys(DocumentType::choices()), (array) ($values['types'] ?? []))),
+            array_values(
+                array_filter(array_keys(DocumentType::choices()), fn($type) => in_array($type, (array) ($values['types'] ?? []), true)),
+            ),
             $date($values['date_from'] ?? null),
             $date($values['date_to'] ?? null),
             Language::exists($values['language'] ?? null) ? $values['language'] : null,

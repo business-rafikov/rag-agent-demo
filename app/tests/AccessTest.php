@@ -228,4 +228,28 @@ class AccessTest extends TestCase
         $runs->update(['status' => $status]);
         $this->deleteJson("/api/conversations/$id")->assertOk();
     }
+
+    public function test_strange_addresses_do_not_cause_errors(): void
+    {
+        $this->actingAs($this->user());
+        $this->getJson('/api/documents?name[]=x&types[][]=b&language[]=en&supplier_id[]=1&date_from[]=x')->assertOk();
+        $this->getJson('/api/documents?page=99999999999999999999')->assertOk();
+        $this->getJson('/api/documents/99999999999999999999')->assertNotFound();
+    }
+
+    public function test_the_same_decision_can_be_saved_twice(): void
+    {
+        $user = $this->user();
+        $id = DB::table('findings')->insertGetId([
+            'user_id' => $user->id,
+            'title' => 'x',
+            'type' => 'cash',
+            'explanation' => 'x',
+        ]);
+        $this->actingAs($user)->freezeTime();
+        foreach ([1, 2] as $time) {
+            $this->patchJson("/api/findings/$id", ['comment' => 'same'])->assertOk();
+        }
+        $this->actingAs($this->user())->patchJson("/api/findings/$id", ['comment' => 'other'])->assertNotFound();
+    }
 }

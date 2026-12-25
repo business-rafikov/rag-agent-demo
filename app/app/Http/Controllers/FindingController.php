@@ -54,11 +54,10 @@ class FindingController extends Controller
         if (isset($change['status'])) {
             $change += ['decided_by' => $request->user()->id, 'decided_at' => now()];
         }
-        DB::table('findings')
-            ->where('id', $id)
-            ->where('user_id', $request->user()->id)
-            ->update($change + ['updated_at' => now()]) ?:
-        abort(404);
+        $finding = DB::table('findings')->where('id', $id)->where('user_id', $request->user()->id);
+        // The number of changed rows does not tell this: it is 0 if the same values are saved again.
+        abort_unless($finding->exists(), 404);
+        $finding->update($change + ['updated_at' => now()]);
 
         return ['ok' => true];
     }
