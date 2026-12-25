@@ -1,0 +1,162 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Import\Importer;
+use App\Import\ProductLinker;
+use App\Search\Embedder;
+use App\Search\Index;
+use App\Search\SavedEmbeddings;
+use FilesystemIterator;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use Symfony\Component\Process\Process;
+
+class Import extends Command
+{
+    protected $signature = 'demo:import {--no-embeddings : Skip the embeddings}';
+
+    protected $description = 'Imports new and changed documents, removes deleted ones and computes missing embeddings';
+
+    public function handle(Importer $importer): int
+    {
+        // Two imports at the same time would disturb each other.
+        if ((int) DB::scalar('SELECT GET_LOCK("demo-import", 0)') !== 1) {
+            $this->warn('Another import is running');
+
+            return self::FAILURE;
+        }
+        $files = $this->files();
+        $known = DB::table('docs.documents')->get(['path', 'hash', 'reader_version', 'status'])->keyBy('path');
+        foreach ($known->keys()->diff($files) as $path) {
+            DB::transaction(fn () => Importer::remove($path));
+            $this->line("Removed $path");
+        }
+        // Records of the company can change which supplier a document belongs to, so their hash counts too.
+        $records = DB::table('docs.import_state')->where('name', 'company_records')->value('value');
+        $sameRecords = $records === DB::table('docs.import_state')->where('name', 'documents_read_with_records')->value('value');
+        $todo = array_values(array_filter($files, fn ($path) => ! $sameRecords || ! isset($known[$path]) || $known[$path]->status === 'failed'
+            || (int) $known[$path]->reader_version !== config('demo.import.version')
+            || $known[$path]->hash !== hash_file('sha256', Importer::root().'/'.$path)));
+        $this->state('documents_total', count($files));
+        $this->info(count($files).' documents, '.count($todo).' to read');
+
+        $failed = $this->readAll($todo, $importer);
+        $this->state('documents_read_with_records', (string) $records);
+        if ($todo) {
+            $this->info((new ProductLinker)->link().' product lines connected');
+        }
+        Index::refreshRules();
+        $changes = Index::syncSpaceless();
+        $this->info("Keyword search for Chinese and Khmer: {$changes['added']} passages added, {$changes['removed']} removed");
+        $ok = $this->option('no-embeddings') || $this->embed();
+        $this->info('Import finished'.($failed ? ", $failed files could not be read" : ''));
+
+        return $failed || ! $ok ? self::FAILURE : self::SUCCESS;
+    }
+
+    /** @return list<string> paths relative to the folder with the documents */
+    private function files(): array
+    {
+        $root = Importer::root();
+        $files = [];
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file->isFile() && ! $file->isLink() && in_array(strtolower($file->getExtension()), Importer::EXTENSIONS, true)) {
+                $files[] = substr($file->getPathname(), strlen($root) + 1);
+            }
+        }
+        sort($files);
+
+        return $files;
+    }
+
+    /** One process per file: a damaged file can crash or block only its own process. */
+    private function readAll(array $todo, Importer $importer): int
+    {
+        $running = [];
+        $failed = $done = 0;
+        while ($todo || $running) {
+            while ($todo && count($running) < config('demo.import.parallel')) {
+                $path = array_shift($todo);
+                $process = new Process([PHP_BINARY, '-d', 'ffi.enable=1', base_path('artisan'), 'demo:import-file', $path], timeout: config('demo.import.seconds_per_file'));
+                $process->start();
+                $running[$path] = $process;
+            }
+            foreach ($running as $path => $process) {
+                $error = null;
+                try {
+                    $process->checkTimeout();
+                } catch (\Symfony\Component\Process\Exception\ProcessTimedOutException) {
+                    $error = 'Reading the file took too long';
+                }
+                if ($error === null && $process->isRunning()) {
+                    continue;
+                }
+                unset($running[$path]);
+                if (! $process->isSuccessful()) {
+                    $failed++;
+                    $row = DB::table('docs.documents')->where('path', $path)->where('status', 'failed')->where('hash', hash_file('sha256', Importer::root().'/'.$path))->first();
+                    if (! $row || $error) {
+                        $importer->fail($path, $error ?? 'The program for reading files stopped: '.trim($process->getErrorOutput().$process->getOutput()));
+                    }
+                    $this->error("Failed: $path");
+                }
+                if (++$done % 25 === 0) {
+                    $this->line("$done files read");
+                }
+            }
+            usleep(50_000);
+        }
+
+        return $failed;
+    }
+
+    private function embed(): bool
+    {
+        $missing = DB::table('docs.chunks as c')->join('docs.documents as d', 'd.id', '=', 'c.document_id')->leftJoin(Index::VECTORS.' as e', 'e.chunk_id', '=', 'c.id')
+            ->whereNull('e.chunk_id')->orderBy('c.id')->get(['c.id', 'c.text', 'c.content_hash', 'd.type', 'd.title', 'd.doc_number', 'd.doc_date']);
+        if ($missing->isEmpty()) {
+            return true;
+        }
+        $saved = (new SavedEmbeddings)->load();
+        [$found, $missing] = $missing->partition(fn ($c) => isset($saved[$c->content_hash]));
+        foreach ($found as $chunk) {
+            $this->store($chunk, $saved[$chunk->content_hash]);
+        }
+        $this->info(count($found).' embeddings loaded, '.count($missing).' to compute');
+        if ($missing->isEmpty()) {
+            return true;
+        }
+        $embedder = app(Embedder::class);
+        // The model is downloaded on the first start, which can take some time.
+        for ($i = 0; ! $embedder->isReady(); $i++) {
+            if ($i >= 360) {
+                $this->error('The embedding model is not available. Search uses keywords only until the next import');
+
+                return false;
+            }
+            sleep(5);
+        }
+        foreach ($missing->chunk(8) as $group) {
+            $group = $group->values();
+            $vectors = $embedder->embed($group->map(fn ($c) => Index::embeddingText($c, $c->text))->all(), 600);
+            foreach ($group as $i => $chunk) {
+                $this->store($chunk, $vectors[$i]);
+            }
+        }
+
+        return true;
+    }
+
+    private function store(object $chunk, string $vector): void
+    {
+        DB::insert('INSERT INTO '.Index::VECTORS.' (chunk_id, content_hash, embedding) VALUES (?, ?, UNHEX(?))', [$chunk->id, $chunk->content_hash, bin2hex($vector)]);
+    }
+
+    private function state(string $name, string $value): void
+    {
+        DB::table('docs.import_state')->updateOrInsert(['name' => $name], ['value' => $value]);
+    }
+}

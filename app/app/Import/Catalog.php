@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Import;
+
+use App\Support\Text;
+use Illuminate\Support\Facades\DB;
+
+/** Recognises suppliers, properties and employees of the company in a text, in all spellings that the records know. */
+final class Catalog
+{
+    /** @var array<int, array{names: list<string>, tax: ?string, domain: ?string}> */
+    private array $suppliers = [];
+
+    /** @var array<int, list<string>> */
+    private array $properties = [];
+
+    /** @var array<int, list<string>> */
+    private array $employees = [];
+
+    public function __construct()
+    {
+        $company = DB::connection('company');
+        $aliases = $company->table('supplier_aliases')->get()->groupBy('supplier_id');
+        foreach ($company->table('suppliers')->orderBy('id')->get() as $row) {
+            $this->suppliers[$row->id] = [
+                'names' => array_values(array_unique([$row->name, $row->native_name, ...($aliases[$row->id] ?? collect())->pluck('alias')])),
+                'tax' => $row->tax_number,
+                'domain' => $row->email ? substr(strrchr($row->email, '@'), 1) : null,
+            ];
+        }
+        foreach ($company->table('properties')->get() as $row) {
+            $this->properties[$row->id] = array_filter([$row->name, explode(',', (string) $row->address)[0]], fn ($n) => mb_strlen($n) > 5);
+        }
+        foreach ($company->table('employees')->get() as $row) {
+            $this->employees[$row->id] = array_values(array_unique(array_filter([$row->name, $row->native_name])));
+        }
+    }
+
+    /** The supplier with this tax number or name. The same company can be recorded twice; the older record is used. */
+    public function supplier(?string $name, ?string $tax): ?int
+    {
+        foreach ($this->suppliers as $id => $supplier) {
+            if ($tax && $supplier['tax'] && Text::key($tax) === Text::key($supplier['tax'])) {
+                return $id;
+            }
+        }
+        $best = [0.82, null];
+        foreach ($name ? $this->suppliers : [] as $id => $supplier) {
+            foreach ($supplier['names'] as $known) {
+                $score = Text::similarity($name, $known);
+                if ($score > $best[0]) {
+                    $best = [$score, $id];
+                }
+            }
+        }
+
+        return $best[1];
+    }
+
+    /** The supplier mentioned in a text, if there is exactly one. */
+    public function supplierIn(string $text): ?int
+    {
+        $key = Text::key($text);
+        $found = [];
+        foreach ($this->suppliers as $id => $supplier) {
+            $hit = ($supplier['tax'] && str_contains($key, Text::key($supplier['tax'])))
+                || ($supplier['domain'] && str_contains(mb_strtolower($text), '@'.$supplier['domain']))
+                || $this->mentions($key, $supplier['names']);
+            // Two records with the same tax number are one company.
+            $hit && $found[$supplier['tax'] ?: "id$id"] ??= $id;
+        }
+
+        return count($found) === 1 ? reset($found) : null;
+    }
+
+    public function propertyIn(string $text): ?int
+    {
+        $key = Text::key($text);
+        $found = array_keys(array_filter($this->properties, fn ($names) => $this->mentions($key, $names)));
+
+        return count($found) === 1 ? $found[0] : null;
+    }
+
+    public function employeeIn(string $text): ?int
+    {
+        $key = Text::key($text);
+        $found = array_keys(array_filter($this->employees, fn ($names) => $this->mentions($key, $names)));
+
+        return count($found) === 1 ? $found[0] : null;
+    }
+
+    private function mentions(string $key, array $names): bool
+    {
+        foreach ($names as $name) {
+            $name = Text::key($name);
+            // Three Chinese characters can be a full name; other names need more letters.
+            if (mb_strlen($name) >= (preg_match('/\p{Han}/u', $name) ? 3 : 6) && str_contains($key, $name)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
