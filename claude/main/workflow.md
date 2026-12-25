@@ -1,6 +1,6 @@
 # Workflow: how the components work together
 
-Status: specification, not built. This file describes the order of events, from installation to reinstallation. Details are in the linked files. Points marked **(new)** are proposals the owner has not confirmed yet.
+Status: specification, not built. This file describes the order of events, from installation to reinstallation. Details are in the linked files.
 
 ## Who does what
 
@@ -26,10 +26,10 @@ Docker then downloads or builds the images. While building `web`, Node turns the
 ## 2. First start
 
 1. `db` starts with an empty storage volume and creates the three schemas and separate accounts with limited rights: [database.md](database.md).
-2. `models` starts and downloads BGE-M3 (about 1.2 GB) into its own volume, if it is not there yet. **(new)**
+2. `models` starts and downloads BGE-M3 (about 1.2 GB) into its own volume, if it is not there yet.
 3. `worker` waits for `db`, creates the tables and loads the audited company's records from `dataset/` into the `company` schema.
 4. `worker` starts the import described below. It loads the saved embeddings, so this needs no AI cost.
-5. `app` and `web` become available without waiting for the end of the import. The user interface shows how many documents are ready. **(new)**
+5. `app` and `web` become available without waiting for the end of the import. The user interface shows how many documents are ready.
 6. The person creates the first user with a command. There is no registration page.
 
 ## 3. Import of documents
@@ -80,7 +80,7 @@ The AI system never reaches the database or the files. It can only ask `app` to 
 **Finishing**
 
 9. `app` checks that every cited passage was really found in this run and that every quote matches the stored text. Wrong citations are removed.
-10. The checked answer is streamed to the browser. Until then the user sees the agent's steps. **(new)**
+10. The checked answer is streamed to the browser. Until then the user sees the agent's steps.
 11. `app` stores the answer, citations, tokens, cost and time.
 
 If the evidence is missing, the answer is "not found in the available documents".
@@ -102,7 +102,7 @@ If the evidence is missing, the answer is "not found in the available documents"
 - **Budget used up, AI switched off or no key:** no AI calls. The user sees a clear message and can open the saved answers to the example questions.
 - **AI system slow or unavailable:** one retry, then a message. If it is unknown whether a call was charged, the reserved cost stays counted.
 - **Agent repeats itself or reaches the step limit:** `app` stops the run and says that the answer is incomplete.
-- **`models` unavailable:** search uses keywords only, and the user is told so. **(new)**
+- **`models` unavailable:** search uses keywords only, and the user is told so.
 - **`db` unavailable:** the app shows an error page. Nothing works without it.
 - **`worker` stopped:** chat keeps working; import and export wait.
 
@@ -126,22 +126,27 @@ Import, embedding and tests can never be started from the browser.
 
 ## 11. Backup
 
-Users, conversations, findings, comments and the record of spending exist only in the `app` schema in `db`. They are not in the repository. One command saves this schema to a file, another one restores it. **(new)**
+Users, conversations, findings, comments and the record of spending exist only in the `app` schema in `db`. They are not in the repository. One command saves this schema to a file, another one restores it.
 
 Everything else can be rebuilt from the repository.
 
 ## 12. Reinstallation
 
+**Read this first:**
+
+- **Conversations and findings can be lost.** They are not in the repository. If the Docker volumes are deleted without a backup, users, conversations, findings and comments are gone for good.
+- **The spending counters can be lost too.** Without a restored backup they start again at zero, so the app could spend the full daily and monthly budget a second time. Only the spend limit in the provider's account still counts the earlier costs, so it must be set: [security.md](security.md), "AI configuration".
+- **`.env` is not in the repository.** Keep a copy, because it contains the AI key and all limits.
+- **Nothing else is lost.** Documents, company records and saved embeddings come from the repository again.
+
 **On the same computer, keeping the data:** remove the containers with `docker compose down` and run `docker compose up --build`. The volumes stay, so nothing is lost.
 
 **From zero, or on another computer:**
 
-1. Make a backup if conversations and findings are still needed, and keep a copy of `.env`. It is not in the repository.
+1. Make a backup (section 11) and copy `.env`.
 2. On the old computer, `docker compose down --volumes` deletes all stored data for good.
 3. Repeat the installation from step 1. Tables, records, documents and saved embeddings are loaded again from the repository.
-4. Restore the backup, or create a new user.
-
-**After a restore, the spending already recorded this month counts again. Without a restore, the app's own counters start at zero**, so the spend limit in the provider's account is the only memory of earlier costs.
+4. Restore the backup. Without one, create a new user.
 
 ## 13. Creating the dataset
 

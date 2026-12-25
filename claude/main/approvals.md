@@ -10,6 +10,7 @@
 | 2026-12-25 | Dataset and story: group A in decisions/003 |
 | 2026-12-25 | PHP only (decisions/005) |
 | 2026-12-25 | No paid AI calls until there is a budget |
+| 2026-12-25 | Workflow (main/workflow.md): model download at first start, use during the import, answers shown after the citation check, keyword-only search without Ollama, backup and restore commands |
 | 2026-12-25 | Mroonga (GPL) accepted; embeddings saved in the repository; default limits; stages and "no public demo" updated in CLAUDE.md |
 | 2026-12-25 | Generic AI connector, Claude as default setting but not tested yet; financial limits in .env; dataset generator hidden from the app |
 | 2026-12-25 | Licence and legal rules added to CLAUDE.md; MariaDB (GPL) accepted |
