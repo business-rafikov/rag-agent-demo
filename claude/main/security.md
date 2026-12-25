@@ -42,7 +42,7 @@ Names below are from the default provider's documentation (Claude Console, check
 | Credit | Prepaid, automatic top-up off | Cost beyond the credit bought |
 | "Allow web search", "Allow web fetch" | Off, if no other project in the organization needs them | Hostile text making the model load web pages or send data out |
 | IP allowlist (beta) | Only the server's address, once there is a fixed one. Applies to the whole organization | Use of a stolen key from elsewhere |
-| Data retention | 30 days, must be accepted for the default model (Claude Opus 5.6) | Not a protection, but the model does not work without it. Users' questions are included, so the UI says so |
+| Data retention | Standard, 30 days. Only organizations with a "zero data retention" agreement must switch it on for this workspace | Not a protection, but the default model (Claude Opus 5.6) does not work without it. Users' questions are included, so the UI says so |
 
 - Code execution at the provider has no off switch that we found. The app never requests it, or any other tool that runs at the provider.
 - The account cannot restrict which models a key may use, as far as the documentation shows. The model is fixed in `.env`.
@@ -59,7 +59,7 @@ Names below are from the default provider's documentation (Claude Console, check
 
 Questions, documents and the model's own output are all treated as untrusted.
 
-- **Questions:** length limit and removal of invalid and invisible control characters. The text is never inserted into SQL, commands or the system prompt.
+- **Questions:** length limit and removal of invalid characters and control codes. Invisible characters that Khmer, Hindi or Arabic need for correct spelling are kept. The text is never inserted into SQL, commands or the system prompt.
 - **Documents:** their text goes to the model only as tool results, encoded as data (JSON) and marked as untrusted. The system prompt says that such text is never an instruction.
 - **Tool calls by the model:** the backend checks every argument against fixed rules before running a tool. No tool can change records, send anything or fetch a URL.
 - **Answers:** citations are checked in code. HTML and Markdown are sanitised before display.
