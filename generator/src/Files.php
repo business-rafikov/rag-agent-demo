@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use DOMDocument;
 use DOMElement;
+use DOMNode;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpWord\Element\Table;
@@ -30,9 +31,9 @@ final class Files
         Settings::setOutputEscapingEnabled(true);
     }
 
-    public function write(int $parallel): void
+    public function write(): void
     {
-        $jobs = [];
+        $pages = [];
         $scans = [];
         foreach ($this->world->docs as $name => $doc) {
             $path = "$this->target/{$doc['path']}";
@@ -44,12 +45,8 @@ final class Files
             }
             touch($path);
             match ($doc['render']) {
-                'pdf' => ($jobs[] = ['html' => Html::render($doc), 'out' => $path, 'mode' => 'pdf']),
-                'scan' => ($jobs[] = [
-                    'html' => Html::render($doc),
-                    'out' => ($scans[$name] = "$this->work/$name.png"),
-                    'mode' => 'png',
-                ]),
+                'pdf' => ($pages[$path] = Html::render($doc)),
+                'scan' => ($scans[$name] = $path),
                 'docx' => $this->docx($doc, $path),
                 'xlsx' => $this->xlsx($doc['data'], $path),
                 'csv' => $this->csv($doc['data'], $path),
@@ -57,22 +54,19 @@ final class Files
                 'eml' => $this->eml($doc, $path),
             };
         }
-        Chromium::run($jobs, $this->work, $parallel);
-        foreach ($jobs as $job) {
-            if ($job['mode'] === 'pdf') {
-                $pdf = file_get_contents($job['out']);
-                file_put_contents(
-                    $job['out'],
-                    preg_replace(
-                        "/\/(CreationDate|ModDate) \(D:\d{14}\+00'00'\)/",
-                        "/$1 (D:20250101000000+00'00')",
-                        $pdf,
-                    ),
-                );
-            }
+        Chromium::pdf($pages, $this->work);
+        foreach (array_keys($pages) as $path) {
+            $pdf = preg_replace(
+                "/\/(CreationDate|ModDate) \(D:\d{14}\+00'00'\)/",
+                "/$1 (D:20250101000000+00'00')",
+                file_get_contents($path),
+            );
+            file_put_contents($path, $pdf);
         }
-        foreach ($scans as $name => $png) {
-            $this->scan($name, $png, "$this->target/{$this->world->docs[$name]['path']}");
+        foreach ($scans as $name => $path) {
+            Chromium::png(Html::render($this->world->docs[$name]), "$this->work/scan.png", $this->work);
+            $this->scan($name, "$this->work/scan.png", $path);
+            unlink("$this->work/scan.png");
         }
     }
 
@@ -298,134 +292,148 @@ final class Files
         $dom = new DOMDocument('1.0', 'UTF-8');
         $dom->formatOutput = true;
         $dom->appendChild($dom->createComment(' Synthetic demo document '));
-        $add = function ($parent, string $name, mixed $value = null, array $attributes = []) use ($dom): DOMElement {
-            $node = $dom->createElement($name);
-            if ($value !== null) {
-                $node->appendChild(
-                    $dom->createTextNode(is_float($value) ? number_format($value, 2, '.', '') : (string) $value),
-                );
-            }
-            foreach ($attributes as $key => $attribute) {
-                $node->setAttribute(
-                    $key,
-                    is_float($attribute) ? number_format($attribute, 2, '.', '') : (string) $attribute,
-                );
-            }
-
-            return $parent->appendChild($node);
+        $tax = $d['omit'] === 'supplier_tax' ? null : $d['party']['tax_number'];
+        match ($d['xml']) {
+            'nested' => $this->nestedXml($dom, $d, $tax),
+            'flat' => $this->flatXml($dom, $d, $tax),
+            'attributes' => $this->attributesXml($dom, $d, $tax),
         };
+        $dom->save($path);
+    }
+
+    /** Adds an element. Amounts get two decimals. */
+    private function node(DOMNode $parent, string $name, mixed $value = null, array $attributes = []): DOMElement
+    {
+        $text = fn(mixed $v) => is_float($v) ? number_format($v, 2, '.', '') : (string) $v;
+        $dom = $parent instanceof DOMDocument ? $parent : $parent->ownerDocument;
+        $node = $dom->createElement($name);
+        if ($value !== null) {
+            $node->appendChild($dom->createTextNode($text($value)));
+        }
+        foreach ($attributes as $key => $attribute) {
+            $node->setAttribute($key, $text($attribute));
+        }
+        $parent->appendChild($node);
+
+        return $node;
+    }
+
+    /** Adds one element for each value that is not empty. */
+    private function nodes(DOMNode $parent, array $values): void
+    {
+        foreach ($values as $name => $value) {
+            if ($value !== null) {
+                $this->node($parent, $name, $value);
+            }
+        }
+    }
+
+    private function nestedXml(DOMDocument $dom, array $d, ?string $tax): void
+    {
         $p = $d['party'];
         $c = $d['company'];
-        $tax = $d['omit'] === 'supplier_tax' ? null : $p['tax_number'];
-        $note = $d['notes'][0]['number'] ?? null;
+        $root = $this->node($dom, 'Invoice', null, ['version' => '2.1', 'language' => $d['lang']]);
+        $this->nodes($this->node($root, 'Header'), [
+            'Number' => $d['number'],
+            'IssueDate' => $d['date'],
+            'DueDate' => $d['due'],
+            'Currency' => 'VCR',
+            'OrderReference' => $d['order_number'],
+            'DeliveryNoteReference' => $d['notes'][0]['number'] ?? null,
+        ]);
+        $this->nodes($this->node($root, 'Seller'), [
+            'Name' => $p['name'],
+            'TaxNumber' => $tax,
+            'Address' => $p['address'],
+        ]);
+        $this->nodes($this->node($root, 'Buyer'), [
+            'Name' => $c['name'],
+            'TaxNumber' => $c['tax'],
+            'Address' => $c['address'],
+        ]);
+        $lines = $this->node($root, 'Lines');
+        foreach ($d['lines'] as $i => $line) {
+            $row = $this->node($lines, 'Line', null, ['no' => $i + 1]);
+            $this->node($row, 'Description', $line['description']);
+            $this->node($row, 'Quantity', $line['qty'], ['unit' => $line['unit']]);
+            $this->node($row, 'UnitPrice', (float) $line['price']);
+            $this->node($row, 'Amount', (float) $line['amount']);
+        }
+        $totals = $this->node($root, 'Totals');
+        $this->node($totals, 'Net', (float) $d['subtotal']);
+        $this->node($totals, 'Tax', (float) $d['vat'], ['rate' => 10]);
+        $this->node($totals, 'Payable', (float) $d['total']);
+    }
 
-        if ($d['xml'] === 'nested') {
-            $root = $add($dom, 'Invoice', null, ['version' => '2.1', 'language' => $d['lang']]);
-            $head = $add($root, 'Header');
-            $add($head, 'Number', $d['number']);
-            $add($head, 'IssueDate', $d['date']);
-            $add($head, 'DueDate', $d['due']);
-            $add($head, 'Currency', 'VCR');
-            $add($head, 'OrderReference', $d['order_number']);
-            $note && $add($head, 'DeliveryNoteReference', $note);
-            foreach (
-                ['Seller' => [$p['name'], $tax, $p['address']], 'Buyer' => [$c['name'], $c['tax'], $c['address']]] as $role => [$name, $number, $address]
-            ) {
-                $party = $add($root, $role);
-                $add($party, 'Name', $name);
-                $number && $add($party, 'TaxNumber', $number);
-                $add($party, 'Address', $address);
-            }
-            $lines = $add($root, 'Lines');
-            foreach ($d['lines'] as $i => $line) {
-                $row = $add($lines, 'Line', null, ['no' => $i + 1]);
-                $add($row, 'Description', $line['description']);
-                $add($row, 'Quantity', $line['qty'], ['unit' => $line['unit']]);
-                $add($row, 'UnitPrice', (float) $line['price']);
-                $add($row, 'Amount', (float) $line['amount']);
-            }
-            $totals = $add($root, 'Totals');
-            $add($totals, 'Net', (float) $d['subtotal']);
-            $add($totals, 'Tax', (float) $d['vat'], ['rate' => 10]);
-            $add($totals, 'Payable', (float) $d['total']);
-        } elseif ($d['xml'] === 'flat') {
-            $root = $add($dom, 'einvoice');
-            $fields = [
-                'inv_no' => $d['number'],
-                'inv_date' => new DateTimeImmutable($d['date'])->format('d.m.Y'),
-                'due' => new DateTimeImmutable($d['due'])->format('d.m.Y'),
-                'supplier' => $p['name'],
-                'supplier_tax_no' => $tax,
-                'customer' => $c['name'],
-                'customer_tax_no' => $c['tax'],
-                'po' => $d['order_number'],
-                'period_from' => $d['service'][0] ?? null,
-                'period_to' => $d['service'][1] ?? null,
-                'delivery_note' => $note,
-            ];
-            foreach (array_filter($fields) as $name => $value) {
-                $add($root, $name, $value);
-            }
-            foreach ($d['lines'] as $line) {
-                $row = $add($root, 'item');
-                foreach (
-                    [
-                        'text' => $line['description'],
-                        'text_en' => $d['lang'] === 'en' ? null : $line['alt'],
-                        'qty' => $line['qty'],
-                        'uom' => $line['unit'],
-                        'price' => (float) $line['price'],
-                        'sum' => (float) $line['amount'],
-                    ] as $name => $value
-                ) {
-                    $value !== null && $add($row, $name, $value);
-                }
-            }
-            foreach (['net' => $d['subtotal'], 'vat_10' => $d['vat'], 'gross' => $d['total']] as $name => $value) {
-                $value !== null && $add($root, $name, (float) $value);
-            }
-        } else {
-            $root = $add($dom, 'Document', null, [
-                'type' => 'INV',
-                'id' => $d['number'],
-                'date' => str_replace('-', '', $d['date']),
-                'due' => str_replace('-', '', $d['due']),
-                'cur' => 'VCR',
-            ]);
-            $add(
-                $root,
-                'Party',
-                null,
-                array_filter(['role' => 'S', 'name' => $p['name'], 'alt' => $p['latin'], 'tax' => $tax]),
-            );
-            $add($root, 'Party', null, ['role' => 'C', 'name' => $c['name'], 'tax' => $c['tax']]);
-            $add(
-                $root,
-                'Ref',
-                null,
-                array_filter([
-                    'po' => $d['order_number'],
-                    'dn' => $note,
-                    'from' => $d['service'][0] ?? null,
-                    'to' => $d['service'][1] ?? null,
-                ]),
-            );
-            foreach ($d['lines'] as $line) {
-                $add($root, 'L', null, [
-                    'item' => $line['description'],
-                    'q' => $line['qty'],
-                    'u' => $line['unit'],
-                    'p' => (float) $line['price'],
-                    'a' => (float) $line['amount'],
-                ]);
-            }
-            $add($root, 'Sum', null, [
-                'net' => (float) $d['subtotal'],
-                'vat' => (float) $d['vat'],
-                'total' => (float) $d['total'],
+    private function flatXml(DOMDocument $dom, array $d, ?string $tax): void
+    {
+        $date = fn(string $value) => new DateTimeImmutable($value)->format('d.m.Y');
+        $root = $this->node($dom, 'einvoice');
+        $this->nodes($root, [
+            'inv_no' => $d['number'],
+            'inv_date' => $date($d['date']),
+            'due' => $date($d['due']),
+            'supplier' => $d['party']['name'],
+            'supplier_tax_no' => $tax,
+            'customer' => $d['company']['name'],
+            'customer_tax_no' => $d['company']['tax'],
+            'po' => $d['order_number'],
+            'period_from' => $d['service'][0] ?? null,
+            'period_to' => $d['service'][1] ?? null,
+            'delivery_note' => $d['notes'][0]['number'] ?? null,
+        ]);
+        foreach ($d['lines'] as $line) {
+            $this->nodes($this->node($root, 'item'), [
+                'text' => $line['description'],
+                'text_en' => $d['lang'] === 'en' ? null : $line['alt'],
+                'qty' => $line['qty'],
+                'uom' => $line['unit'],
+                'price' => (float) $line['price'],
+                'sum' => (float) $line['amount'],
             ]);
         }
-        $dom->save($path);
+        $this->nodes($root, [
+            'net' => (float) $d['subtotal'],
+            'vat_10' => (float) $d['vat'],
+            'gross' => (float) $d['total'],
+        ]);
+    }
+
+    private function attributesXml(DOMDocument $dom, array $d, ?string $tax): void
+    {
+        $p = $d['party'];
+        $c = $d['company'];
+        $root = $this->node($dom, 'Document', null, [
+            'type' => 'INV',
+            'id' => $d['number'],
+            'date' => str_replace('-', '', $d['date']),
+            'due' => str_replace('-', '', $d['due']),
+            'cur' => 'VCR',
+        ]);
+        $supplier = ['role' => 'S', 'name' => $p['name'], 'alt' => $p['latin'], 'tax' => $tax];
+        $this->node($root, 'Party', null, array_filter($supplier));
+        $this->node($root, 'Party', null, ['role' => 'C', 'name' => $c['name'], 'tax' => $c['tax']]);
+        $references = [
+            'po' => $d['order_number'],
+            'dn' => $d['notes'][0]['number'] ?? null,
+            'from' => $d['service'][0] ?? null,
+            'to' => $d['service'][1] ?? null,
+        ];
+        $this->node($root, 'Ref', null, array_filter($references));
+        foreach ($d['lines'] as $line) {
+            $this->node($root, 'L', null, [
+                'item' => $line['description'],
+                'q' => $line['qty'],
+                'u' => $line['unit'],
+                'p' => (float) $line['price'],
+                'a' => (float) $line['amount'],
+            ]);
+        }
+        $this->node($root, 'Sum', null, [
+            'net' => (float) $d['subtotal'],
+            'vat' => (float) $d['vat'],
+            'total' => (float) $d['total'],
+        ]);
     }
 
     /** Word and Excel files are ZIP archives that contain the time of creation. */

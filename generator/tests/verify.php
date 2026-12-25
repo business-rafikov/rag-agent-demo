@@ -87,7 +87,24 @@ foreach ($key as $entry) {
 }
 $check('all records in the answer key exist', !$bad, implode(', ', $bad));
 $check('every problem has evidence', !array_filter($key, fn($e) => $e['files'] === [] && $e['records'] === []));
-foreach (['problem' => 25, 'injection' => 2] as $class => $n) {
+$count = array_count_values(array_column($files, 'type'));
+$full = count($files) > 1000;
+$expected = $full
+    ? [
+        'invoice' => 1000,
+        'einvoice' => 500,
+        'delivery_note' => 700,
+        'email' => 700,
+        'contract' => 100,
+        'price_list' => 50,
+        'company_rules' => 10,
+        'law' => 3,
+    ]
+    : $count;
+ksort($count);
+ksort($expected);
+$check('number of documents by type', $count === $expected, json_encode($count));
+foreach ($full ? ['problem' => 99, 'injection' => 5] : ['problem' => 25, 'injection' => 2] as $class => $n) {
     $check(
         "answer key has $n entries of class $class",
         count(array_filter($key, fn($e) => $e['class'] === $class)) === $n,
@@ -161,14 +178,12 @@ $check(
     ),
 );
 $check('no apartment is both let and sold', !$ids('SELECT unit_id FROM leases INTERSECT SELECT unit_id FROM sales'));
-$check(
-    'every invoice is paid with its total',
-    count(
-        $ids(
-            'SELECT i.id FROM invoices i LEFT JOIN payments p ON p.invoice_id = i.id WHERE p.id IS NULL OR p.amount <> i.total',
-        ),
-    ) === 1,
-    'except the typing error',
+$same(
+    'payment differs from the invoice in the database',
+    $ids(
+        'SELECT i.id FROM invoices i LEFT JOIN payments p ON p.invoice_id = i.id WHERE p.id IS NULL OR p.amount <> i.total',
+    ),
+    $planted('mess', 'typing_error_in_database', 'invoices'),
 );
 $hours =
     "SELECT employee_id, DATE_FORMAT(work_date, '%Y-%m') period, SUM(LEAST(hours, 8)) regular, SUM(GREATEST(hours - 8, 0)) overtime FROM timesheets GROUP BY 1, 2";

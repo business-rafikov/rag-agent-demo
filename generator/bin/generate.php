@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
-/** Usage: php bin/generate.php <project folder> [seed]. Replaces dataset/ and the generated files in evaluation/. */
+/**
+ * Usage: php bin/generate.php <project folder> [full|sample] [seed]. Replaces dataset/ and the generated files in evaluation/.
+ * The full dataset contains the sample unchanged, plus more suppliers, people, buildings and documents.
+ */
 
 use Generator\Documents;
 use Generator\Files;
+use Generator\Full;
 use Generator\People;
 use Generator\Property;
 use Generator\Purchasing;
@@ -14,6 +18,8 @@ use Generator\World;
 
 require __DIR__ . '/../vendor/autoload.php';
 
+// The HTML of all pages is kept in memory
+ini_set('memory_limit', '1G');
 // Deprecation notices come from the Word library. Everything else stops the program.
 error_reporting(E_ALL & ~E_DEPRECATED);
 set_error_handler(
@@ -22,34 +28,56 @@ set_error_handler(
         : true,
 );
 
-$root = rtrim($argv[1] ?? exit("Usage: php bin/generate.php <project folder> [seed]\n"), '/');
-$seed = (int) ($argv[2] ?? 20260115);
+$root = rtrim($argv[1] ?? exit("Usage: php bin/generate.php <project folder> [full|sample] [seed]\n"), '/');
+$full = match ($argv[2] ?? 'full') {
+    'full' => true,
+    'sample' => false,
+};
+$seed = (int) ($argv[3] ?? 20260115);
 $load = fn(string $name) => require __DIR__ . "/../data/$name.php";
+
+/** First a clean history, then the errors, then what depends on both. */
+$create = function (Purchasing $purchasing, People $people, Property $property): void {
+    foreach ([$purchasing, $people, $property] as $part) {
+        $part->history();
+    }
+    foreach ([$purchasing, $people, $property] as $part) {
+        $part->plant();
+    }
+    $property->ledger();
+    $purchasing->finishOrders();
+};
 
 $world = new World($seed, $catalog = $load('catalog'));
 $purchasing = new Purchasing($world, $catalog['suppliers']);
-$people = new People($world, ['office' => $catalog['staff'], 'site' => $catalog['workers']]);
-$property = new Property($world, $catalog);
-foreach ([$purchasing, $people, $property] as $part) {
-    $part->history();
-}
-foreach ([$purchasing, $people, $property] as $part) {
-    $part->plant();
-}
-$property->ledger();
-$purchasing->finishOrders();
-new Documents(
-    $world,
+$create(
     $purchasing,
-    array_combine($names = ['labels', 'contracts', 'emails', 'rules', 'laws'], array_map($load, $names)),
-)->build();
+    new People($world, ['office' => $catalog['staff'], 'site' => $catalog['workers']]),
+    new Property($world, $catalog),
+);
+$texts = array_combine($names = ['labels', 'contracts', 'emails', 'rules', 'laws'], array_map($load, $names));
+new Documents($world, $purchasing, $texts)->build();
+if ($full) {
+    $world->sort(Schema::ORDER_BY);
+    $more = $load('full/catalog');
+    $world->extend($more);
+    $purchasing = new Full\Purchasing($world, $more['suppliers']);
+    $create($purchasing, new Full\People($world, $more['workers']), new Full\Property($world, $more));
+    $texts = [
+        'contracts' => $texts['contracts'] + $load('full/contracts'),
+        'emails' => $load('full/emails'),
+        'rules' => $load('full/rules'),
+        'routine' => $load('full/routine_emails'),
+    ] + $texts;
+    new Full\Documents($world, $purchasing, $texts, $more)->build();
+}
 $world->finalize(Schema::ORDER_BY);
 
 $work = sys_get_temp_dir() . '/generator-' . getmypid();
 mkdir($work);
 $new = "$work/dataset";
 mkdir("$new/database", 0755, true);
-new Files($world, "$new/documents", $work)->write((int) (getenv('PARALLEL') ?: 4));
+new Files($world, "$new/documents", $work)->write();
 file_put_contents("$new/database/company.sql", Schema::dump($world));
 copy(__DIR__ . '/../data/dataset-readme.md', "$new/README.md");
 

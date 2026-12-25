@@ -24,7 +24,8 @@ class DocumentsTest extends TestCase
 {
     public function test_all_documents_are_imported(): void
     {
-        $this->assertSame(103, DB::table('docs.documents')->where('status', 'ready')->count());
+        $files = file(base_path('tests/files.txt'));
+        $this->assertCount(DB::table('docs.documents')->where('status', 'ready')->count(), $files);
         $this->assertSame(DB::table('docs.chunks')->count(), DB::table('docs.embeddings_bge_m3')->count());
     }
 

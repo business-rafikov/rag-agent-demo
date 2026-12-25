@@ -17,7 +17,7 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Ai\Gateway\StepResponse;
 use RuntimeException;
 
-/** All tests use the imported sample dataset. Changes are undone after each test. */
+/** All tests use the imported files of files.txt. Changes are undone after each test. */
 abstract class TestCase extends BaseTestCase
 {
     use DatabaseTransactions;

@@ -16,7 +16,7 @@ class Purchasing
     /** Days between the first and the last invoice */
     protected const DAYS = 640;
 
-    public const VAT = 0.1;
+    private const VAT_PERCENT = 10;
 
     protected Random $random;
 
@@ -113,7 +113,8 @@ class Purchasing
         }
         unset($line);
         $facts['subtotal'] = round($subtotal, 2);
-        $facts['vat'] = round($subtotal * self::VAT, 2);
+        // In whole cents: 0.1 has no exact binary value, so half cents could be rounded the wrong way
+        $facts['vat'] = round(round($subtotal * 100) * self::VAT_PERCENT / 100) / 100;
         $facts['total'] = round($facts['subtotal'] + $facts['vat'], 2);
         $this->store($key);
     }
@@ -588,7 +589,8 @@ class Purchasing
         $w = $this->world;
         $f = &$w->facts['invoices'][$key];
         $line = $f['lines'][0];
-        $first = (int) (floor(($line['qty'] * $r->int(50, 70)) / 1000) * 10);
+        $step = $w->catalog['products'][$line['product']]['qty'][2];
+        $first = (int) floor(($line['qty'] * $r->int(50, 70)) / 100 / $step) * $step;
         $note = $f['notes'][0];
         $f['notes'][0]['delivered'][$line['product']] = $first;
         $f['notes'][0]['remark'] = 'part';
