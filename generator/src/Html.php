@@ -5,8 +5,6 @@ namespace Generator;
 /** HTML pages that Chromium prints to PDF. */
 final class Html
 {
-    private const FONTS = ['ar' => 'Noto Naskh Arabic', 'hi' => 'Noto Sans Devanagari', 'zh' => 'Noto Sans CJK SC', 'km' => 'Noto Sans Khmer', 'am' => 'Noto Sans Ethiopic'];
-
     private const LAYOUTS = [
         'classic' => 'h1{text-align:right;color:#333}.head{border-bottom:2px solid #333}th{border-bottom:2px solid #333}td{border-bottom:1px solid #ccc}',
         'banner' => 'h1{background:#24507a;color:#fff;padding:10px 14px}th{background:#dfe8f1}td{border-bottom:1px solid #dfe8f1}',
@@ -28,9 +26,8 @@ final class Html
 
     private static function page(string $lang, string $css, string $body): string
     {
-        $font = isset(self::FONTS[$lang]) ? '"'.self::FONTS[$lang].'",' : '';
-        $dir = $lang === 'ar' ? 'rtl' : 'ltr';
-        $base = '@page{size:A4;margin:16mm}*{box-sizing:border-box}body{margin:0;font:13px/1.55 "Noto Sans",'.$font.'"Noto Naskh Arabic","Noto Sans Devanagari","Noto Sans CJK SC","Noto Sans Khmer","Noto Sans Ethiopic",sans-serif;color:#111}'
+        $dir = Languages::direction($lang);
+        $base = '@page{size:A4;margin:16mm}*{box-sizing:border-box}body{margin:0;font:13px/1.55 '.Languages::fonts($lang).',sans-serif;color:#111}'
             .'h1{font-size:23px;margin:0 0 16px}h2{font-size:14px;margin:16px 0 4px;break-after:avoid}p{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:6px 8px;text-align:start;vertical-align:top}.n{text-align:end;white-space:nowrap}'
             .'.head{display:flex;justify-content:space-between;gap:20px;padding-bottom:10px;margin-bottom:12px}.head>div{flex:1}.sum{margin-inline-start:auto;width:60%}.big td{font-weight:700;font-size:15px}.small{font-size:11px;color:#555}.sign{display:flex;gap:40px;margin-top:36px;break-inside:avoid}.sign>div{flex:1;border-top:1px solid #333;padding-top:6px}'
             .'.hand{color:#1b3f9c;font-style:italic;font-size:16px;margin-top:14px}.stamp{position:absolute;right:70px;top:760px;border:3px solid #b3261e;color:#b3261e;border-radius:8px;padding:8px 16px;font-weight:700;font-size:18px;transform:rotate(-9deg);opacity:.75}';

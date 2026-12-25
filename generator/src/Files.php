@@ -98,9 +98,9 @@ final class Files
     {
         $d = $doc['data'];
         $lang = $d['lang'] ?? 'en';
-        $rtl = $lang === 'ar';
+        $rtl = Languages::isRtl($lang);
         $word = new PhpWord;
-        $word->setDefaultFontName(['ar' => 'Noto Naskh Arabic', 'hi' => 'Noto Sans Devanagari', 'zh' => 'Noto Sans CJK SC', 'km' => 'Noto Sans Khmer', 'am' => 'Noto Sans Ethiopic'][$lang] ?? 'Noto Sans');
+        $word->setDefaultFontName(Languages::font($lang));
         $word->setDefaultFontSize(11);
         $info = $word->getDocInfo();
         $info->setCreator('Synthetic demo dataset')->setLastModifiedBy('Synthetic demo dataset')->setTitle('Synthetic demo document')->setCreated(self::TIME)->setModified(self::TIME);

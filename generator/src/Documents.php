@@ -215,7 +215,7 @@ final class Documents
             }
             $year = substr($from, 0, 4);
             $this->w->doc("price_list_$key".($step ? '_new' : ''), ['path' => "price_lists/{$key}_$year.$format", 'type' => 'price_list', 'date' => $from, 'langs' => [$s['lang'], 'en'], 'render' => $format,
-                'data' => ['supplier' => $s['name'], 'latin' => $s['latin'], 'from' => $from, 'head' => [$l['item'], 'Item', $l['unit'], $l['price'].' (VCR)'], 'rows' => $rows, 'rtl' => $s['lang'] === 'ar'],
+                'data' => ['supplier' => $s['name'], 'latin' => $s['latin'], 'from' => $from, 'head' => [$l['item'], 'Item', $l['unit'], $l['price'].' (VCR)'], 'rows' => $rows, 'rtl' => Languages::isRtl($s['lang'])],
                 'expected' => ['supplier' => $s['name'], 'valid_from' => $from, 'prices' => $prices]]);
         }
     }
