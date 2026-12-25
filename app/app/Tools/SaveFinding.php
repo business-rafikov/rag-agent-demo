@@ -5,27 +5,28 @@ namespace App\Tools;
 use App\Ai\Citations;
 use App\Ai\ToolError;
 use App\Ai\ToolResult;
+use App\Enums\FindingStatus;
+use App\Enums\FindingType;
+use App\Enums\StepKind;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 
 /** Stores a proposal. Only the user can turn it into a finding, with a button that the model cannot reach. */
 class SaveFinding extends BaseTool
 {
-    private const MAX_PER_QUESTION = 5;
-
-    public function name(): string
+    protected function kind(): StepKind
     {
-        return 'save_finding';
+        return StepKind::SaveFinding;
     }
 
     public function schema(JsonSchema $schema): array
     {
         return [
             'title' => $schema->string()->description('What seems to be wrong, in one sentence')->required(),
-            'type' => $schema->string()->enum(['cash', 'price', 'duplicate', 'delivery', 'invoice', 'property', 'wages', 'labour', 'other'])->required(),
+            'type' => $schema->string()->enum(FindingType::values())->required(),
             'explanation' => $schema->string()->required(),
             'law' => $schema->string()->description('Law and article, or company rule'),
-            'amount' => $schema->number()->description('Amount in question, in VCR'),
+            'amount' => $schema->number()->description('Amount in question, in '.config('company.currency')),
             'evidence' => $schema->array()->items($schema->object([
                 'passage_id' => $schema->integer(), 'quote' => $schema->string()->description('Exact words from the passage'),
                 'table' => $schema->string(), 'record_id' => $schema->integer(),
@@ -36,7 +37,7 @@ class SaveFinding extends BaseTool
     protected function rules(): array
     {
         return [
-            'title' => 'required|string|max:300', 'type' => 'required|in:cash,price,duplicate,delivery,invoice,property,wages,labour,other', 'explanation' => 'required|string|max:3000',
+            'title' => 'required|string|max:300', 'type' => 'required|in:'.implode(',', FindingType::values()), 'explanation' => 'required|string|max:3000',
             'law' => 'string|max:200', 'amount' => 'numeric|between:-100000000,100000000', 'evidence' => 'required|array|min:1|max:20',
             'evidence.*.passage_id' => 'nullable|integer', 'evidence.*.quote' => 'nullable|string|max:2000', 'evidence.*.table' => 'nullable|string|max:40', 'evidence.*.record_id' => 'nullable|integer',
         ];
@@ -44,7 +45,7 @@ class SaveFinding extends BaseTool
 
     protected function run(array $input): ToolResult
     {
-        if (count($this->run->findings) >= self::MAX_PER_QUESTION) {
+        if (count($this->run->findings) >= config('demo.limits.findings_per_question')) {
             throw new ToolError('No more proposals are possible for this question.');
         }
         $citations = new Citations($this->run);
@@ -60,7 +61,7 @@ class SaveFinding extends BaseTool
         $id = DB::transaction(function () use ($input, $evidence) {
             $id = DB::table('findings')->insertGetId([
                 'agent_run_id' => $this->run->id, 'user_id' => $this->run->user, 'title' => $input['title'], 'type' => $input['type'], 'explanation' => $input['explanation'],
-                'law' => $input['law'] ?? null, 'amount' => $input['amount'] ?? null, 'status' => 'proposed', 'created_at' => now(), 'updated_at' => now(),
+                'law' => $input['law'] ?? null, 'amount' => $input['amount'] ?? null, 'status' => FindingStatus::Proposed, 'created_at' => now(), 'updated_at' => now(),
             ]);
             foreach ($evidence as $item) {
                 DB::table('finding_evidence')->insert(['finding_id' => $id] + $item);
@@ -70,6 +71,6 @@ class SaveFinding extends BaseTool
         });
         $this->run->findings[] = $id;
 
-        return new ToolResult(['status' => 'proposed', 'finding_id' => $id, 'evidence_verified' => count($evidence), 'evidence_rejected' => count($input['evidence']) - count($evidence)], "Proposed: {$input['title']}");
+        return new ToolResult(['status' => FindingStatus::Proposed, 'finding_id' => $id, 'evidence_verified' => count($evidence), 'evidence_rejected' => count($input['evidence']) - count($evidence)], "Proposed: {$input['title']}");
     }
 }

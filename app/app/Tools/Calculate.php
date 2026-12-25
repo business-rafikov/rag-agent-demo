@@ -4,14 +4,15 @@ namespace App\Tools;
 
 use App\Ai\ToolError;
 use App\Ai\ToolResult;
+use App\Enums\StepKind;
 use App\Support\Calculator;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 
 class Calculate extends BaseTool
 {
-    public function name(): string
+    protected function kind(): StepKind
     {
-        return 'calculate';
+        return StepKind::Calculate;
     }
 
     public function schema(JsonSchema $schema): array

@@ -2,6 +2,8 @@
 
 namespace App\Ai;
 
+use App\Enums\AnswerStatus;
+use App\Enums\StepKind;
 use Closure;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\DB;
@@ -29,13 +31,13 @@ final class StepGuard
     public function handle(PendingStep $step, Closure $next): StepResult
     {
         if ($problem = $this->connector->problem()) {
-            throw new RunStopped('off', $problem);
+            throw new RunStopped(AnswerStatus::Off, $problem);
         }
         if ($this->run->stop) {
             throw $this->run->stop;
         }
         if (connection_aborted()) {
-            throw new RunStopped('incomplete', 'The question was cancelled.');
+            throw new RunStopped(AnswerStatus::Incomplete, 'The question was cancelled.');
         }
         $bytes = $this->bytes($step);
         // A token is at least one byte long, so the number of bytes is never too low.
@@ -44,14 +46,14 @@ final class StepGuard
         $highest = $this->budget->inputCost($tokens) + $output;
         $limit = $this->connector->limit('cost_per_question');
         if (! $this->connector->isFree() && $this->run->cost + $highest > $limit) {
-            throw new RunStopped('incomplete', 'The cost limit for one question was reached. The answer is incomplete.');
+            throw new RunStopped(AnswerStatus::Incomplete, 'The cost limit for one question was reached. The answer is incomplete.');
         }
         // If the money would not be enough for one more step after this one, the answer must be given now.
         $isLast = $step->isFinalStep || (! $this->connector->isFree() && $this->run->cost + 2 * $highest + $this->budget->inputCost((int) config('demo.limits.tool_result_chars')) > $limit);
         if ($isLast) {
             $step = $step->withMessages([...$step->messages, new UserMessage('This is the last step. Do not call a tool. Answer now with the evidence you have, in the format described.')]);
-            // Ollama has no setting that forbids tools; the others need the list of tools to understand the earlier steps.
-            $step = $this->connector->provider() === 'ollama' ? $step->withTools([]) : $step->withToolChoice('none');
+            // The list of tools is kept where possible, because the model needs it to understand the earlier steps.
+            $step = $this->connector->canForbidTools() ? $step->withToolChoice('none') : $step->withTools([]);
         }
         $this->run->steps++;
 
@@ -64,7 +66,7 @@ final class StepGuard
             $reservation = $this->budget->reserve($this->run->id, $highest);
             $start = microtime(true);
             try {
-                $result = $this->connector->provider() === 'simulated' ? new StepResult($this->simulator->reply($step, $this->run)) : $next($step);
+                $result = $this->connector->isSimulated() ? new StepResult($this->simulator->reply($step, $this->run)) : $next($step);
                 $response = $result->response();
                 if ($response === null) {
                     throw new RuntimeException('The AI system gave no reply');
@@ -91,7 +93,7 @@ final class StepGuard
         }
         $calls = implode(', ', array_map(fn ($c) => $c->name, $response->toolCalls));
         // The unchecked reply is kept for the admin page.
-        $this->run->log('model', $response->text === '' ? null : ['reply' => $response->text, 'finished' => $response->finishReason->value], $calls ? "Asked for: $calls" : 'Answer', [], (microtime(true) - $start) * 1000, null, [
+        $this->run->log(StepKind::Model, $response->text === '' ? null : ['reply' => $response->text, 'finished' => $response->finishReason->value], $calls ? "Asked for: $calls" : 'Answer', [], (microtime(true) - $start) * 1000, null, [
             'input_tokens' => $usage->inputTokens, 'output_tokens' => $usage->outputTokens, 'cost' => sprintf('%.6F', $cost),
         ]);
     }
@@ -106,7 +108,7 @@ final class StepGuard
         if (! $notProcessed && ! $this->connector->isFree()) {
             $this->run->cost += (float) DB::table('budget_reservations')->where('id', $reservation)->value('actual');
         }
-        $this->run->log('model', null, null, [], (microtime(true) - $start) * 1000, mb_substr(class_basename($e).': '.$e->getMessage(), 0, 1000));
+        $this->run->log(StepKind::Model, null, null, [], (microtime(true) - $start) * 1000, mb_substr(class_basename($e).': '.$e->getMessage(), 0, 1000));
         report($e);
 
         $canRepeat = ! $e instanceof InvalidApiKeyException && ! $e instanceof InsufficientCreditsException && ($status === null || $status >= 500 || $status === 429);
@@ -115,7 +117,7 @@ final class StepGuard
 
             return;
         }
-        throw new RunStopped('failed', match (true) {
+        throw new RunStopped(AnswerStatus::Failed, match (true) {
             $e instanceof InvalidApiKeyException => 'The AI system rejected the key.',
             $e instanceof InsufficientCreditsException => 'The account at the AI provider has no credit left.',
             $e instanceof RateLimitedException => 'The AI system is receiving too many requests. Please try again later.',

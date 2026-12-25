@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Enums;
+
+/** Columns of the product table on a form. Their headings in all languages: config/forms.php. */
+enum TableColumn: string
+{
+    use HasValues;
+
+    case Description = 'description';
+    case Quantity = 'quantity';
+    case Unit = 'unit';
+    case Price = 'price';
+    case Amount = 'amount';
+    case Ordered = 'ordered';
+    case Delivered = 'delivered';
+
+    /** @return list<self> columns with numbers */
+    public static function numbers(): array
+    {
+        return [self::Quantity, self::Price, self::Amount, self::Ordered, self::Delivered];
+    }
+}

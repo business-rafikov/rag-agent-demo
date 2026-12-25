@@ -2,6 +2,8 @@
 
 namespace App\Ai;
 
+use App\Enums\AnswerStatus;
+use App\Enums\MessageRole;
 use App\Support\Highlight;
 use Illuminate\Support\Facades\DB;
 
@@ -28,12 +30,12 @@ final class SavedAnswers
 
         return DB::transaction(function () use ($user, $entry, $text, $citations) {
             // Opening the same answer again replaces the old copy.
-            DB::table('conversations as c')->join('messages as m', 'm.conversation_id', '=', 'c.id')->where('c.user_id', $user)->where('c.title', $entry['question'])->where('m.status', 'saved')
-                ->whereRaw('(SELECT COUNT(*) FROM messages x WHERE x.conversation_id = c.id) = 2')->pluck('c.id')->each(fn ($id) => DB::table('conversations')->where('id', $id)->delete());
+            DB::table('conversations as c')->join('messages as m', 'm.conversation_id', '=', 'c.id')->where('c.user_id', $user)->where('c.title', $entry['question'])->where('m.status', AnswerStatus::Saved)
+                ->where(DB::table('messages as x')->whereColumn('x.conversation_id', 'c.id')->selectRaw('COUNT(*)'), 2)->pluck('c.id')->each(fn ($id) => DB::table('conversations')->where('id', $id)->delete());
             $now = ['created_at' => now(), 'updated_at' => now()];
             $id = DB::table('conversations')->insertGetId(['user_id' => $user, 'title' => $entry['question']] + $now);
-            DB::table('messages')->insert(['conversation_id' => $id, 'role' => 'user', 'content' => $entry['question'], 'lang' => $entry['lang']] + $now);
-            $message = DB::table('messages')->insertGetId(['conversation_id' => $id, 'role' => 'assistant', 'content' => $text, 'lang' => $entry['lang'], 'status' => 'saved'] + $now);
+            DB::table('messages')->insert(['conversation_id' => $id, 'role' => MessageRole::User, 'content' => $entry['question'], 'lang' => $entry['lang']] + $now);
+            $message = DB::table('messages')->insertGetId(['conversation_id' => $id, 'role' => MessageRole::Assistant, 'content' => $text, 'lang' => $entry['lang'], 'status' => AnswerStatus::Saved] + $now);
             foreach ($citations as $i => $citation) {
                 DB::table('citations')->insert(['message_id' => $message, 'number' => $i + 1] + $citation);
             }

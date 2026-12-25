@@ -4,33 +4,33 @@ namespace App\Company;
 
 use Illuminate\Support\Facades\DB;
 
-/** The only tables that SQL written by the AI model can read: views in the schema "agent". */
+/** The only tables that SQL written by the AI model can read: views in the schema "agent". Which ones: config/agent.php. */
 final class AgentViews
 {
-    public const COMPANY = [
-        'suppliers', 'supplier_aliases', 'products', 'orders', 'order_lines', 'invoices', 'invoice_lines', 'payments', 'cash_ledger',
-        'properties', 'units', 'leases', 'sales', 'employees', 'employment_contracts', 'timesheets', 'payroll', 'payroll_deductions', 'trainings',
-    ];
-
-    private const DOCUMENTS = [
-        'documents' => 'SELECT id, path, type, title, doc_number, doc_date, valid_from, valid_to, version, is_draft, languages, supplier_id, property_id, employee_id, ocr_confidence FROM docs.documents WHERE status = "ready"',
-        'doc_parties' => 'SELECT id, document_id, page, role, name, tax_number, uncertain FROM docs.doc_parties',
-        'doc_lines' => 'SELECT id, document_id, page, position, description, product_id, unit, quantity_ordered, quantity, unit_price, amount, uncertain FROM docs.doc_lines',
-        'doc_totals' => 'SELECT document_id, page, order_number, delivery_note_number, service_from, service_to, subtotal, vat, total, uncertain FROM docs.doc_totals',
-    ];
-
+    /** @return list<string> */
     public static function names(): array
     {
-        return [...self::COMPANY, ...array_keys(self::DOCUMENTS)];
+        return [...config('agent.company_tables'), ...array_keys(config('agent.document_views'))];
+    }
+
+    /** Whether a record of this view can be a source. It needs a number of its own. */
+    public static function isCitable(string $name): bool
+    {
+        return in_array($name, self::names(), true) && in_array('id', config('agent.document_views')[$name]['columns'] ?? ['id'], true);
     }
 
     public static function create(): void
     {
-        foreach (self::COMPANY as $table) {
-            DB::unprepared("CREATE OR REPLACE SQL SECURITY DEFINER VIEW agent.$table AS SELECT * FROM company.$table");
+        $queries = [];
+        foreach (config('agent.company_tables') as $name) {
+            $queries[$name] = DB::table("company.$name");
         }
-        foreach (self::DOCUMENTS as $name => $sql) {
-            DB::unprepared("CREATE OR REPLACE SQL SECURITY DEFINER VIEW agent.$name AS $sql");
+        foreach (config('agent.document_views') as $name => $view) {
+            $queries[$name] = DB::table("docs.$name")->select($view['columns'])->where($view['only'] ?? []);
+        }
+        foreach ($queries as $name => $query) {
+            // Laravel has no method to create a view.
+            DB::unprepared("CREATE OR REPLACE SQL SECURITY DEFINER VIEW agent.$name AS ".$query->toRawSql());
         }
     }
 

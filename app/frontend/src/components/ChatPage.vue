@@ -1,7 +1,8 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { api, ask } from '../api'
-import { direction, LANGUAGES } from '../text'
+import { AnswerStatus, MessageRole, StepState, StreamEvent } from '../enums'
+import { labels, languageList } from '../labels'
 import ChatMessage from './ChatMessage.vue'
 import FilterPanel from './FilterPanel.vue'
 
@@ -66,25 +67,25 @@ async function send(text = question.value) {
   text = text.trim()
   if (!text || running.value || [...text].length > limit.value) return
   error.value = null
-  running.value = reactive({ role: 'assistant', content: '', steps: [], citations: [], status: 'running' })
-  messages.value.push({ role: 'user', content: text })
+  running.value = reactive({ role: MessageRole.Assistant, content: '', steps: [], citations: [], status: AnswerStatus.Running })
+  messages.value.push({ role: MessageRole.User, content: text })
   scroll()
   cancel = new AbortController()
   let finished = false
   try {
     await ask({ question: text, conversation_id: current.value, filters: filters.value }, (event, data) => {
       const answer = running.value
-      if (event === 'start') {
+      if (event === StreamEvent.Start) {
         current.value = data.conversation_id
         answer.lang = data.lang
         question.value = ''
-      } else if (event === 'step') {
+      } else if (event === StreamEvent.Step) {
         const last = answer.steps.at(-1)
-        if (last?.state === 'running') answer.steps[answer.steps.length - 1] = data
+        if (last?.state === StepState.Running) answer.steps[answer.steps.length - 1] = data
         else answer.steps.push(data)
-      } else if (event === 'text') {
+      } else if (event === StreamEvent.Text) {
         answer.content += data.text
-      } else if (event === 'done') {
+      } else if (event === StreamEvent.Done) {
         messages.value.push(data.message)
         finished = true
       }
@@ -138,7 +139,7 @@ async function saved(position) {
         <div v-if="!messages.length" class="welcome">
           <h1>What do you want to know?</h1>
           <p>
-            You review Meridian Habitat Group, an invented construction and property company, after a change of ownership. Ask in English, French, Arabic, Hindi, Russian, Chinese, Khmer or Amharic.
+            You review {{ labels.company }}, an invented construction and property company, after a change of ownership. Ask in {{ languageList() }}.
             Answers name their sources. The assistant reports possible violations; it does not decide who is guilty.
           </p>
           <p v-if="state.ai.problem" class="notice">
@@ -146,14 +147,14 @@ async function saved(position) {
           </p>
           <ul class="examples">
             <li v-for="e in state.examples" :key="e.position">
-              <button type="button" class="card" :lang="e.lang" :dir="direction(e.lang)" @click="state.ai.problem ? saved(e.position) : (question = e.question)">{{ e.question }}</button>
-              <button type="button" class="plain" @click="saved(e.position)">Saved answer · {{ LANGUAGES[e.lang] }}</button>
+              <button type="button" class="card" :lang="e.lang" :dir="labels.directions[e.lang]" @click="state.ai.problem ? saved(e.position) : (question = e.question)">{{ e.question }}</button>
+              <button type="button" class="plain" @click="saved(e.position)">Saved answer · {{ labels.languages[e.lang] }}</button>
             </li>
           </ul>
         </div>
         <ChatMessage v-for="(m, i) in messages" :key="m.id ?? `new-${i}`" :message="m" :source="source" @open="emit('open', $event)" />
         <ChatMessage v-if="running" :message="running" />
-        <p v-if="error" class="notice bad" role="alert">{{ error.message }}<template v-if="['off', 'budget'].includes(error.status)"> The example questions have saved answers: choose “New question”.</template></p>
+        <p v-if="error" class="notice bad" role="alert">{{ error.message }}<template v-if="[AnswerStatus.Off, AnswerStatus.Budget].includes(error.status)"> The example questions have saved answers: choose “New question”.</template></p>
       </div>
       <form class="ask" @submit.prevent="send()">
         <textarea v-model="question" dir="auto" rows="2" placeholder="Ask about the documents and records" aria-label="Question" :disabled="!!running" @keydown.enter.exact.prevent="!$event.isComposing && send()" />

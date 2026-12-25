@@ -1,6 +1,9 @@
 <?php
 
-/** Settings of the demo. Meaning and defaults: claude/main/ai.md and claude/main/security.md. */
+/**
+ * Settings of the demo. Meaning and defaults: claude/main/ai.md and claude/main/security.md.
+ * Other settings: providers.php, agent.php, languages.php, documents.php, forms.php, company.php.
+ */
 return [
     'ai' => [
         'provider' => env('AI_PROVIDER', 'anthropic'),
@@ -9,8 +12,6 @@ return [
         'base_url' => env('AI_BASE_URL'),
         'enabled' => env('AI_ENABLED', true),
         'timeout' => env('AI_TIMEOUT_SECONDS', 180),
-        // Only for Ollama: size of the conversation that the model can read at once, in tokens.
-        'context_tokens' => (int) env('AI_CONTEXT_TOKENS', 24576),
         'prices' => [
             'input' => env('AI_PRICE_INPUT', 4.00),
             'output' => env('AI_PRICE_OUTPUT', 20.00),
@@ -35,13 +36,28 @@ return [
         'retries' => (int) env('AI_MAX_RETRIES', 1),
         'sql_rows' => 100,
         'sql_seconds' => 5,
+        'findings_per_question' => 5,
     ],
 
     'embeddings' => [
-        'url' => env('MODELS_URL', 'http://127.0.0.1:11434'),
+        'url' => env('MODELS_URL'),
         'model' => env('EMBEDDING_MODEL', 'bge-m3'),
         'dimensions' => 1024,
+        'table' => 'docs.embeddings_bge_m3',
         'path' => env('EMBEDDINGS_PATH', base_path('../embeddings')),
+        'part_bytes' => 40 * 1024 * 1024,
+    ],
+
+    'search' => [
+        // Best passages taken from each index before the lists are merged
+        'candidates' => 30,
+        // Reduces the advantage of the first places when lists are merged; 60 is the usual value.
+        'rank_constant' => 60,
+        // Meaning counts twice as much as one keyword list, because it works across languages. Codes such as "PO-2024-4667" count most.
+        'weights' => ['meaning' => 2.0, 'codes' => 3.0, 'words' => 1.0],
+        // Drafts and documents not valid on the date in question move down by this factor.
+        'doubtful' => 0.6,
+        'results' => 8,
     ],
 
     'import' => [
@@ -51,9 +67,17 @@ return [
         'max_file_bytes' => 50 * 1024 * 1024,
         'max_pages' => 200,
         'seconds_per_file' => 300,
+        'ocr_dpi' => 200,
+        // Length of a passage in characters
+        'passage' => ['max' => 1600, 'min' => 60],
+        // Similarity from 0 to 1 from which two spellings count as the same
+        'similarity' => ['label' => 0.93, 'label_in_scan' => 0.72, 'supplier' => 0.82, 'product' => 0.8],
         // Increase after a change in how files are read; all documents are then imported again.
         'version' => 2,
     ],
+
+    // Everything that exists only in this installation, in the order in which it can be restored. The rest is rebuilt from the repository.
+    'backup_tables' => ['users', 'conversations', 'messages', 'citations', 'agent_runs', 'agent_steps', 'budget_periods', 'budget_reservations', 'usage_counters', 'findings', 'finding_evidence'],
 
     'state' => env('STATE_PATH', storage_path('app')),
 ];

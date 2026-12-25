@@ -2,14 +2,14 @@
 
 namespace App\Search;
 
+use App\Enums\KeywordIndex;
+use App\Languages\Language;
 use App\Support\Text;
 use Illuminate\Support\Facades\DB;
 
 /** Fills the search tables. */
 final class Index
 {
-    public const VECTORS = 'docs.embeddings_bge_m3';
-
     /** Text sent to the embedding model: the passage with a short description of its document. */
     public static function embeddingText(object $document, string $passage): string
     {
@@ -20,27 +20,32 @@ final class Index
 
     public static function row(int $chunk, string $text): array
     {
-        $hasAmharic = (bool) preg_match('/\p{Ethiopic}/u', $text);
+        $row = ['chunk_id' => $chunk, 'body' => self::normalise($text), 'rules_version' => self::rulesVersion()];
+        foreach (Language::custom() as $script => $language) {
+            $row += preg_match("/\\p{{$script}}/u", $text) ? $language->columns($text) : [];
+        }
 
-        return [
-            'chunk_id' => $chunk, 'body' => self::normalise($text),
-            'amharic_exact' => $hasAmharic ? Amharic::exact($text) : null, 'amharic_loose' => $hasAmharic ? Amharic::loose($text) : null, 'rules_version' => Amharic::VERSION,
-        ];
+        return $row;
+    }
+
+    /** Changes when the rules of any language with its own code change. */
+    private static function rulesVersion(): int
+    {
+        return array_sum(array_map(fn ($language) => $language->version(), Language::custom()));
     }
 
     /** The same preparation for passages and for search words. */
     public static function normalise(string $text): string
     {
         $text = Text::asciiDigits(Text::clean($text));
-        // Arabic: different spellings of the same letter, short vowels, stretching
-        $text = strtr($text, ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ى' => 'ي', 'ة' => 'ه', 'ـ' => '']);
+        $text = strtr($text, array_merge(...array_values(Language::all('same_letters'))));
 
-        return preg_replace('/[\x{064b}-\x{0652}]/u', '', $text);
+        return preg_replace(array_values(Language::all('ignored_letters')), '', $text);
     }
 
     public static function isSpaceless(string $text): bool
     {
-        return (bool) preg_match('/[\p{Han}\p{Khmer}]/u', $text);
+        return (bool) preg_match('/'.Language::letterOf(Language::inIndex(KeywordIndex::Spaceless)).'/u', $text);
     }
 
     /**
@@ -75,12 +80,12 @@ final class Index
         return ['added' => count($add), 'removed' => count($remove)];
     }
 
-    /** Rebuilds the prepared Amharic columns if their rules have changed. */
+    /** Fills the search columns again if the rules of a language have changed. */
     public static function refreshRules(): int
     {
         $db = DB::connection('app');
         $count = 0;
-        $db->table('docs.search_text')->where('rules_version', '<>', Amharic::VERSION)->orderBy('chunk_id')->pluck('chunk_id')->chunk(200)->each(function ($ids) use ($db, &$count) {
+        $db->table('docs.search_text')->where('rules_version', '<>', self::rulesVersion())->orderBy('chunk_id')->pluck('chunk_id')->chunk(200)->each(function ($ids) use ($db, &$count) {
             foreach ($db->table('docs.chunks')->whereIn('id', $ids)->pluck('text', 'id') as $id => $text) {
                 $db->table('docs.search_text')->where('chunk_id', $id)->update(self::row($id, $text));
                 $count++;

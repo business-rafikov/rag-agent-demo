@@ -2,6 +2,10 @@
 
 namespace App\Ai;
 
+use App\Enums\AnswerStatus;
+use App\Enums\StepKind;
+use App\Enums\StepState;
+use App\Enums\StreamEvent;
 use App\Search\Filters;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -34,27 +38,27 @@ final class Run
 
     private int $stepNumber = 0;
 
-    /** @param Closure(string, array): void $emit sends an event to the browser */
+    /** @param Closure(StreamEvent, array): void $emit sends an event to the browser */
     public function __construct(
         public readonly int $id, public readonly int $user, public readonly string $question, public readonly string $language, public readonly Filters $filters, private Closure $emit,
     ) {}
 
-    public function emit(string $event, array $data): void
+    public function emit(StreamEvent $event, array $data): void
     {
         ($this->emit)($event, $data);
     }
 
     /** Runs a tool, writes the step to the log and returns the result as limited text. */
-    public function tool(string $name, array $input, Closure $work): string
+    public function tool(StepKind $tool, array $input, Closure $work): string
     {
-        $key = $name.json_encode($input);
+        $key = $tool->value.json_encode($input);
         if (isset($this->calls[$key])) {
-            $this->stop = new RunStopped('incomplete', 'The agent repeated the same step and was stopped. The answer is incomplete.');
+            $this->stop = new RunStopped(AnswerStatus::Incomplete, 'The agent repeated the same step and was stopped. The answer is incomplete.');
 
             return '{"error": "This call was already made."}';
         }
         $this->calls[$key] = true;
-        $this->emit('step', ['tool' => $name, 'state' => 'running', 'input' => $this->short($input)]);
+        $this->emit(StreamEvent::Step, ['tool' => $tool, 'state' => StepState::Running, 'input' => $this->short($input)]);
         $start = microtime(true);
         $error = null;
         try {
@@ -68,14 +72,14 @@ final class Run
             $result = new ToolResult(['error' => 'The tool failed.'], 'The tool failed');
             $error = mb_substr(class_basename($e).': '.$e->getMessage(), 0, 1000);
         }
-        $this->searched = $this->searched || (! $error && ! in_array($name, ['calculate', 'save_finding'], true));
-        $this->log($name, $input, $result->summary, $result->documents, round((microtime(true) - $start) * 1000), $error);
-        $this->emit('step', ['tool' => $name, 'state' => $error ? 'error' : 'done', 'input' => $this->short($input), 'summary' => $result->summary, 'documents' => $this->documents($result->documents)]);
+        $this->searched = $this->searched || (! $error && $tool->readsSources());
+        $this->log($tool, $input, $result->summary, $result->documents, round((microtime(true) - $start) * 1000), $error);
+        $this->emit(StreamEvent::Step, ['tool' => $tool, 'state' => $error ? StepState::Error : StepState::Done, 'input' => $this->short($input), 'summary' => $result->summary, 'documents' => $this->documents($result->documents)]);
 
         return $result->text((int) config('demo.limits.tool_result_chars'));
     }
 
-    public function log(string $kind, ?array $input, ?string $summary, array $documents, float $ms, ?string $error = null, array $usage = []): void
+    public function log(StepKind $kind, ?array $input, ?string $summary, array $documents, float $ms, ?string $error = null, array $usage = []): void
     {
         DB::table('agent_steps')->insert([
             'agent_run_id' => $this->id, 'number' => ++$this->stepNumber, 'kind' => $kind, 'input' => $input === null ? null : json_encode($input, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),

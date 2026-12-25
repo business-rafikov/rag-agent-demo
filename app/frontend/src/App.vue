@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
 import { api } from './api'
+import { labels } from './labels'
 import AdminPage from './components/AdminPage.vue'
 import ChatPage from './components/ChatPage.vue'
 import FindingsPage from './components/FindingsPage.vue'
@@ -17,7 +18,9 @@ let timer
 async function load() {
   clearTimeout(timer)
   try {
-    state.value = await api('state')
+    const result = await api('state')
+    Object.assign(labels, result.labels)
+    state.value = result
     error.value = ''
   } catch (e) {
     error.value = e.message

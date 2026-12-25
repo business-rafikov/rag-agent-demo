@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\DocumentFormat;
+use App\Enums\DocumentStatus;
 use App\Import\Importer;
 use App\Import\ProductLinker;
 use App\Search\Embedder;
@@ -38,7 +40,7 @@ class Import extends Command
         // Records of the company can change which supplier a document belongs to, so their hash counts too.
         $records = DB::table('docs.import_state')->where('name', 'company_records')->value('value');
         $sameRecords = $records === DB::table('docs.import_state')->where('name', 'documents_read_with_records')->value('value');
-        $todo = array_values(array_filter($files, fn ($path) => ! $sameRecords || ! isset($known[$path]) || $known[$path]->status === 'failed'
+        $todo = array_values(array_filter($files, fn ($path) => ! $sameRecords || ! isset($known[$path]) || $known[$path]->status === DocumentStatus::Failed->value
             || (int) $known[$path]->reader_version !== config('demo.import.version')
             || $known[$path]->hash !== hash_file('sha256', Importer::root().'/'.$path)));
         $this->state('documents_total', count($files));
@@ -51,7 +53,7 @@ class Import extends Command
         }
         Index::refreshRules();
         $changes = Index::syncSpaceless();
-        $this->info("Keyword search for Chinese and Khmer: {$changes['added']} passages added, {$changes['removed']} removed");
+        $this->info("Keyword search for languages without spaces: {$changes['added']} passages added, {$changes['removed']} removed");
         $ok = $this->option('no-embeddings') || $this->embed();
         $this->info('Import finished'.($failed ? ", $failed files could not be read" : ''));
 
@@ -64,7 +66,7 @@ class Import extends Command
         $root = Importer::root();
         $files = [];
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)) as $file) {
-            if ($file->isFile() && ! $file->isLink() && in_array(strtolower($file->getExtension()), Importer::EXTENSIONS, true)) {
+            if ($file->isFile() && ! $file->isLink() && DocumentFormat::ofFile($file->getFilename())) {
                 $files[] = substr($file->getPathname(), strlen($root) + 1);
             }
         }
@@ -98,7 +100,7 @@ class Import extends Command
                 unset($running[$path]);
                 if (! $process->isSuccessful()) {
                     $failed++;
-                    $row = DB::table('docs.documents')->where('path', $path)->where('status', 'failed')->where('hash', hash_file('sha256', Importer::root().'/'.$path))->first();
+                    $row = DB::table('docs.documents')->where('path', $path)->where('status', DocumentStatus::Failed)->where('hash', hash_file('sha256', Importer::root().'/'.$path))->first();
                     if (! $row || $error) {
                         $importer->fail($path, $error ?? 'The program for reading files stopped: '.trim($process->getErrorOutput().$process->getOutput()));
                     }
@@ -116,7 +118,7 @@ class Import extends Command
 
     private function embed(): bool
     {
-        $missing = DB::table('docs.chunks as c')->join('docs.documents as d', 'd.id', '=', 'c.document_id')->leftJoin(Index::VECTORS.' as e', 'e.chunk_id', '=', 'c.id')
+        $missing = DB::table('docs.chunks as c')->join('docs.documents as d', 'd.id', '=', 'c.document_id')->leftJoin(config('demo.embeddings.table').' as e', 'e.chunk_id', '=', 'c.id')
             ->whereNull('e.chunk_id')->orderBy('c.id')->get(['c.id', 'c.text', 'c.content_hash', 'd.type', 'd.title', 'd.doc_number', 'd.doc_date']);
         if ($missing->isEmpty()) {
             return true;
@@ -153,7 +155,8 @@ class Import extends Command
 
     private function store(object $chunk, string $vector): void
     {
-        DB::insert('INSERT INTO '.Index::VECTORS.' (chunk_id, content_hash, embedding) VALUES (?, ?, UNHEX(?))', [$chunk->id, $chunk->content_hash, bin2hex($vector)]);
+        // Raw SQL: vectors are bytes, which cannot be sent as text.
+        DB::table(config('demo.embeddings.table'))->insert(['chunk_id' => $chunk->id, 'content_hash' => $chunk->content_hash, 'embedding' => DB::raw("x'".bin2hex($vector)."'")]);
     }
 
     private function state(string $name, string $value): void

@@ -5,6 +5,7 @@ namespace App\Tools;
 use App\Ai\Run;
 use App\Ai\ToolError;
 use App\Ai\ToolResult;
+use App\Enums\StepKind;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
@@ -14,8 +15,13 @@ abstract class BaseTool implements Tool
 {
     public function __construct(protected Run $run) {}
 
+    abstract protected function kind(): StepKind;
+
     /** Name as the AI model sees it. */
-    abstract public function name(): string;
+    public function name(): string
+    {
+        return $this->kind()->value;
+    }
 
     abstract protected function run(array $input): ToolResult;
 
@@ -24,7 +30,7 @@ abstract class BaseTool implements Tool
 
     public function description(): string
     {
-        return (require resource_path('prompts/tools.php'))[$this->name()];
+        return strtr((require resource_path('prompts/tools.php'))[$this->name()], ['{currency}' => config('company.currency')]);
     }
 
     public function handle(Request $request): string
@@ -33,7 +39,7 @@ abstract class BaseTool implements Tool
         $input = array_filter($request->all(), fn ($v) => $v !== null && $v !== '' && $v !== []);
         ksort($input);
 
-        return $this->run->tool($this->name(), $input, function (array $input) {
+        return $this->run->tool($this->kind(), $input, function (array $input) {
             $validator = Validator::make($input, $this->rules());
             if ($validator->fails()) {
                 throw new ToolError('Wrong input: '.implode(' ', $validator->errors()->all()));

@@ -7,9 +7,6 @@ use Symfony\Component\Process\Process;
 
 class Backup extends Command
 {
-    /** Everything that exists only in this installation. The rest can be rebuilt from the repository. */
-    private const TABLES = ['users', 'conversations', 'messages', 'citations', 'agent_runs', 'agent_steps', 'budget_periods', 'budget_reservations', 'usage_counters', 'findings', 'finding_evidence'];
-
     protected $signature = 'demo:backup {--restore : read a backup from standard input and replace the present data}';
 
     protected $description = 'Writes users, conversations, findings and spending to standard output';
@@ -19,7 +16,7 @@ class Backup extends Command
         $config = config('database.connections.app');
         $connect = ['--ssl=0', '-h', $config['host'], '-P', (string) $config['port'], '-u', $config['username']];
         $restore = $this->option('restore');
-        $process = new Process($restore ? ['mariadb', ...$connect, 'app'] : ['mariadb-dump', ...$connect, '--single-transaction', '--skip-lock-tables', '--no-create-info', '--replace', '--complete-insert', '--skip-triggers', 'app', ...self::TABLES],
+        $process = new Process($restore ? ['mariadb', ...$connect, 'app'] : ['mariadb-dump', ...$connect, '--single-transaction', '--skip-lock-tables', '--no-create-info', '--replace', '--complete-insert', '--skip-triggers', 'app', ...config('demo.backup_tables')],
             env: ['MYSQL_PWD' => $config['password']], timeout: 600);
         if ($restore) {
             $input = stream_get_contents(STDIN);
@@ -28,7 +25,7 @@ class Backup extends Command
 
                 return self::FAILURE;
             }
-            $empty = implode('', array_map(fn ($t) => "DELETE FROM `$t`;\n", array_reverse(self::TABLES)));
+            $empty = implode('', array_map(fn ($t) => "DELETE FROM `$t`;\n", array_reverse(config('demo.backup_tables'))));
             $process->setInput("SET FOREIGN_KEY_CHECKS=0;\nSTART TRANSACTION;\n$empty$input\nCOMMIT;\n");
         }
         $process->run(fn ($type, $data) => fwrite($type === Process::ERR ? STDERR : STDOUT, $data));

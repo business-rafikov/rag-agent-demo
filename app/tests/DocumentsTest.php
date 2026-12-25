@@ -3,11 +3,11 @@
 namespace Tests;
 
 use App\Ai\SavedAnswers;
+use App\Languages\Language;
 use App\Search\Filters;
 use App\Search\Search;
 use App\Support\Calculator;
 use App\Support\Highlight;
-use App\Support\Language;
 use App\Support\Text;
 use Illuminate\Support\Facades\DB;
 
@@ -40,7 +40,7 @@ class DocumentsTest extends TestCase
         $user = $this->user();
         $this->actingAs($user);
         $examples = $this->getJson('/api/state')->json('examples');
-        $this->assertSame(array_keys(Language::NAMES), array_values(array_intersect(array_keys(Language::NAMES), array_column($examples, 'lang'))));
+        $this->assertSame(Language::codes(), array_values(array_intersect(Language::codes(), array_column($examples, 'lang'))));
         foreach (require resource_path('data/examples.php') as $i => $entry) {
             [, $citations, $wrong] = app(SavedAnswers::class)->resolve($entry['answer']);
             $this->assertSame([], $wrong);

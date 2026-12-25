@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Ai\Budget;
 use App\Ai\Connector;
+use App\Enums\DocumentStatus;
 use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
@@ -14,8 +15,8 @@ class AdminController extends Controller
             'provider' => $connector->provider(), 'model' => $connector->model(), 'problem' => $connector->problem(), 'free' => $connector->isFree(), 'prices' => $connector->prices(),
             'budget' => $budget->status(),
             'limits' => ['cost_per_question' => $connector->limit('cost_per_question')] + config('demo.limits'),
-            'documents' => DB::table('docs.documents')->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status'),
-            'failed_documents' => DB::table('docs.documents')->where('status', 'failed')->limit(50)->get(['path', 'error']),
+            'documents' => DB::table('docs.documents')->pluck('status')->countBy(),
+            'failed_documents' => DB::table('docs.documents')->where('status', DocumentStatus::Failed)->limit(50)->get(['path', 'error']),
         ];
     }
 

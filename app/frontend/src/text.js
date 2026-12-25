@@ -12,20 +12,6 @@ export function render(text) {
     .replaceAll('</table>', '</table></div>')
 }
 
-export const direction = (lang) => (lang === 'ar' ? 'rtl' : 'ltr')
-
-export const TYPES = {
-  invoice: 'Invoice', einvoice: 'Electronic invoice', delivery_note: 'Delivery note', email: 'E-mail',
-  contract: 'Contract', price_list: 'Price list', rule: 'Company rule', law: 'Law',
-}
-
-export const LANGUAGES = { en: 'English', fr: 'French', ar: 'Arabic', hi: 'Hindi', ru: 'Russian', zh: 'Chinese', km: 'Khmer', am: 'Amharic' }
-
-export const TOOLS = {
-  search_documents: 'Searched documents', get_document: 'Opened a document', query_database: 'Asked the database',
-  compare_documents: 'Compared documents', calculate: 'Calculated', save_finding: 'Proposed a finding',
-}
-
 export const money = (value) => (value == null ? '' : Number(value).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
 
 /** The server sends UTC without a mark. */

@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref, watch } from 'vue'
 import { api } from '../api'
-import { LANGUAGES, TYPES } from '../text'
+import { labels } from '../labels'
 
 /** Filters for the search. The backend applies them to every search of the agent. */
 const filters = defineModel({ type: Object })
@@ -44,12 +44,12 @@ function reset() {
   <section>
     <h2>Search only in <button v-if="Object.keys(active()).length" type="button" class="plain" @click="reset">Reset</button></h2>
     <div class="types">
-      <label v-for="(label, type) in TYPES" :key="type"><input v-model="values.types" type="checkbox" :value="type" /> {{ label }}</label>
+      <label v-for="(label, type) in labels.document_types" :key="type"><input v-model="values.types" type="checkbox" :value="type" /> {{ label }}</label>
     </div>
     <div class="fields">
       <label>From <input v-model="values.date_from" type="date" /></label>
       <label>To <input v-model="values.date_to" type="date" /></label>
-      <label>Language <select v-model="values.language"><option value="">All</option><option v-for="(label, code) in LANGUAGES" :key="code" :value="code">{{ label }}</option></select></label>
+      <label>Language <select v-model="values.language"><option value="">All</option><option v-for="(label, code) in labels.languages" :key="code" :value="code">{{ label }}</option></select></label>
       <label>Property <select v-model="values.property_id"><option value="">All</option><option v-for="p in options.properties" :key="p.id" :value="p.id">{{ p.name }}</option></select></label>
       <label class="wide">Supplier <select v-model="values.supplier_id"><option value="">All</option><option v-for="s in options.suppliers" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
     </div>

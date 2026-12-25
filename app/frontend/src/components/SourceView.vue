@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { api } from '../api'
-import { LANGUAGES, TYPES } from '../text'
+import { labels } from '../labels'
 import PdfView from './PdfView.vue'
 
 const props = defineProps({ source: Object })
@@ -44,10 +44,10 @@ function parts(page) {
         <h2 v-if="document">{{ document.path }}</h2>
         <h2 v-else-if="data?.record">Record {{ data.record.table }} {{ data.record.id }}</h2>
         <p v-if="document" class="soft small">
-          {{ TYPES[document.type] }}<template v-if="document.doc_date"> · {{ document.doc_date }}</template>
+          {{ labels.document_types[document.type] }}<template v-if="document.doc_date"> · {{ document.doc_date }}</template>
           <template v-if="document.valid_from"> · valid from {{ document.valid_from }}<template v-if="document.valid_to"> to {{ document.valid_to }}</template></template>
           <template v-if="document.version"> · version {{ document.version }}</template>
-          <template v-if="document.languages"> · {{ document.languages.split(',').map((l) => LANGUAGES[l]).join(', ') }}</template>
+          <template v-if="document.languages"> · {{ document.languages.split(',').map((l) => labels.languages[l]).join(', ') }}</template>
           <strong v-if="document.is_draft"> · Draft, not signed</strong>
         </p>
       </div>

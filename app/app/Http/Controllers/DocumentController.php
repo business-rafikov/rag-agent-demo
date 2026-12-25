@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Company\AgentViews;
+use App\Enums\DocumentFormat;
+use App\Enums\DocumentStatus;
 use App\Search\Filters;
 use App\Support\Highlight;
 use Illuminate\Http\Request;
@@ -11,11 +13,6 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DocumentController extends Controller
 {
-    private const MIME = [
-        'pdf' => 'application/pdf', 'eml' => 'message/rfc822', 'xml' => 'application/xml', 'csv' => 'text/csv',
-        'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    ];
-
     public function index(Request $request): array
     {
         $query = Filters::make($request->query())->apply(DB::table('docs.documents as d'));
@@ -23,6 +20,7 @@ class DocumentController extends Controller
             $like = '%'.addcslashes(mb_substr($request->query('name'), 0, 100), '%_\\').'%';
             $query->where(fn ($q) => $q->where('d.path', 'like', $like)->orWhere('d.title', 'like', $like)->orWhere('d.doc_number', 'like', $like));
         }
+        // Raw SQL: Laravel has no method for the first value that is not empty.
         $page = $query->orderByDesc(DB::raw('COALESCE(d.doc_date, d.valid_from)'))->orderBy('d.id')->paginate(50, ['d.id', 'd.path', 'd.type', 'd.title', 'd.doc_number', 'd.doc_date', 'd.languages', 'd.is_draft']);
 
         return ['total' => $page->total(), 'pages' => $page->lastPage(), 'documents' => $page->items()];
@@ -38,11 +36,11 @@ class DocumentController extends Controller
         $document = DB::table('docs.documents')->where('id', $id)->first(['path', 'format']) ?? abort(404);
         $root = realpath(config('demo.import.dataset').'/documents');
         $file = realpath("$root/{$document->path}");
-        abort_unless($file !== false && str_starts_with($file, $root.'/') && isset(self::MIME[$document->format]), 404);
-        $response = response()->file($file, ['Content-Type' => self::MIME[$document->format], 'Cache-Control' => 'private, max-age=600']);
+        abort_unless($file !== false && str_starts_with($file, $root.'/') && ($format = DocumentFormat::tryFrom($document->format)), 404);
+        $response = response()->file($file, ['Content-Type' => $format->mime(), 'Cache-Control' => 'private, max-age=600']);
 
         // Only PDF is shown in the browser. Other formats are saved, never opened as a page of this site.
-        return $response->setContentDisposition($document->format === 'pdf' ? 'inline' : 'attachment', basename($document->path));
+        return $response->setContentDisposition($format === DocumentFormat::Pdf ? 'inline' : 'attachment', basename($document->path));
     }
 
     public function citation(Request $request, int $id): array
@@ -68,14 +66,14 @@ class DocumentController extends Controller
 
             return ['record' => ['table' => $source->record_table, 'id' => $source->record_id, 'values' => DB::connection('agent')->table($source->record_table)->where('id', $source->record_id)->first() ?? abort(404, 'This record no longer exists.')]];
         }
-        $id = DB::table('docs.documents')->where('path', $source->document_path)->where('status', 'ready')->value('id') ?? abort(404, 'This document no longer exists.');
+        $id = DB::table('docs.documents')->where('path', $source->document_path)->where('status', DocumentStatus::Ready)->value('id') ?? abort(404, 'This document no longer exists.');
 
         return $this->document($id) + ['highlight' => $this->locate($id, $source->chunk_id, $source->quote)];
     }
 
     private function document(int $id): array
     {
-        $document = DB::table('docs.documents as d')->leftJoin('company.suppliers as s', 's.id', '=', 'd.supplier_id')->where('d.id', $id)->where('d.status', 'ready')
+        $document = DB::table('docs.documents as d')->leftJoin('company.suppliers as s', 's.id', '=', 'd.supplier_id')->where('d.id', $id)->where('d.status', DocumentStatus::Ready)
             ->first(['d.id', 'd.path', 'd.type', 'd.format', 'd.title', 'd.doc_number', 'd.doc_date', 'd.valid_from', 'd.valid_to', 'd.version', 'd.is_draft', 'd.languages', 'd.ocr_confidence', 's.name as supplier']) ?? abort(404);
         $pages = DB::table('docs.pages')->where('document_id', $id)->orderBy('number')->get(['number', 'text', 'width', 'height']);
 

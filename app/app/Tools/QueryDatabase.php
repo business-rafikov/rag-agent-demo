@@ -5,6 +5,7 @@ namespace App\Tools;
 use App\Ai\ToolError;
 use App\Ai\ToolResult;
 use App\Company\AgentViews;
+use App\Enums\StepKind;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use PDO;
@@ -16,9 +17,9 @@ use PDOException;
  */
 class QueryDatabase extends BaseTool
 {
-    public function name(): string
+    protected function kind(): StepKind
     {
-        return 'query_database';
+        return StepKind::QueryDatabase;
     }
 
     public function description(): string

@@ -4,14 +4,16 @@ namespace App\Tools;
 
 use App\Ai\ToolError;
 use App\Ai\ToolResult;
+use App\Enums\DocumentStatus;
+use App\Enums\StepKind;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 
 class GetDocument extends BaseTool
 {
-    public function name(): string
+    protected function kind(): StepKind
     {
-        return 'get_document';
+        return StepKind::GetDocument;
     }
 
     public function schema(JsonSchema $schema): array
@@ -29,7 +31,7 @@ class GetDocument extends BaseTool
 
     protected function run(array $input): ToolResult
     {
-        $document = DB::table('docs.documents as d')->leftJoin('company.suppliers as s', 's.id', '=', 'd.supplier_id')->where('d.id', $input['document_id'])->where('d.status', 'ready')
+        $document = DB::table('docs.documents as d')->leftJoin('company.suppliers as s', 's.id', '=', 'd.supplier_id')->where('d.id', $input['document_id'])->where('d.status', DocumentStatus::Ready)
             ->first(['d.id as document_id', 'd.path as file', 'd.type', 'd.title', 'd.doc_date as date', 'd.valid_from', 'd.valid_to', 'd.version', 'd.is_draft', 'd.pages', 'd.ocr_confidence', 's.name as supplier']);
         if (! $document) {
             throw new ToolError('There is no document with this ID. IDs come from search_documents or from the column id of the table documents.');

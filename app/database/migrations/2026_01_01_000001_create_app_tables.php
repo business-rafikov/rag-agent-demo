@@ -1,5 +1,10 @@
 <?php
 
+use App\Enums\AnswerStatus;
+use App\Enums\ExportStatus;
+use App\Enums\FindingStatus;
+use App\Enums\MessageRole;
+use App\Enums\ReservationStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -53,12 +58,11 @@ return new class extends Migration
         Schema::create('messages', function (Blueprint $t) {
             $t->id();
             $t->foreignId('conversation_id')->constrained()->cascadeOnDelete();
-            $t->enum('role', ['user', 'assistant']);
+            $t->enum('role', MessageRole::values());
             $t->mediumText('content');
             $t->string('lang', 5)->nullable();
             $t->json('filters')->nullable();
-            // complete, incomplete, unverified, not_found, refused, saved, or the reason why there is no answer: off, budget, limit, failed
-            $t->string('status', 20)->default('complete');
+            $t->string('status', 20)->default(AnswerStatus::Complete);
             $t->boolean('simulated')->default(false);
             $t->timestamps();
         });
@@ -83,7 +87,7 @@ return new class extends Migration
             $t->text('question');
             $t->string('provider', 40);
             $t->string('model', 120);
-            $t->string('status', 20)->default('running');
+            $t->string('status', 20)->default(AnswerStatus::Running);
             $t->unsignedInteger('input_tokens')->default(0);
             $t->unsignedInteger('output_tokens')->default(0);
             $t->decimal('cost', 12, 6)->default(0);
@@ -97,7 +101,7 @@ return new class extends Migration
             $t->id();
             $t->foreignId('agent_run_id')->constrained()->cascadeOnDelete();
             $t->unsignedSmallInteger('number');
-            // "model" for a call of the AI system, otherwise the name of the tool
+            // App\Enums\StepKind
             $t->string('kind', 40);
             $t->json('input')->nullable();
             $t->text('summary')->nullable();
@@ -122,8 +126,7 @@ return new class extends Migration
             $t->string('month', 7);
             $t->decimal('amount', 12, 6);
             $t->decimal('actual', 12, 6)->nullable();
-            // open, settled or unknown (the result of the call is not known, so the full amount stays charged)
-            $t->string('status', 10)->default('open');
+            $t->string('status', 10)->default(ReservationStatus::Open);
             $t->timestamps();
         });
         Schema::create('usage_counters', function (Blueprint $t) {
@@ -143,8 +146,7 @@ return new class extends Migration
             $t->text('explanation');
             $t->string('law', 200)->nullable();
             $t->decimal('amount', 14, 2)->nullable();
-            // proposed by the agent; a user approves or rejects it
-            $t->enum('status', ['proposed', 'approved', 'rejected'])->default('proposed');
+            $t->enum('status', FindingStatus::values())->default(FindingStatus::Proposed);
             $t->text('comment')->nullable();
             $t->foreignId('decided_by')->nullable()->constrained('users')->nullOnDelete();
             $t->timestamp('decided_at')->nullable();
@@ -163,7 +165,7 @@ return new class extends Migration
         Schema::create('exports', function (Blueprint $t) {
             $t->id();
             $t->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $t->string('status', 10)->default('waiting');
+            $t->string('status', 10)->default(ExportStatus::Waiting);
             $t->string('file', 200)->nullable();
             $t->timestamps();
         });

@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Enums\ExportStatus;
+use App\Enums\FindingStatus;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -14,8 +16,6 @@ use Throwable;
 class ExportFindings implements ShouldQueue
 {
     use Queueable;
-
-    private const STATUS = ['proposed' => 'Not decided', 'approved' => 'Approved', 'rejected' => 'Rejected'];
 
     public function __construct(private int $export) {}
 
@@ -30,11 +30,11 @@ class ExportFindings implements ShouldQueue
         if (! $export) {
             return;
         }
-        $rows = [['No.', 'Possible violation', 'Type', 'Explanation', 'Law or rule', 'Amount (VCR)', 'Status', 'Comment', 'Evidence', 'Created (UTC)']];
+        $rows = [['No.', 'Possible violation', 'Type', 'Explanation', 'Law or rule', 'Amount ('.config('company.currency').')', 'Status', 'Comment', 'Evidence', 'Created (UTC)']];
         foreach (DB::table('findings')->where('user_id', $export->user_id)->orderBy('id')->cursor() as $f) {
             $evidence = DB::table('finding_evidence')->where('finding_id', $f->id)->orderBy('id')->get()
                 ->map(fn ($e) => $e->record_table ? "Record {$e->record_table} {$e->record_id}" : "{$e->document_path}: “{$e->quote}”")->implode("\n");
-            $rows[] = [$f->id, $f->title, $f->type, $f->explanation, $f->law, $f->amount === null ? null : (float) $f->amount, self::STATUS[$f->status], $f->comment, $evidence, $f->created_at];
+            $rows[] = [$f->id, $f->title, $f->type, $f->explanation, $f->law, $f->amount === null ? null : (float) $f->amount, FindingStatus::from($f->status)->label(), $f->comment, $evidence, $f->created_at];
         }
         $book = new Spreadsheet;
         $sheet = $book->getActiveSheet()->setTitle('Findings');
@@ -60,7 +60,7 @@ class ExportFindings implements ShouldQueue
         is_dir(self::folder()) || mkdir(self::folder(), 0775, true);
         $name = $this->export.'-'.bin2hex(random_bytes(8)).'.xlsx';
         (new Xlsx($book))->save(self::folder().'/'.$name);
-        DB::table('exports')->where('id', $this->export)->update(['status' => 'ready', 'file' => $name, 'updated_at' => now()]);
+        DB::table('exports')->where('id', $this->export)->update(['status' => ExportStatus::Ready, 'file' => $name, 'updated_at' => now()]);
         foreach (glob(self::folder().'/*.xlsx') as $old) {
             filemtime($old) < time() - 86400 && unlink($old);
         }
@@ -68,6 +68,6 @@ class ExportFindings implements ShouldQueue
 
     public function failed(?Throwable $e): void
     {
-        DB::table('exports')->where('id', $this->export)->update(['status' => 'failed', 'updated_at' => now()]);
+        DB::table('exports')->where('id', $this->export)->update(['status' => ExportStatus::Failed, 'updated_at' => now()]);
     }
 }

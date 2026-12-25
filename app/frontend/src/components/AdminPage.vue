@@ -1,6 +1,7 @@
 <script setup>
 import { onActivated, ref, watch } from 'vue'
 import { api } from '../api'
+import { labels } from '../labels'
 import { time } from '../text'
 
 const overview = ref(null)
@@ -56,7 +57,7 @@ const usd = (v) => `$${Number(v).toFixed(4)}`
                 <p v-if="run.run.error" class="bad">{{ run.run.error }}</p>
                 <ol>
                   <li v-for="s in run.steps" :key="s.id">
-                    <strong>{{ s.kind === 'model' ? 'AI call' : s.kind }}</strong> {{ s.summary }}
+                    <strong>{{ labels.steps[s.kind] ?? s.kind }}</strong> {{ s.summary }}
                     <span class="soft">{{ s.milliseconds }} ms<template v-if="s.cost !== null"> · {{ s.input_tokens }} / {{ s.output_tokens }} tokens · {{ usd(s.cost) }}</template></span>
                     <span v-if="s.error" class="bad">{{ s.error }}</span>
                     <code v-if="s.input" dir="auto">{{ s.input }}</code>

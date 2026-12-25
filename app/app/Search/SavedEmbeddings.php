@@ -8,8 +8,6 @@ namespace App\Search;
  */
 final class SavedEmbeddings
 {
-    private const PART_BYTES = 40 * 1024 * 1024;
-
     /** @return array<string, string> hash => vector */
     public function load(): array
     {
@@ -44,7 +42,7 @@ final class SavedEmbeddings
         foreach ($vectors as $hash => $vector) {
             $buffer .= hex2bin($hash).$vector;
             $count++;
-            strlen($buffer) >= self::PART_BYTES && $write();
+            strlen($buffer) >= config('demo.embeddings.part_bytes') && $write();
         }
         $buffer !== '' && $write();
         file_put_contents($this->directory().'/model.txt', config('demo.embeddings.model')."\n");

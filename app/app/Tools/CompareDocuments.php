@@ -4,6 +4,10 @@ namespace App\Tools;
 
 use App\Ai\ToolError;
 use App\Ai\ToolResult;
+use App\Enums\DocumentStatus;
+use App\Enums\DocumentType;
+use App\Enums\PassageKind;
+use App\Enums\StepKind;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -11,9 +15,9 @@ use Illuminate\Support\Facades\DB;
 /** Compares values that were read during import. The differences are calculated here, when asked; none are stored. */
 class CompareDocuments extends BaseTool
 {
-    public function name(): string
+    protected function kind(): StepKind
     {
-        return 'compare_documents';
+        return StepKind::CompareDocuments;
     }
 
     public function schema(JsonSchema $schema): array
@@ -33,13 +37,13 @@ class CompareDocuments extends BaseTool
     {
         $ids = $input['document_ids'] ?? [];
         if (isset($input['invoice_number'])) {
-            $ids = [...$ids, ...DB::table('docs.documents')->whereIn('type', ['invoice', 'einvoice'])->where('doc_number', $input['invoice_number'])->limit(3)->pluck('id')->all()];
+            $ids = [...$ids, ...DB::table('docs.documents')->whereIn('type', DocumentType::invoices())->where('doc_number', $input['invoice_number'])->limit(3)->pluck('id')->all()];
         }
         $given = $this->documents($ids);
         if ($given->isEmpty()) {
             throw new ToolError('No such document. Call search_documents with the number or the subject first, then use the document_id from its result.');
         }
-        $invoices = $given->whereIn('type', ['invoice', 'einvoice']);
+        $invoices = $given->filter(fn ($d) => DocumentType::from($d->type)->isInvoice());
         $used = $given;
         $data = [];
         if ($invoices->count() === 1) {
@@ -63,13 +67,13 @@ class CompareDocuments extends BaseTool
         $suppliers = $this->sameSuppliers($invoice->supplier_id);
 
         $notes = $invoice->order_number || $invoice->delivery_note_number
-            ? $this->documents(DB::table('docs.documents as d')->join('docs.doc_totals as t', 't.document_id', '=', 'd.id')->where('d.type', 'delivery_note')
+            ? $this->documents(DB::table('docs.documents as d')->join('docs.doc_totals as t', 't.document_id', '=', 'd.id')->where('d.type', DocumentType::DeliveryNote)
                 ->where(fn ($q) => $q->where('t.order_number', $invoice->order_number ?? '-')->orWhere('d.doc_number', $invoice->delivery_note_number ?? '-'))->pluck('d.id')->all())
             : collect();
         if ($invoice->delivery_note_number && ! $notes->contains('doc_number', $invoice->delivery_note_number)) {
             $differences[] = "Delivery note {$invoice->delivery_note_number}, named on the invoice, is not among the documents.";
         }
-        $sources = $this->documents(DB::table('docs.documents')->whereIn('type', ['contract', 'price_list'])->whereIn('supplier_id', $suppliers)->where('status', 'ready')->pluck('id')->all());
+        $sources = $this->documents(DB::table('docs.documents')->whereIn('type', DocumentType::priceSources())->whereIn('supplier_id', $suppliers)->where('status', DocumentStatus::Ready)->pluck('id')->all());
 
         $products = [];
         foreach ($invoice->lines as $line) {
@@ -91,10 +95,10 @@ class CompareDocuments extends BaseTool
             }
             $row['agreed_prices'] = $sources->flatMap(fn ($s) => $s->lines->filter($same)->map(fn ($l) => [
                 'price' => $l->unit_price, 'document_id' => $s->id, 'file' => $s->path, 'valid_from' => $s->valid_from, 'valid_to' => $s->valid_to,
-                'status' => $s->is_draft ? 'draft, not valid' : ($this->validOn($s, $date) ? "valid on $date" : "not valid on $date"),
+                'valid' => $valid = ! $s->is_draft && $this->validOn($s, $date), 'status' => $s->is_draft ? 'draft, not valid' : ($valid ? "valid on $date" : "not valid on $date"),
             ]))->sortByDesc('valid_from')->values()->all();
             // The latest valid source counts, so an amendment replaces the first contract.
-            $valid = array_values(array_filter($row['agreed_prices'], fn ($p) => str_starts_with($p['status'], 'valid')));
+            $valid = array_values(array_filter($row['agreed_prices'], fn ($p) => $p['valid']));
             if ($valid && $line->unit_price !== null) {
                 $difference = round($line->unit_price - $valid[0]['price'], 4);
                 if ($difference > 0.0005) {
@@ -114,7 +118,7 @@ class CompareDocuments extends BaseTool
             $differences[] = 'Subtotal and VAT add up to '.round($invoice->subtotal + $invoice->vat, 2).", the invoice states a total of {$invoice->total}.";
         }
 
-        $others = $this->documents(DB::table('docs.documents as d')->join('docs.doc_totals as t', 't.document_id', '=', 'd.id')->whereIn('d.type', ['invoice', 'einvoice'])->where('d.id', '<>', $invoice->id)->whereIn('d.supplier_id', $suppliers)
+        $others = $this->documents(DB::table('docs.documents as d')->join('docs.doc_totals as t', 't.document_id', '=', 'd.id')->whereIn('d.type', DocumentType::invoices())->where('d.id', '<>', $invoice->id)->whereIn('d.supplier_id', $suppliers)
             ->where(fn ($q) => $q->where('t.delivery_note_number', $invoice->delivery_note_number ?? '-')
                 ->orWhere(fn ($w) => $w->where('t.total', $invoice->total ?? -1)->where('t.service_from', $invoice->service_from)->whereNotNull('t.service_from')))->pluck('d.id')->all());
         foreach ($others as $other) {
@@ -156,7 +160,7 @@ class CompareDocuments extends BaseTool
     /** @param list<int> $ids */
     private function documents(array $ids): Collection
     {
-        $documents = DB::table('docs.documents as d')->leftJoin('docs.doc_totals as t', 't.document_id', '=', 'd.id')->whereIn('d.id', $ids)->where('d.status', 'ready')->orderBy('d.doc_date')
+        $documents = DB::table('docs.documents as d')->leftJoin('docs.doc_totals as t', 't.document_id', '=', 'd.id')->whereIn('d.id', $ids)->where('d.status', DocumentStatus::Ready)->orderBy('d.doc_date')
             ->get(['d.id', 'd.path', 'd.type', 'd.title', 'd.doc_number', 'd.doc_date', 'd.valid_from', 'd.valid_to', 'd.is_draft', 'd.supplier_id', 't.order_number', 't.delivery_note_number', 't.service_from', 't.service_to', 't.subtotal', 't.vat', 't.total', 't.uncertain']);
         $number = fn ($v) => $v === null ? null : (float) $v;
         foreach ($documents as $document) {
@@ -179,7 +183,7 @@ class CompareDocuments extends BaseTool
     {
         // Passages with the compared values, so that they can be cited.
         $passages = DB::table('docs.chunks')->where('document_id', $document->id)->orderBy('position')->limit(40)->get(['id as passage_id', 'kind', 'text'])
-            ->filter(fn ($c) => $document->type !== 'contract' || $c->kind === 'table' || preg_match('/VCR/', $c->text))->take(4);
+            ->filter(fn ($c) => $document->type !== DocumentType::Contract->value || $c->kind === PassageKind::Table->value || str_contains($c->text, config('company.currency')))->take(4);
         foreach ($passages as $passage) {
             $this->run->passages[$passage->passage_id] = true;
         }

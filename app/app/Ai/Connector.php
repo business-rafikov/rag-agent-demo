@@ -2,29 +2,22 @@
 
 namespace App\Ai;
 
-/** Settings of the AI system from .env. The rest of the code does not know which provider is used. */
+/** Settings of the AI system from .env and config/providers.php. The rest of the code does not know which provider is used. */
 final class Connector
 {
-    public const PROVIDERS = ['anthropic', 'ollama', 'openai-compatible', 'simulated'];
-
     /** Why no AI call is possible, or null if everything is set. */
     public function problem(): ?string
     {
         if (! $this->isOn()) {
             return 'The AI system is switched off.';
         }
-        $provider = $this->provider();
-        if (! in_array($provider, self::PROVIDERS, true)) {
+        if (! isset(config('providers')[$this->provider()])) {
             return 'AI_PROVIDER has an unknown value.';
         }
-        if ($provider === 'anthropic' && ! config('demo.ai.key')) {
-            return 'No key for the AI system is set.';
-        }
-        if ($provider === 'openai-compatible' && ! config('demo.ai.base_url')) {
-            return 'AI_BASE_URL is not set.';
-        }
-        if ($provider !== 'simulated' && ! config('demo.ai.model')) {
-            return 'AI_MODEL is not set.';
+        foreach (['key' => 'No key for the AI system is set.', 'base_url' => 'AI_BASE_URL is not set.', 'model' => 'AI_MODEL is not set.'] as $name => $problem) {
+            if (in_array($name, $this->setting('requires'), true) && ! config("demo.ai.$name")) {
+                return $problem;
+            }
         }
         if ($this->prices() === null) {
             return 'The prices of the AI model are missing or invalid.';
@@ -56,13 +49,37 @@ final class Connector
 
     public function model(): string
     {
-        return $this->provider() === 'simulated' ? 'simulated' : (string) config('demo.ai.model');
+        return $this->isSimulated() ? $this->provider() : (string) config('demo.ai.model');
     }
 
     /** Programs on the own computer cost nothing; no price can make them stop. */
     public function isFree(): bool
     {
-        return in_array($this->provider(), ['ollama', 'simulated'], true);
+        return (bool) $this->setting('free');
+    }
+
+    /** Runs on the own computer, so nothing is sent to others. */
+    public function isLocal(): bool
+    {
+        return (bool) $this->setting('local');
+    }
+
+    /** Fixed rules answer instead of an AI system. */
+    public function isSimulated(): bool
+    {
+        return (bool) $this->setting('simulated');
+    }
+
+    /** Whether a request can say that no tool may be used. */
+    public function canForbidTools(): bool
+    {
+        return (bool) $this->setting('can_forbid_tools');
+    }
+
+    /** @return array<string, mixed> extra values that this provider needs in every request */
+    public function options(): array
+    {
+        return $this->setting('options') ?? [];
     }
 
     /** @return array{input: float, output: float, cache_read: float, cache_write: float}|null $ per million tokens */
@@ -71,8 +88,7 @@ final class Connector
         $prices = [];
         foreach (['input', 'output', 'cache_read', 'cache_write'] as $kind) {
             $price = $this->isFree() ? 0.0 : $this->amount(config("demo.ai.prices.$kind"));
-            // A price of 0 is a mistake for a provider that is always paid.
-            if ($price === null || ($price <= 0 && $this->provider() === 'anthropic')) {
+            if ($price === null || ($price <= 0 && $this->setting('always_paid'))) {
                 return null;
             }
             $prices[$kind] = $price;
@@ -89,13 +105,14 @@ final class Connector
     /** Registers the settings with the AI library and returns the name to use there. */
     public function register(): string
     {
-        $provider = $this->provider();
-        $url = config('demo.ai.base_url') ?: match ($provider) {
-            'anthropic' => 'https://api.anthropic.com/v1', 'ollama' => config('demo.embeddings.url'), default => null
-        };
-        config(['ai.providers.demo' => ['driver' => $provider === 'simulated' ? 'ollama' : $provider, 'key' => (string) config('demo.ai.key'), 'url' => $url]]);
+        config(['ai.providers.demo' => ['driver' => $this->setting('driver'), 'key' => (string) config('demo.ai.key'), 'url' => config('demo.ai.base_url') ?: $this->setting('url')]]);
 
         return 'demo';
+    }
+
+    private function setting(string $name): mixed
+    {
+        return config('providers')[$this->provider()][$name] ?? null;
     }
 
     private function amount(mixed $value): ?float

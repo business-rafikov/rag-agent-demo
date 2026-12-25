@@ -2,6 +2,7 @@
 
 namespace App\Ai;
 
+use App\Enums\AnswerStatus;
 use Illuminate\Support\Facades\DB;
 
 /** Counts questions per user and per IP address, by minute and by day. */
@@ -23,7 +24,7 @@ final class RequestLimits
                 DB::table('usage_counters')->insertOrIgnore(['counter' => $counter, 'requests' => 0, 'expires_at' => $expires]);
                 $changed = DB::table('usage_counters')->where('counter', $counter)->where('requests', '<', config("demo.limits.$limit"))->increment('requests');
                 if ($changed === 0) {
-                    throw new RunStopped('limit', $message);
+                    throw new RunStopped(AnswerStatus::Limit, $message);
                 }
             }
         }, attempts: 5);

@@ -3,27 +3,29 @@
 namespace App\Tools;
 
 use App\Ai\ToolResult;
+use App\Enums\DocumentType;
+use App\Enums\StepKind;
+use App\Languages\Language;
 use App\Search\Filters;
 use App\Search\Search;
-use App\Support\Language;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 
 class SearchDocuments extends BaseTool
 {
-    public function name(): string
+    protected function kind(): StepKind
     {
-        return 'search_documents';
+        return StepKind::SearchDocuments;
     }
 
     public function schema(JsonSchema $schema): array
     {
         return [
             'query' => $schema->string()->description('What to look for, in any language: a question, key words or a code')->required(),
-            'types' => $schema->array()->items($schema->string()->enum(Filters::TYPES))->description('Only these document types'),
+            'types' => $schema->array()->items($schema->string()->enum(array_keys(DocumentType::choices())))->description('Only these document types'),
             'date_from' => $schema->string()->description('YYYY-MM-DD'),
             'date_to' => $schema->string()->description('YYYY-MM-DD'),
             'valid_on' => $schema->string()->description('YYYY-MM-DD. Contracts, rules and price lists that were valid on this date come first'),
-            'language' => $schema->string()->enum(array_keys(Language::NAMES)),
+            'language' => $schema->string()->enum(Language::codes()),
             'supplier_id' => $schema->integer(),
         ];
     }
@@ -31,16 +33,16 @@ class SearchDocuments extends BaseTool
     protected function rules(): array
     {
         return [
-            'query' => 'required|string|max:500', 'types' => 'array', 'types.*' => 'in:'.implode(',', Filters::TYPES),
+            'query' => 'required|string|max:500', 'types' => 'array', 'types.*' => 'in:'.implode(',', array_keys(DocumentType::choices())),
             'date_from' => 'date_format:Y-m-d', 'date_to' => 'date_format:Y-m-d', 'valid_on' => 'date_format:Y-m-d',
-            'language' => 'in:'.implode(',', array_keys(Language::NAMES)), 'supplier_id' => 'integer|min:1',
+            'language' => 'in:'.implode(',', Language::codes()), 'supplier_id' => 'integer|min:1',
         ];
     }
 
     protected function run(array $input): ToolResult
     {
         $search = app(Search::class);
-        $rows = $search->find($input['query'], $this->run->filters->and(Filters::make($input)), 8, $input['valid_on'] ?? null);
+        $rows = $search->find($input['query'], $this->run->filters->and(Filters::make($input)), validOn: $input['valid_on'] ?? null);
         $passages = $rows->map(function ($row) {
             $this->run->passages[$row->id] = true;
 

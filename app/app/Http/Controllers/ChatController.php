@@ -5,6 +5,10 @@ namespace App\Http\Controllers;
 use App\Ai\AskQuestion;
 use App\Ai\RunStopped;
 use App\Ai\SavedAnswers;
+use App\Enums\AnswerStatus;
+use App\Enums\StepKind;
+use App\Enums\StepState;
+use App\Enums\StreamEvent;
 use App\Search\Filters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,7 +47,7 @@ class ChatController extends Controller
         try {
             [$question, $conversation] = $ask->accept($user, (string) $request->ip(), $values['conversation_id'] ?? null, $values['question']);
         } catch (RunStopped $e) {
-            return response()->json(['status' => $e->status, 'message' => $e->getMessage()], $e->status === 'limit' ? 429 : 503);
+            return response()->json(['status' => $e->status, 'message' => $e->getMessage()], $e->status === AnswerStatus::Limit ? 429 : 503);
         }
 
         return response()->stream(function () use ($ask, $user, $conversation, $question, $filterValues) {
@@ -53,9 +57,9 @@ class ChatController extends Controller
             $id = $ask->answer($user, $conversation, $question, Filters::make($filterValues), $filterValues, self::send(...));
             $message = self::message($id);
             foreach (mb_str_split($message['content'], 60) as $part) {
-                self::send('text', ['text' => $part]);
+                self::send(StreamEvent::Text, ['text' => $part]);
             }
-            self::send('done', ['message' => $message]);
+            self::send(StreamEvent::Done, ['message' => $message]);
         }, 200, ['Content-Type' => 'text/event-stream', 'Cache-Control' => 'no-cache, no-transform', 'X-Accel-Buffering' => 'no']);
     }
 
@@ -64,9 +68,9 @@ class ChatController extends Controller
         return ['conversation_id' => $saved->open($request->user()->id, $position) ?? abort(404)];
     }
 
-    private static function send(string $event, array $data): void
+    private static function send(StreamEvent $event, array $data): void
     {
-        echo "event: $event\ndata: ".json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)."\n\n";
+        echo "event: {$event->value}\ndata: ".json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)."\n\n";
         if (! app()->runningUnitTests()) {
             ob_get_level() && ob_flush();
             flush();
@@ -81,8 +85,8 @@ class ChatController extends Controller
         return [
             'id' => $message->id, 'role' => $message->role, 'content' => $message->content, 'lang' => $message->lang, 'status' => $message->status, 'simulated' => (bool) $message->simulated,
             'citations' => DB::table('citations')->where('message_id', $id)->orderBy('number')->get(['id', 'number', 'document_path as path', 'quote', 'translation', 'record_table', 'record_id'])->all(),
-            'steps' => $run ? DB::table('agent_steps')->where('agent_run_id', $run->id)->where('kind', '<>', 'model')->orderBy('number')->get(['kind as tool', 'input', 'summary', 'documents', 'error'])->map(fn ($s) => [
-                'tool' => $s->tool, 'state' => $s->error ? 'error' : 'done', 'input' => json_decode($s->input ?? '[]'), 'summary' => $s->summary ?? $s->error,
+            'steps' => $run ? DB::table('agent_steps')->where('agent_run_id', $run->id)->where('kind', '<>', StepKind::Model)->orderBy('number')->get(['kind as tool', 'input', 'summary', 'documents', 'error'])->map(fn ($s) => [
+                'tool' => $s->tool, 'state' => $s->error ? StepState::Error : StepState::Done, 'input' => json_decode($s->input ?? '[]'), 'summary' => $s->summary ?? $s->error,
                 'documents' => DB::table('docs.documents')->whereIn('id', array_slice(json_decode($s->documents ?? '[]'), 0, 10))->get(['id', 'path'])->all(),
             ])->all() : [],
             'rejected' => $run->citations_rejected ?? 0, 'cost' => $run ? (float) $run->cost : null, 'milliseconds' => $run->milliseconds ?? null,

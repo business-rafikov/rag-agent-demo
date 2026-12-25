@@ -2,6 +2,7 @@
 
 namespace App\Import;
 
+use App\Languages\Language;
 use App\Support\Text;
 use Illuminate\Support\Facades\DB;
 
@@ -44,7 +45,7 @@ final class Catalog
                 return $id;
             }
         }
-        $best = [0.82, null];
+        $best = [config('demo.import.similarity.supplier'), null];
         foreach ($name ? $this->suppliers : [] as $id => $supplier) {
             foreach ($supplier['names'] as $known) {
                 $score = Text::similarity($name, $known);
@@ -89,12 +90,23 @@ final class Catalog
         return count($found) === 1 ? $found[0] : null;
     }
 
+    /** Length from which a name is long enough to be recognised. In some scripts few letters can be a full name. */
+    private static function shortest(string $name): int
+    {
+        foreach (Language::all('name_letters') as $lang => $letters) {
+            if (preg_match('/\p{'.Language::scripts()[$lang].'}/u', $name)) {
+                return $letters;
+            }
+        }
+
+        return 6;
+    }
+
     private function mentions(string $key, array $names): bool
     {
         foreach ($names as $name) {
             $name = Text::key($name);
-            // Three Chinese characters can be a full name; other names need more letters.
-            if (mb_strlen($name) >= (preg_match('/\p{Han}/u', $name) ? 3 : 6) && str_contains($key, $name)) {
+            if (mb_strlen($name) >= self::shortest($name) && str_contains($key, $name)) {
                 return true;
             }
         }

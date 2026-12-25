@@ -2,7 +2,8 @@
 
 namespace App\Import;
 
-use App\Support\Language;
+use App\Enums\DocumentFormat;
+use App\Languages\Language;
 use App\Support\Text;
 use DOMDocument;
 use DOMElement;
@@ -17,33 +18,19 @@ use ZipArchive;
 /** Extracts text from every supported format. */
 final class Reader
 {
-    /** Values of electronic invoices by the names that suppliers use for them. */
-    private const XML_FIELDS = [
-        'number' => ['number', 'inv_no', 'id'], 'date' => ['issuedate', 'inv_date', 'date'], 'due' => ['duedate', 'due'],
-        'order' => ['orderreference', 'po'], 'note' => ['deliverynotereference', 'dn', 'delivery_note'],
-        'service_from' => ['period_from', 'from', 'periodstart', 'start'], 'service_to' => ['period_to', 'to', 'periodend', 'end'],
-        'subtotal' => ['net', 'nettotal', 'subtotal', 'nettamount', 'netamount'], 'vat' => ['vat', 'vat_10', 'tax', 'vatamount', 'taxamount'], 'total' => ['total', 'gross', 'grandtotal', 'totalamount', 'payable'],
-        'supplier' => ['supplier'], 'supplier_tax' => ['supplier_tax_no'], 'customer' => ['customer'], 'customer_tax' => ['customer_tax_no'],
-    ];
-
-    private const XML_LINE = [
-        'description' => ['description', 'text', 'item'], 'quantity' => ['quantity', 'qty', 'q'], 'unit' => ['uom', 'u', 'unit'],
-        'unit_price' => ['unitprice', 'price', 'p'], 'amount' => ['amount', 'sum', 'a'],
-    ];
-
     public function read(string $file): Content
     {
         if (filesize($file) > config('demo.import.max_file_bytes')) {
             throw new RuntimeException('The file is too large');
         }
 
-        return match (strtolower(pathinfo($file, PATHINFO_EXTENSION))) {
-            'pdf' => $this->pdf($file),
-            'docx' => $this->word($file),
-            'xlsx', 'csv' => $this->sheet($file),
-            'eml' => $this->email($file),
-            'xml' => $this->xml($file),
-            default => throw new RuntimeException('This file format is not supported'),
+        return match (DocumentFormat::ofFile($file)) {
+            DocumentFormat::Pdf => $this->pdf($file),
+            DocumentFormat::Word => $this->word($file),
+            DocumentFormat::Excel, DocumentFormat::Csv => $this->sheet($file),
+            DocumentFormat::Email => $this->email($file),
+            DocumentFormat::Xml => $this->xml($file),
+            null => throw new RuntimeException('This file format is not supported'),
         };
     }
 
@@ -63,7 +50,7 @@ final class Reader
             if (mb_strlen(implode('', array_column($words, 0))) < 20) {
                 $image = tempnam(sys_get_temp_dir(), 'page').'.bmp';
                 try {
-                    $pdf->image($i, Ocr::DPI, $image);
+                    $pdf->image($i, config('demo.import.ocr_dpi'), $image);
                     $scan = (new Ocr)->read($image);
                 } finally {
                     @unlink($image);
@@ -191,7 +178,7 @@ final class Reader
         $lines = [];
         $text = [];
         $this->walk($dom->documentElement, '', $values, $lines, $text);
-        foreach (self::XML_FIELDS as $field => $names) {
+        foreach (config('forms.xml_fields') as $field => $names) {
             foreach ($names as $name) {
                 if (isset($values[$name])) {
                     $content->fields[$field] = $values[$name];
@@ -199,16 +186,12 @@ final class Reader
                 }
             }
         }
-        if (isset(Language::NAMES[$values['language'] ?? ''])) {
+        if (Language::exists($values['language'] ?? null)) {
             $content->language = $values['language'];
-        }
-        foreach ([['supplier', 'seller', 's'], ['customer', 'buyer', 'c']] as [$role, $long, $short]) {
-            $content->fields[$role] ??= $values["$long/name"] ?? $values["$short/name"] ?? null;
-            $content->fields[$role.'_tax'] ??= $values["$long/taxnumber"] ?? $values["$short/tax"] ?? null;
         }
         $content->fields['lines'] = array_map(function (array $line) {
             $result = [];
-            foreach (self::XML_LINE as $field => $names) {
+            foreach (config('forms.xml_line') as $field => $names) {
                 foreach ($names as $name) {
                     if (isset($line[$name])) {
                         $result[$field] = $line[$name];
@@ -235,7 +218,7 @@ final class Reader
             $attributes[strtolower($attribute->nodeName)] = trim(Text::clean($attribute->value));
         }
 
-        if (in_array($name, ['line', 'item', 'l'], true) && ($children || count($attributes) > 2)) {
+        if (in_array($name, config('forms.xml_line_elements'), true) && ($children || count($attributes) > 2)) {
             $line = $attributes;
             $parts = array_map(fn ($k, $v) => "$k: $v", array_keys($attributes), $attributes);
             foreach ($children as $child) {
@@ -254,7 +237,7 @@ final class Reader
         }
         if ($name === 'party') {
             $party = strtolower($attributes['role'] ?? '');
-        } elseif (in_array($name, ['seller', 'buyer', 'supplier', 'customer'], true) && $children) {
+        } elseif (in_array($name, config('forms.xml_party_elements'), true) && $children) {
             $party = $name;
         }
         foreach ($attributes as $key => $value) {

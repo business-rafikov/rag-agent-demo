@@ -2,6 +2,9 @@
 
 namespace App\Ai;
 
+use App\Enums\DocumentType;
+use App\Enums\FindingType;
+use App\Enums\StepKind;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -41,26 +44,26 @@ class Simulator
             }
         }
         if (! $results) {
-            return self::call('search_documents', ['query' => $run->question]);
+            return self::call(StepKind::SearchDocuments, ['query' => $run->question]);
         }
-        $passages = $results['search_documents']['passages'] ?? [];
-        if (! isset($results['compare_documents'])) {
+        $passages = $results[StepKind::SearchDocuments->value]['passages'] ?? [];
+        if (! isset($results[StepKind::CompareDocuments->value])) {
             foreach ($passages as $passage) {
                 $number = DB::table('docs.documents')->where('id', $passage['document_id'])->value('doc_number');
-                if (in_array($passage['type'], ['invoice', 'einvoice'], true) && $number && str_contains($run->question, $number)) {
-                    return self::call('compare_documents', ['document_ids' => [$passage['document_id']]]);
+                if (DocumentType::from($passage['type'])->isInvoice() && $number && str_contains($run->question, $number)) {
+                    return self::call(StepKind::CompareDocuments, ['document_ids' => [$passage['document_id']]]);
                 }
             }
         }
 
-        $comparison = $results['compare_documents'] ?? [];
-        if (str_contains(mb_strtolower($run->question), 'finding') && ! empty($comparison['differences']) && ! isset($results['save_finding'])) {
-            return self::call('save_finding', [
-                'title' => "Invoice {$comparison['invoice']} does not match its contract or delivery", 'type' => 'invoice', 'explanation' => implode("\n", $comparison['differences']), 'evidence' => $this->evidence($comparison),
+        $comparison = $results[StepKind::CompareDocuments->value] ?? [];
+        if (str_contains(mb_strtolower($run->question), 'finding') && ! empty($comparison['differences']) && ! isset($results[StepKind::SaveFinding->value])) {
+            return self::call(StepKind::SaveFinding, [
+                'title' => "Invoice {$comparison['invoice']} does not match its contract or delivery", 'type' => FindingType::Invoice->value, 'explanation' => implode("\n", $comparison['differences']), 'evidence' => $this->evidence($comparison),
             ]);
         }
 
-        return self::text(isset($results['compare_documents']['products']) ? $this->comparison($results['compare_documents']) : $this->passages($passages));
+        return self::text(isset($results[StepKind::CompareDocuments->value]['products']) ? $this->comparison($results[StepKind::CompareDocuments->value]) : $this->passages($passages));
     }
 
     public static function text(string $text, int $input = 1000, int $output = 100): StepResponse
@@ -68,9 +71,9 @@ class Simulator
         return new StepResponse($text, [], FinishReason::Stop, new TextUsage($input, $output), new Meta('simulated', 'simulated'));
     }
 
-    public static function call(string $tool, array $arguments, int $input = 1000, int $output = 100): StepResponse
+    public static function call(StepKind $tool, array $arguments, int $input = 1000, int $output = 100): StepResponse
     {
-        return new StepResponse('', [new ToolCall('call_'.Str::random(12), $tool, $arguments)], FinishReason::ToolCalls, new TextUsage($input, $output), new Meta('simulated', 'simulated'));
+        return new StepResponse('', [new ToolCall('call_'.Str::random(12), $tool->value, $arguments)], FinishReason::ToolCalls, new TextUsage($input, $output), new Meta('simulated', 'simulated'));
     }
 
     private function passages(array $passages): string
@@ -108,7 +111,7 @@ class Simulator
     {
         $found = [];
         foreach ($result['documents'] as $document) {
-            foreach (in_array($document['type'], ['invoice', 'einvoice', 'contract', 'price_list'], true) ? $document['passages'] : [] as $passage) {
+            foreach ($this->showsPrices($document['type']) ? $document['passages'] : [] as $passage) {
                 foreach (explode("\n", $passage['text']) as $line) {
                     if (array_filter($result['products'], fn ($p) => str_contains($line, $p['description']))) {
                         $found[] = ['file' => $document['file'], 'passage_id' => $passage['passage_id'], 'quote' => $line];
@@ -120,6 +123,13 @@ class Simulator
         }
 
         return $found;
+    }
+
+    private function showsPrices(string $type): bool
+    {
+        $type = DocumentType::from($type);
+
+        return $type->isInvoice() || $type->agreesPrices();
     }
 
     private function line(string $text): string

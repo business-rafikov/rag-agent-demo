@@ -2,6 +2,8 @@
 
 namespace App\Import;
 
+use App\Languages\Language;
+
 /**
  * Turns words with positions into text lines and table rows. Used for PDF files and for scans.
  * A word is [text, left, top, right, bottom], measured from the top left corner of the page.
@@ -151,8 +153,16 @@ final class Layout
         return $result;
     }
 
+    /** Pattern for a letter of a script that is written from right to left. Digits run from left to right there too. */
+    private static function rtlLetters(): string
+    {
+        static $pattern = null;
+
+        return $pattern ??= '/(?!['.implode('', Language::digits()).'])'.Language::letterOf(array_filter(config('languages'), fn ($l) => $l['direction'] === 'rtl')).'/u';
+    }
+
     public static function isRtl(string $text): bool
     {
-        return (bool) preg_match('/\p{Arabic}/u', preg_replace('/[٠-٩]/u', '', $text));
+        return (bool) preg_match(self::rtlLetters(), $text);
     }
 }

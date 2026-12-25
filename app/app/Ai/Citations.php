@@ -60,7 +60,7 @@ final class Citations
     /** @return array{record_table: string, record_id: int}|null */
     public function record(string $table, int $id): ?array
     {
-        if (! isset($this->run->tables[$table]) || ! in_array($table, AgentViews::names(), true) || $table === 'doc_totals') {
+        if (! isset($this->run->tables[$table]) || ! AgentViews::isCitable($table)) {
             return null;
         }
 

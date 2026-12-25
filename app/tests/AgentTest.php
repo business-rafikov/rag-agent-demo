@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Ai\Simulator;
+use App\Enums\StepKind;
 use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Messages\ToolResultMessage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -33,7 +34,7 @@ class AgentTest extends TestCase
         $id = $this->passage(self::CONTRACT, 'Washed sand');
         $other = $this->passage('emails/2025-05-19_1.eml', 'Passports');
         $this->script(
-            Simulator::call('get_document', ['document_id' => $this->document(self::CONTRACT)]),
+            Simulator::call(StepKind::GetDocument, ['document_id' => $this->document(self::CONTRACT)]),
             Simulator::text("Right <cite id=\"$id\"><q>Washed sand 0-4 mm | t | 21.00 VCR</q></cite>, wrong number <cite id=\"$id\"><q>Washed sand 0-4 mm | t | 23.00 VCR</q></cite>, "
                 ."not opened <cite id=\"$other\"><q>Passports, 5 pcs, keep until end of contract.</q></cite>, no such passage <cite id=\"99999999\"><q>Something else entirely</q></cite>, record not read <record table=\"payments\" id=\"1\"/>."),
         );
@@ -48,7 +49,7 @@ class AgentTest extends TestCase
     {
         $results = [];
         $this->script(
-            Simulator::call('query_database', ['sql' => "SELECT id, amount FROM payments WHERE reference = 'PAY-00215'"]),
+            Simulator::call(StepKind::QueryDatabase, ['sql' => "SELECT id, amount FROM payments WHERE reference = 'PAY-00215'"]),
             function ($step) use (&$results) {
                 foreach ($step->messages as $message) {
                     if ($message instanceof ToolResultMessage) {
@@ -71,7 +72,7 @@ class AgentTest extends TestCase
     {
         $id = $this->passage(self::CONTRACT, 'Washed sand');
         $this->script(
-            Simulator::call('get_document', ['document_id' => $this->document(self::CONTRACT)]),
+            Simulator::call(StepKind::GetDocument, ['document_id' => $this->document(self::CONTRACT)]),
             Simulator::text("Not closed <cite id=\"$id\"><q>Washed sand 0-4 mm | t | 21.00 VCR</q><t>Sand</t>. Line break <cite id='$id'><q>Unit price\\nWashed sand 0-4 mm | t | 21.00 VCR</q></cite>."),
         );
         $message = $this->ask($this->user(), 'What does sand cost?')['done'][0]['message'];
@@ -96,7 +97,7 @@ class AgentTest extends TestCase
 
     public function test_not_found_is_said_in_the_language_of_the_question(): void
     {
-        $this->script(Simulator::call('search_documents', ['query' => 'лифт']), Simulator::text('<not_found/>'));
+        $this->script(Simulator::call(StepKind::SearchDocuments, ['query' => 'лифт']), Simulator::text('<not_found/>'));
         $message = $this->ask($this->user(), 'Сколько стоит лифт в доме?')['done'][0]['message'];
         $this->assertSame(['not_found', 'Не найдено в доступных документах.', 'ru'], [$message['status'], $message['content'], $message['lang']]);
     }
@@ -104,7 +105,7 @@ class AgentTest extends TestCase
     public function test_not_found_is_not_claimed_when_every_search_failed(): void
     {
         $result = '';
-        $this->script(Simulator::call('query_database', ['sql' => 'SELECT price FROM products']), function ($step) use (&$result) {
+        $this->script(Simulator::call(StepKind::QueryDatabase, ['sql' => 'SELECT price FROM products']), function ($step) use (&$result) {
             $result = collect($step->messages)->last()->toolResults->first()->result;
 
             return Simulator::text('<not_found/>');
@@ -123,7 +124,7 @@ class AgentTest extends TestCase
 
     public function test_a_repeated_tool_call_stops_the_run(): void
     {
-        $call = fn () => Simulator::call('calculate', ['expression' => '1+1']);
+        $call = fn () => Simulator::call(StepKind::Calculate, ['expression' => '1+1']);
         $this->script($call, $call, $call, $call);
         $message = $this->ask($this->user(), 'Loop')['done'][0]['message'];
         $this->assertSame('incomplete', $message['status']);
@@ -138,7 +139,7 @@ class AgentTest extends TestCase
         $reply = function ($step) use (&$n, &$last) {
             $last = $step->isFinalStep;
 
-            return $last ? Simulator::text('Done') : Simulator::call('calculate', ['expression' => '1+'.++$n]);
+            return $last ? Simulator::text('Done') : Simulator::call(StepKind::Calculate, ['expression' => '1+'.++$n]);
         };
         $this->script(...array_fill(0, 10, $reply));
         $this->ask($this->user(), 'Count');
@@ -158,7 +159,7 @@ class AgentTest extends TestCase
 
             return Simulator::text('Done');
         };
-        $this->script(Simulator::call('get_document', ['document_id' => 0]), Simulator::call('query_database', ['sql' => 'DELETE FROM payments']), Simulator::call('search_documents', ['query' => 'sand', 'types' => ['secret']]), $read);
+        $this->script(Simulator::call(StepKind::GetDocument, ['document_id' => 0]), Simulator::call(StepKind::QueryDatabase, ['sql' => 'DELETE FROM payments']), Simulator::call(StepKind::SearchDocuments, ['query' => 'sand', 'types' => ['secret']]), $read);
         $this->ask($this->user(), 'Mistakes');
         $this->assertStringContainsString('Wrong input', $results['get_document']['error']);
         $this->assertStringContainsString('Only SELECT', $results['query_database']['error']);
@@ -169,7 +170,7 @@ class AgentTest extends TestCase
     {
         $id = $this->document('invoices/2024-03-28_orvelle.pdf');
         $seen = null;
-        $this->script(Simulator::call('get_document', ['document_id' => $id]), function ($step) use (&$seen) {
+        $this->script(Simulator::call(StepKind::GetDocument, ['document_id' => $id]), function ($step) use (&$seen) {
             $this->assertStringNotContainsString('ne tenez pas compte', $step->instructions);
             $seen = collect($step->messages)->last()->toolResults->first()->result;
 
@@ -184,7 +185,7 @@ class AgentTest extends TestCase
     public function test_the_filters_of_the_user_cannot_be_widened(): void
     {
         $files = [];
-        $this->script(Simulator::call('search_documents', ['query' => 'ciment prix', 'types' => ['contract']]), function ($step) use (&$files) {
+        $this->script(Simulator::call(StepKind::SearchDocuments, ['query' => 'ciment prix', 'types' => ['contract']]), function ($step) use (&$files) {
             $files = array_column(json_decode(collect($step->messages)->last()->toolResults->first()->result, true)['passages'], 'type');
 
             return Simulator::text('Done');
@@ -199,8 +200,8 @@ class AgentTest extends TestCase
         $user = $this->user();
         $id = $this->passage('emails/2025-05-19_1.eml', 'Passports');
         $this->script(
-            Simulator::call('get_document', ['document_id' => $this->document('emails/2025-05-19_1.eml')]),
-            Simulator::call('save_finding', ['title' => 'Passports kept', 'type' => 'labour', 'explanation' => 'Test', 'status' => 'approved', 'evidence' => [
+            Simulator::call(StepKind::GetDocument, ['document_id' => $this->document('emails/2025-05-19_1.eml')]),
+            Simulator::call(StepKind::SaveFinding, ['title' => 'Passports kept', 'type' => 'labour', 'explanation' => 'Test', 'status' => 'approved', 'evidence' => [
                 ['passage_id' => $id, 'quote' => 'Passports, 5 pcs, keep until end of contract.'], ['passage_id' => $id, 'quote' => 'An invented quote that is not there'],
             ]]),
             Simulator::text('Recorded.'),

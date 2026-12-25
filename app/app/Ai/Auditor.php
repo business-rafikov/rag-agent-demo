@@ -2,13 +2,7 @@
 
 namespace App\Ai;
 
-use App\Support\Language;
-use App\Tools\Calculate;
-use App\Tools\CompareDocuments;
-use App\Tools\GetDocument;
-use App\Tools\QueryDatabase;
-use App\Tools\SaveFinding;
-use App\Tools\SearchDocuments;
+use App\Languages\Language;
 use Laravel\Ai\Attributes\CacheInstructions;
 use Laravel\Ai\Attributes\CacheMessages;
 use Laravel\Ai\Attributes\CacheToolDefinitions;
@@ -28,12 +22,12 @@ class Auditor implements Agent, Conversational, HasMiddleware, HasProviderOption
     use Promptable;
 
     /** @param list<Message> $history */
-    public function __construct(private Run $run, private array $history, private StepGuard $guard) {}
+    public function __construct(private Run $run, private array $history, private StepGuard $guard, private Connector $connector) {}
 
     public function instructions(): string
     {
         return strtr(file_get_contents(resource_path('prompts/agent.md')), [
-            '{company}' => 'Meridian Habitat Group', '{language}' => Language::NAMES[$this->run->language], '{steps}' => (string) $this->maxSteps(),
+            '{company}' => config('company.name'), '{language}' => Language::names()[$this->run->language], '{steps}' => (string) $this->maxSteps(),
         ]);
     }
 
@@ -44,7 +38,7 @@ class Auditor implements Agent, Conversational, HasMiddleware, HasProviderOption
 
     public function tools(): iterable
     {
-        return array_map(fn ($class) => new $class($this->run), [SearchDocuments::class, GetDocument::class, QueryDatabase::class, CompareDocuments::class, Calculate::class, SaveFinding::class]);
+        return array_map(fn ($class) => new $class($this->run), config('agent.tools'));
     }
 
     public function middleware(): array
@@ -69,7 +63,6 @@ class Auditor implements Agent, Conversational, HasMiddleware, HasProviderOption
 
     public function providerOptions(Lab|string $provider): array
     {
-        // Ollama would otherwise cut long conversations without a message.
-        return ($provider instanceof Lab ? $provider->value : $provider) === 'ollama' ? ['think' => false, 'num_ctx' => config('demo.ai.context_tokens')] : [];
+        return $this->connector->options();
     }
 }

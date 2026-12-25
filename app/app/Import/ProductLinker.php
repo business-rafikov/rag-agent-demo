@@ -40,7 +40,7 @@ final class ProductLinker
             if (isset($links[$line->id]) || $line->description === '') {
                 continue;
             }
-            $best = [0.8, null];
+            $best = [config('demo.import.similarity.product'), null];
             foreach (explode(' / ', $line->description) as $part) {
                 foreach ($products as $id => $name) {
                     $score = Text::similarity($part, $name);

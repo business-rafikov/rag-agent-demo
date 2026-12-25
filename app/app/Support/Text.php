@@ -2,15 +2,14 @@
 
 namespace App\Support;
 
+use App\Languages\Language;
 use Normalizer;
 
-/** Small helpers for text in all eight languages. */
+/** Small helpers for text in all languages of config/languages.php. */
 final class Text
 {
     /** Marks that only control the writing direction. */
     private const DIRECTION = '/[\x{200e}\x{200f}\x{202a}-\x{202e}\x{2066}-\x{2069}\x{feff}]/u';
-
-    private const DIGITS = ['٠١٢٣٤٥٦٧٨٩', '۰۱۲۳۴۵۶۷۸۹', '០១២៣៤៥៦៧៨៩', '०१२३४५६७८९'];
 
     public static function clean(string $text): string
     {
@@ -25,7 +24,7 @@ final class Text
     {
         static $map = null;
         if ($map === null) {
-            foreach (self::DIGITS as $digits) {
+            foreach (Language::digits() as $digits) {
                 foreach (mb_str_split($digits) as $value => $digit) {
                     $map[$digit] = (string) $value;
                 }
@@ -40,7 +39,7 @@ final class Text
     {
         $text = self::asciiDigits(trim((string) $text));
         $text = preg_replace('/[\s\x{00a0}\x{202f}\x{066c}’\']/u', '', $text);
-        $text = preg_replace('/(VCR|crowns?|крон\w*|元)$/iu', '', str_replace('٫', '.', $text));
+        $text = preg_replace('/('.implode('|', [config('company.currency'), ...config('company.currency_words')]).')$/iu', '', str_replace('٫', '.', $text));
         if (! preg_match('/^-?\d[\d.,]*$/', $text)) {
             return null;
         }
@@ -56,12 +55,12 @@ final class Text
         return (float) $text;
     }
 
-    /** All dates in a text, in reading order. Ethiopian dates are skipped, because the forms also show the common calendar. */
+    /** All dates in a text, in reading order. Dates of other calendars are skipped, because the forms also show the common one. */
     public static function dates(string $text): array
     {
         $text = self::asciiDigits($text);
-        $months = ['jan' => 1, 'feb' => 2, 'fév' => 2, 'fev' => 2, 'mar' => 3, 'apr' => 4, 'avr' => 4, 'may' => 5, 'mai' => 5, 'jun' => 6, 'juin' => 6, 'jul' => 7, 'juil' => 7, 'aug' => 8, 'aoû' => 8, 'aou' => 8, 'sep' => 9, 'oct' => 10, 'nov' => 11, 'dec' => 12, 'déc' => 12];
-        $text = preg_replace('#\d{1,2}/\d{1,2}/\d{4}\s*ዓ\s*[.፡]?\s*ም\s*\.?#u', '', $text);
+        $months = array_merge(...array_values(Language::all('months')));
+        $text = preg_replace(array_values(Language::all('ignored_dates')), '', $text);
         preg_match_all('#(?<y>\d{4})-(?<m>\d{2})-(?<d>\d{2})|(?<d2>\d{1,2})[./-](?<m2>\d{1,2})[./-](?<y2>\d{4})|(?<y3>\d{4})\s*年\s*(?<m3>\d{1,2})\s*月\s*(?<d3>\d{1,2})\s*日|(?<d4>\d{1,2})\s+(?<m4>\p{L}{3,9})\.?\s+(?<y4>\d{4})#u', $text, $matches, PREG_SET_ORDER);
         $dates = [];
         foreach ($matches as $m) {

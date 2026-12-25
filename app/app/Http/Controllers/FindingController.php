@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ExportStatus;
+use App\Enums\FindingStatus;
 use App\Jobs\ExportFindings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class FindingController extends Controller
@@ -21,7 +24,7 @@ class FindingController extends Controller
     /** The only way to approve or reject. The agent has no access to it. */
     public function update(Request $request, int $id): array
     {
-        $values = $request->validate(['status' => 'in:proposed,approved,rejected', 'comment' => 'nullable|string|max:2000']);
+        $values = $request->validate(['status' => Rule::enum(FindingStatus::class), 'comment' => 'nullable|string|max:2000']);
         $change = array_intersect_key($values, array_flip(['status', 'comment']));
         if (isset($change['status'])) {
             $change += ['decided_by' => $request->user()->id, 'decided_at' => now()];
@@ -48,7 +51,7 @@ class FindingController extends Controller
     {
         $export = $this->find($request, $id);
         $file = ExportFindings::folder().'/'.basename((string) $export->file);
-        abort_unless($export->status === 'ready' && is_file($file), 404);
+        abort_unless($export->status === ExportStatus::Ready->value && is_file($file), 404);
 
         return response()->download($file, 'findings.xlsx');
     }

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Words used on business forms, in eight languages. The import uses them to find values.
+ * Words used in documents, in all languages of config/languages.php. The import uses them to find values.
  * To support another form, add its words here. Comparison ignores case, accents and punctuation.
  */
 return [
@@ -32,6 +32,25 @@ return [
         'delivered' => ['Delivered', 'Livré', 'Доставлено', 'المسلَّم', 'प्राप्त', '实送数量', 'បានដឹកជញ្ជូន', 'የቀረበ'],
     ],
 
+    // Names of the values in electronic invoices, as different suppliers write them. "seller/name" is the name inside the element "seller".
+    'xml_fields' => [
+        'number' => ['number', 'inv_no', 'id'], 'date' => ['issuedate', 'inv_date', 'date'], 'due' => ['duedate', 'due'],
+        'order' => ['orderreference', 'po'], 'note' => ['deliverynotereference', 'dn', 'delivery_note'],
+        'service_from' => ['period_from', 'from', 'periodstart', 'start'], 'service_to' => ['period_to', 'to', 'periodend', 'end'],
+        'subtotal' => ['net', 'nettotal', 'subtotal', 'nettamount', 'netamount'], 'vat' => ['vat', 'vat_10', 'tax', 'vatamount', 'taxamount'], 'total' => ['total', 'gross', 'grandtotal', 'totalamount', 'payable'],
+        'supplier' => ['supplier', 'seller/name', 's/name'], 'supplier_tax' => ['supplier_tax_no', 'seller/taxnumber', 's/tax'],
+        'customer' => ['customer', 'buyer/name', 'c/name'], 'customer_tax' => ['customer_tax_no', 'buyer/taxnumber', 'c/tax'],
+    ],
+    'xml_line' => [
+        'description' => ['description', 'text', 'item'], 'quantity' => ['quantity', 'qty', 'q'], 'unit' => ['uom', 'u', 'unit'],
+        'unit_price' => ['unitprice', 'price', 'p'], 'amount' => ['amount', 'sum', 'a'],
+    ],
+    // Elements that contain one product line, or a supplier or customer
+    'xml_line_elements' => ['line', 'item', 'l'],
+    'xml_party_elements' => ['seller', 'buyer', 'supplier', 'customer'],
+
+    // The beginning of a clause: "1. ", "Article 2", "第三条", "Статья 4", "المادة ٥". {digits} stands for the digits of all scripts.
+    'clause' => '/^(?:[{digits}]{1,2}(?:\.\d{1,2})?[.)។]\s|(?:Article|Art\.|Section|Clause|Статья|المادة|अनुच्छेद|មាត្រា|አንቀጽ)\s*[{digits}]+|第[一二三四五六七八九十百\d]+条)/u',
     // A clause about the time for which a contract, rule or price list is valid
     'validity' => '/valid from|is valid|runs from|begins? on|starts? on|in force since|conclu du|entre en vigueur|commence le|à compter du|à partir du|s’applique|действует с|начинается|вступает|يسري|ساري|يبدأ|من تاريخ|वैध|मान्य|शुरू|प्रभावी|有效|起至|自.{0,12}起|止|生效|自\s*\d|សុពលភាព|ចាប់ផ្តើម|ይጸናል|ጸንቶ|የሚጀምረው|ይጀምራል/iu',
     'draft' => '/\bdraft\b|\bbrouillon\b|черновик|проект договора|مسودة|मसौदा|草稿|សេចក្តីព្រាង|ረቂቅ/iu',

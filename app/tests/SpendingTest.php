@@ -44,7 +44,7 @@ class SpendingTest extends TestCase
 
     public function test_a_local_model_gets_the_configured_context_and_costs_nothing(): void
     {
-        config(['demo.ai.provider' => 'ollama', 'demo.ai.key' => '', 'demo.ai.base_url' => 'http://local-model.test', 'demo.ai.context_tokens' => 20000]);
+        config(['demo.ai.provider' => 'ollama', 'demo.ai.key' => '', 'demo.ai.base_url' => 'http://local-model.test', 'providers.ollama.options.num_ctx' => 20000]);
         $before = $this->spent();
         Http::fake(['local-model.test/*' => Http::response(['model' => 'test-model', 'message' => ['role' => 'assistant', 'content' => 'Hello'], 'done' => true, 'done_reason' => 'stop', 'prompt_eval_count' => 1000, 'eval_count' => 10])]);
         $message = $this->ask($this->user(), 'Hello?')['done'][0]['message'];

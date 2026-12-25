@@ -2,17 +2,13 @@
 
 namespace App\Import;
 
-use App\Support\Language;
+use App\Languages\Language;
 use GdImage;
 use Symfony\Component\Process\Process;
 
 /** Reads scans with Tesseract. */
 final class Ocr
 {
-    public const DPI = 200;
-
-    private const LANGUAGES = ['en' => 'eng', 'fr' => 'fra', 'ar' => 'ara', 'hi' => 'hin', 'ru' => 'rus', 'zh' => 'chi_sim', 'km' => 'khm', 'am' => 'amh'];
-
     /**
      * "words" have their position on the page as it was scanned, "straight" on the page after it was turned.
      *
@@ -29,10 +25,12 @@ final class Ocr
             imagepng($turned, $file, 1);
 
             // First pass with all languages shows which script the page has, the second reads it with the right models only.
-            $lang = $this->language($this->tesseract($file, implode('+', self::LANGUAGES)));
-            $rows = $this->tesseract($file, $lang === 'eng' ? 'eng' : "$lang+eng");
-            if ($lang !== 'eng') {
-                $rows = $this->withNumbers($rows, $this->tesseract($file, 'eng'), $lang);
+            $models = Language::all('ocr');
+            $english = $models[Language::fallback()];
+            $lang = $this->language($this->tesseract($file, implode('+', $models)));
+            $rows = $this->tesseract($file, $lang === Language::fallback() ? $english : "{$models[$lang]}+$english");
+            if ($lang !== Language::fallback()) {
+                $rows = $this->withNumbers($rows, $this->tesseract($file, $english), $lang);
             }
         } finally {
             @unlink($file);
@@ -40,7 +38,7 @@ final class Ocr
 
         $words = $straight = [];
         $confidence = $length = 0;
-        $scale = 72 / self::DPI;
+        $scale = 72 / config('demo.import.ocr_dpi');
         [$cos, $sin] = [cos(deg2rad($angle)), sin(deg2rad($angle))];
         foreach ($rows as $row) {
             $straight[] = [$row['text'], $row['left'] * $scale, $row['top'] * $scale, ($row['left'] + $row['width']) * $scale, ($row['top'] + $row['height']) * $scale];
@@ -97,10 +95,10 @@ final class Ocr
     {
         $added = [];
         foreach ($english as $number) {
-            // Arabic, Khmer and Hindi have digits of their own, which the English model turns into wrong ones.
+            // Some scripts have digits of their own, which the English model turns into wrong ones.
             // Codes such as "PO-2025-8498" always have Western digits.
             $isCode = preg_match('/^[A-Z]{2,3}[-\/]?\d[\d\-\/A-Z]{5,}[.:]?$/', $number['text']);
-            $isNumber = ! in_array($lang, ['ara', 'khm'], true) && preg_match('/^\d[\d.,\/-]*%?$/', $number['text']);
+            $isNumber = (Language::all('ocr_numbers')[$lang] ?? true) && preg_match('/^\d[\d.,\/-]*%?$/', $number['text']);
             if (! ($isCode && $number['conf'] >= 40) && ! ($isNumber && $number['conf'] >= 60)) {
                 continue;
             }
@@ -129,21 +127,21 @@ final class Ocr
     private function language(array $rows): string
     {
         $text = implode(' ', array_map(fn ($r) => $r['conf'] >= 30 ? $r['text'] : '', $rows));
-        $scripts = ['ara' => 'Arabic', 'hin' => 'Devanagari', 'rus' => 'Cyrillic', 'chi_sim' => 'Han', 'khm' => 'Khmer', 'amh' => 'Ethiopic'];
-        $counts = array_map(fn ($script) => preg_match_all("/\\p{{$script}}/u", $text), $scripts);
+        $counts = array_map(fn ($script) => preg_match_all("/\\p{{$script}}/u", $text), Language::scripts());
         arsort($counts);
         $total = preg_match_all('/\p{L}/u', $text);
         if (reset($counts) >= max(15, $total * 0.1)) {
             return key($counts);
         }
 
-        return in_array('fr', Language::detect($text), true) ? 'fra' : 'eng';
+        // Among the languages in the Latin script, another one than the first needs a clear sign.
+        return array_values(array_diff(Language::detect($text), array_keys(Language::scripts()), [Language::fallback()]))[0] ?? Language::fallback();
     }
 
     /** @return list<array<string, mixed>> */
     private function tesseract(string $image, string $languages): array
     {
-        $process = new Process(['tesseract', $image, 'stdout', '-l', $languages, '--dpi', (string) self::DPI, '--psm', '3', 'tsv'], env: ['OMP_THREAD_LIMIT' => '1'], timeout: 120);
+        $process = new Process(['tesseract', $image, 'stdout', '-l', $languages, '--dpi', (string) config('demo.import.ocr_dpi'), '--psm', '3', 'tsv'], env: ['OMP_THREAD_LIMIT' => '1'], timeout: 120);
         $process->mustRun();
         $lines = explode("\n", trim($process->getOutput()));
         $names = explode("\t", array_shift($lines));

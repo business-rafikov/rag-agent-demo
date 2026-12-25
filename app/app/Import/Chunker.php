@@ -2,18 +2,28 @@
 
 namespace App\Import;
 
+use App\Enums\DocumentType;
+use App\Enums\PassageKind;
+use App\Languages\Language;
+
 /** Splits a document into passages by structure. Every passage is an exact part of the page text. */
 final class Chunker
 {
-    private const MAX = 1600;
+    private int $max;
 
-    private const MIN = 60;
+    private int $min;
 
-    /** The beginning of a clause in any of the languages: "1. ", "Article 2", "第三条", "Статья 4", "المادة ٥" */
-    private const CLAUSE = '/^(?:[\d٠-٩០-៩०-९]{1,2}(?:\.\d{1,2})?[.)។]\s|(?:Article|Art\.|Section|Clause|Статья|المادة|अनुच्छेद|មាត្រា|አንቀጽ)\s*[\d٠-٩០-៩०-९]+|第[一二三四五六七八九十百\d]+条)/u';
+    /** Pattern for the beginning of a clause */
+    private string $clause;
 
-    /** @return list<array{page: int, position: int, kind: string, text: string, start_char: int}> */
-    public function split(Content $content, string $type): array
+    public function __construct()
+    {
+        ['max' => $this->max, 'min' => $this->min] = config('demo.import.passage');
+        $this->clause = str_replace('{digits}', '\d'.implode('', Language::digits()), config('forms.clause'));
+    }
+
+    /** @return list<array{page: int, position: int, kind: PassageKind, text: string, start_char: int}> */
+    public function split(Content $content, DocumentType $type): array
     {
         $chunks = [];
         foreach ($content->pages as $n => $page) {
@@ -28,11 +38,11 @@ final class Chunker
         return $chunks;
     }
 
-    /** @return list<array{string, int, string}> */
-    private function page(string $text, string $type): array
+    /** @return list<array{PassageKind, int, string}> */
+    private function page(string $text, DocumentType $type): array
     {
-        if ($type === 'email') {
-            return $this->limit([['email', 0, $text]]);
+        if ($type === DocumentType::Email) {
+            return $this->limit([[PassageKind::Email, 0, $text]]);
         }
         $blocks = [];
         $position = 0;
@@ -40,18 +50,18 @@ final class Chunker
             $cells = substr_count($line, ' | ') + 1;
             $last = count($blocks) - 1;
             $kind = match (true) {
-                $type === 'price_list', $cells >= 3 => 'table',
-                (bool) preg_match(self::CLAUSE, $line) => 'clause',
+                $type === DocumentType::PriceList, $cells >= 3 => PassageKind::Table,
+                (bool) preg_match($this->clause, $line) => PassageKind::Clause,
                 default => null,
             };
             $length = mb_strlen($line);
-            $short = $last >= 0 && $blocks[$last][2] < self::MIN;
+            $short = $last >= 0 && $blocks[$last][2] < $this->min;
             if ($last < 0) {
-                $blocks[] = [$kind ?? 'text', $position, $length];
-            } elseif ($kind === 'clause' && ! ($short && $blocks[$last][0] === 'clause')) {
-                $blocks[] = ['clause', $position, $length];
-            } elseif ($kind === 'table' && $blocks[$last][0] !== 'table' && ! ($blocks[$last][0] === 'clause')) {
-                $blocks[] = ['table', $position, $length];
+                $blocks[] = [$kind ?? PassageKind::Text, $position, $length];
+            } elseif ($kind === PassageKind::Clause && ! ($short && $blocks[$last][0] === PassageKind::Clause)) {
+                $blocks[] = [PassageKind::Clause, $position, $length];
+            } elseif ($kind === PassageKind::Table && $blocks[$last][0] !== PassageKind::Table && ! ($blocks[$last][0] === PassageKind::Clause)) {
+                $blocks[] = [PassageKind::Table, $position, $length];
             } else {
                 // Everything else continues the passage before it, for example the totals under a table.
                 $blocks[$last][2] = $position + $length - $blocks[$last][1];
@@ -67,11 +77,11 @@ final class Chunker
     {
         $result = [];
         foreach ($blocks as [$kind, $start, $text]) {
-            while (mb_strlen($text) > self::MAX) {
-                $part = mb_substr($text, 0, self::MAX);
+            while (mb_strlen($text) > $this->max) {
+                $part = mb_substr($text, 0, $this->max);
                 $cut = max((int) mb_strrpos($part, "\n"), 0);
-                if ($cut < self::MAX / 3) {
-                    $cut = preg_match('/^.*[.!?。។።؟]\s/us', $part, $m) && mb_strlen($m[0]) > self::MAX / 3 ? mb_strlen($m[0]) : self::MAX;
+                if ($cut < $this->max / 3) {
+                    $cut = preg_match('/^.*[.!?。។።؟]\s/us', $part, $m) && mb_strlen($m[0]) > $this->max / 3 ? mb_strlen($m[0]) : $this->max;
                 }
                 $result[] = [$kind, $start, mb_substr($text, 0, $cut)];
                 $start += $cut;

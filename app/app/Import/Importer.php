@@ -2,24 +2,24 @@
 
 namespace App\Import;
 
+use App\Enums\DocumentStatus;
+use App\Enums\DocumentType;
+use App\Languages\Language;
 use App\Search\Index;
-use App\Support\Language;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /** Imports one file: everything in one transaction, or only the error. */
 final class Importer
 {
-    public const TYPES = [
-        'invoices' => 'invoice', 'einvoices' => 'einvoice', 'delivery_notes' => 'delivery_note', 'emails' => 'email',
-        'contracts' => 'contract', 'price_lists' => 'price_list', 'rules' => 'rule', 'laws' => 'law',
-    ];
-
-    public const EXTENSIONS = ['pdf', 'docx', 'xlsx', 'csv', 'eml', 'xml'];
-
     public static function root(): string
     {
         return config('demo.import.dataset').'/documents';
+    }
+
+    private static function type(string $path): DocumentType
+    {
+        return config('documents.folders')[explode('/', $path)[0]] ?? DocumentType::Other;
     }
 
     /** @return bool true if the file was read */
@@ -28,7 +28,7 @@ final class Importer
         $file = self::root().'/'.$path;
         $base = [
             'path' => $path, 'hash' => hash_file('sha256', $file), 'reader_version' => config('demo.import.version'),
-            'type' => self::TYPES[explode('/', $path)[0]] ?? 'other', 'format' => strtolower(pathinfo($path, PATHINFO_EXTENSION)),
+            'type' => self::type($path), 'format' => strtolower(pathinfo($path, PATHINFO_EXTENSION)),
         ];
         try {
             $content = (new Reader)->read($file);
@@ -47,14 +47,14 @@ final class Importer
         DB::transaction(function () use ($base, $content, $fields, $chunks) {
             self::remove($base['path']);
             $document = $base + $fields['document'] + [
-                'status' => 'ready', 'languages' => $content->language ?? implode(',', Language::detect($content->ownWords ?? $content->text())), 'pages' => count($content->pages), 'ocr_confidence' => $content->ocrConfidence,
+                'status' => DocumentStatus::Ready, 'languages' => $content->language ?? implode(',', Language::detect($content->ownWords ?? $content->text())), 'pages' => count($content->pages), 'ocr_confidence' => $content->ocrConfidence,
             ];
             $id = DB::table('docs.documents')->insertGetId($document);
             foreach ($content->pages as $n => $page) {
                 DB::table('docs.pages')->insert(['document_id' => $id, 'number' => $n + 1, 'text' => $page['text'], 'width' => $page['width'], 'height' => $page['height'], 'words' => $page['words'] === null ? null : json_encode($page['words'])]);
             }
             foreach ($chunks as $chunk) {
-                $hash = hash('sha256', Index::embeddingText((object) $document, $chunk['text']));
+                $hash = hash('sha256', Index::embeddingText((object) (['type' => $base['type']->value] + $document), $chunk['text']));
                 $chunkId = DB::table('docs.chunks')->insertGetId($chunk + ['document_id' => $id, 'content_hash' => $hash]);
                 DB::table('docs.search_text')->insert(Index::row($chunkId, $chunk['text']));
             }
@@ -76,7 +76,7 @@ final class Importer
     public static function remove(string $path): void
     {
         $chunks = DB::table('docs.chunks as c')->join('docs.documents as d', 'd.id', '=', 'c.document_id')->where('d.path', $path)->pluck('c.id');
-        DB::table(Index::VECTORS)->whereIn('chunk_id', $chunks)->delete();
+        DB::table(config('demo.embeddings.table'))->whereIn('chunk_id', $chunks)->delete();
         DB::table('docs.documents')->where('path', $path)->delete();
     }
 
@@ -86,12 +86,12 @@ final class Importer
         if (is_string($base)) {
             $base = [
                 'path' => $base, 'hash' => hash_file('sha256', self::root().'/'.$base), 'reader_version' => config('demo.import.version'),
-                'type' => self::TYPES[explode('/', $base)[0]] ?? 'other', 'format' => strtolower(pathinfo($base, PATHINFO_EXTENSION)),
+                'type' => self::type($base), 'format' => strtolower(pathinfo($base, PATHINFO_EXTENSION)),
             ];
         }
         DB::transaction(function () use ($base, $error) {
             self::remove($base['path']);
-            DB::table('docs.documents')->insert($base + ['status' => 'failed', 'error' => mb_substr(mb_scrub($error), 0, 1000)]);
+            DB::table('docs.documents')->insert($base + ['status' => DocumentStatus::Failed, 'error' => mb_substr(mb_scrub($error), 0, 1000)]);
         }, attempts: 10);
     }
 }

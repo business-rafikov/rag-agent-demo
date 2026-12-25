@@ -2,6 +2,8 @@
 
 namespace App\Ai;
 
+use App\Enums\AnswerStatus;
+use App\Enums\ReservationStatus;
 use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Responses\Data\TextUsage;
 
@@ -32,10 +34,10 @@ final class Budget
     /** Reservations left open by a crash count as spent. */
     public function closeStale(): void
     {
-        foreach (DB::table('budget_reservations')->where('status', 'open')->where('created_at', '<', now()->subHour())->pluck('id') as $id) {
+        foreach (DB::table('budget_reservations')->where('status', ReservationStatus::Open)->where('created_at', '<', now()->subHour())->pluck('id') as $id) {
             $this->markUnknown($id);
         }
-        DB::table('agent_runs')->where('status', 'running')->where('created_at', '<', now()->subHour())->update(['status' => 'failed', 'error' => 'The run was interrupted.']);
+        DB::table('agent_runs')->where('status', AnswerStatus::Running)->where('created_at', '<', now()->subHour())->update(['status' => AnswerStatus::Failed, 'error' => 'The run was interrupted.']);
     }
 
     /** @return int number of the reservation */
@@ -53,10 +55,10 @@ final class Budget
             $rows = DB::table('budget_periods')->whereIn('period', [$day, $month])->orderBy('period')->lockForUpdate()->get()->keyBy('period');
             foreach ([[$day, 'daily_budget', 'today'], [$month, 'monthly_budget', 'this month']] as [$period, $limit, $name]) {
                 if ($rows[$period]->spent + $rows[$period]->reserved + $amount > $this->connector->limit($limit) + 1e-9) {
-                    throw new RunStopped('budget', "The budget for AI answers is used up for $name.");
+                    throw new RunStopped(AnswerStatus::Budget, "The budget for AI answers is used up for $name.");
                 }
             }
-            DB::table('budget_periods')->whereIn('period', [$day, $month])->update(['reserved' => DB::raw('reserved + '.sprintf('%.6F', $amount))]);
+            DB::table('budget_periods')->whereIn('period', [$day, $month])->increment('reserved', sprintf('%.6F', $amount));
 
             return DB::table('budget_reservations')->insertGetId(['agent_run_id' => $run, 'day' => $day, 'month' => $month, 'amount' => sprintf('%.6F', $amount), 'created_at' => now(), 'updated_at' => now()]);
         }, attempts: 10);
@@ -65,31 +67,32 @@ final class Budget
     /** Replaces the reserved amount by the real cost. */
     public function settle(int $reservation, float $actual): void
     {
-        $this->close($reservation, 'settled', $actual);
+        $this->close($reservation, ReservationStatus::Settled, $actual);
     }
 
     /** The provider did not process the call. */
     public function release(int $reservation): void
     {
-        $this->close($reservation, 'settled', 0.0);
+        $this->close($reservation, ReservationStatus::Settled, 0.0);
     }
 
     /** It is not known whether the call was charged, so the full amount counts as spent. */
     public function markUnknown(int $reservation): void
     {
-        $this->close($reservation, 'unknown', null);
+        $this->close($reservation, ReservationStatus::Unknown, null);
     }
 
-    private function close(int $id, string $status, ?float $actual): void
+    private function close(int $id, ReservationStatus $status, ?float $actual): void
     {
         DB::transaction(function () use ($id, $status, $actual) {
             $row = DB::table('budget_reservations')->where('id', $id)->lockForUpdate()->first();
-            if ($row->status !== 'open') {
+            if ($row->status !== ReservationStatus::Open->value) {
                 return;
             }
             $spent = sprintf('%.6F', $actual ?? $row->amount);
             DB::table('budget_periods')->whereIn('period', [$row->day, $row->month])->orderBy('period')->lockForUpdate()->get();
-            DB::table('budget_periods')->whereIn('period', [$row->day, $row->month])->update(['spent' => DB::raw("spent + $spent"), 'reserved' => DB::raw("GREATEST(0, reserved - {$row->amount})")]);
+            // Raw SQL: Laravel has no method that stops at zero.
+            DB::table('budget_periods')->whereIn('period', [$row->day, $row->month])->increment('spent', $spent, ['reserved' => DB::raw("GREATEST(0, reserved - {$row->amount})")]);
             DB::table('budget_reservations')->where('id', $id)->update(['status' => $status, 'actual' => $spent, 'updated_at' => now()]);
         }, attempts: 10);
     }

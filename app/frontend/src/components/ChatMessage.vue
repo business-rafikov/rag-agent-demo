@@ -1,20 +1,16 @@
 <script setup>
 import { computed } from 'vue'
-import { direction, render, TOOLS } from '../text'
+import { AnswerStatus, MessageRole, StepState } from '../enums'
+import { labels } from '../labels'
+import { render } from '../text'
 
 const props = defineProps({ message: Object, source: Object })
 const emit = defineEmits(['open'])
 
 const html = computed(() => render(props.message.content))
-const dir = computed(() => (props.message.lang ? direction(props.message.lang) : 'auto'))
+const dir = computed(() => labels.directions[props.message.lang] ?? 'auto')
 
-const NOTES = {
-  incomplete: 'This answer is incomplete.',
-  unverified: 'No source of this answer could be verified. Do not rely on it.',
-  saved: 'Saved answer, prepared during development. No AI system was used now.',
-  budget: 'No AI call was made.', off: 'No AI call was made.',
-}
-const TITLES = { failed: 'No answer', budget: 'No answer', off: 'No answer', incomplete: 'Incomplete' }
+const status = computed(() => labels.answers[props.message.status] ?? {})
 
 function click(event) {
   const number = Number(event.target.closest?.('.cite')?.dataset.number)
@@ -30,26 +26,26 @@ const detail = (step) => {
 </script>
 
 <template>
-  <article v-if="message.role === 'user'" class="message user" dir="auto" :lang="message.lang">{{ message.content }}</article>
+  <article v-if="message.role === MessageRole.User" class="message user" dir="auto" :lang="message.lang">{{ message.content }}</article>
   <article v-else class="message">
-    <details v-if="message.steps?.length || message.status === 'running'" class="steps" :open="message.status === 'running'">
-      <summary>{{ message.status === 'running' ? 'Working' : `${message.steps.length} ${message.steps.length === 1 ? 'step' : 'steps'}` }}<span v-if="message.status === 'running'" class="dots" /></summary>
+    <details v-if="message.steps?.length || message.status === AnswerStatus.Running" class="steps" :open="message.status === AnswerStatus.Running">
+      <summary>{{ message.status === AnswerStatus.Running ? 'Working' : `${message.steps.length} ${message.steps.length === 1 ? 'step' : 'steps'}` }}<span v-if="message.status === AnswerStatus.Running" class="dots" /></summary>
       <ol>
         <li v-for="(s, i) in message.steps" :key="i" :class="s.state">
-          <strong>{{ TOOLS[s.tool] ?? s.tool }}</strong>
-          <span class="soft">{{ s.state === 'running' ? '…' : s.summary }}</span>
+          <strong>{{ labels.steps[s.tool] ?? s.tool }}</strong>
+          <span class="soft">{{ s.state === StepState.Running ? '…' : s.summary }}</span>
           <code v-if="detail(s)" dir="auto">{{ detail(s) }}</code>
           <span v-if="s.documents?.length" class="files">
             <button v-for="d in s.documents" :key="d.id" type="button" class="plain" @click="emit('open', { document: d.id })">{{ d.path }}</button>
           </span>
         </li>
-        <li v-if="message.status === 'running' && message.steps.at(-1)?.state !== 'running'" class="running"><span class="soft">Waiting for the AI system…</span></li>
+        <li v-if="message.status === AnswerStatus.Running && message.steps.at(-1)?.state !== StepState.Running" class="running"><span class="soft">Waiting for the AI system…</span></li>
       </ol>
     </details>
 
     <p v-if="message.simulated" class="tag">Simulated answer, not from an AI model</p>
-    <p v-if="NOTES[message.status]" class="tag" :class="{ warn: message.status !== 'saved' }">{{ NOTES[message.status] }}</p>
-    <h3 v-if="TITLES[message.status] && !message.citations?.length">{{ TITLES[message.status] }}</h3>
+    <p v-if="status.note" class="tag" :class="{ warn: message.status !== AnswerStatus.Saved }">{{ status.note }}</p>
+    <h3 v-if="status.title && !message.citations?.length">{{ status.title }}</h3>
     <!-- eslint-disable-next-line vue/no-v-html : made by render(), which does not let HTML through -->
     <div class="answer" :dir="dir" :lang="message.lang" @click="click" v-html="html" />
 

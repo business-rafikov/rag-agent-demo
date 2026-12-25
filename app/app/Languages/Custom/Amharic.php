@@ -1,28 +1,43 @@
 <?php
 
-namespace App\Search;
+namespace App\Languages\Custom;
 
 use App\Support\Text;
+use Closure;
 
 /**
  * Prepares Amharic for keyword search, because words change form and some letters have several spellings.
- * Rules: claude/features/language-search.md. Increase VERSION after a change; the search columns are then rebuilt.
+ * Rules: claude/features/language-search.md.
  */
-final class Amharic
+final class Amharic implements CustomLanguage
 {
-    public const VERSION = 1;
-
     /** Letters that sound the same, as rows of eight in the Unicode table: from => to */
     private const SAME = [0x1210 => 0x1200, 0x1280 => 0x1200, 0x1220 => 0x1230, 0x12D0 => 0x12A0, 0x1340 => 0x1338];
 
+    public function version(): int
+    {
+        return 1;
+    }
+
+    public function columns(string $text): array
+    {
+        return ['amharic_exact' => self::exact($text), 'amharic_loose' => self::loose($text)];
+    }
+
+    public function find(string $question, Closure $match): array
+    {
+        // Exact matches always stand above loose ones.
+        return array_values(array_unique([...$match('amharic_exact', self::exact($question), false), ...$match('amharic_loose', self::loose($question), true)]));
+    }
+
     /** Whole words. */
-    public static function exact(string $text): string
+    private static function exact(string $text): string
     {
         return implode(' ', array_map(fn ($word) => 'e'.implode('', array_map(fn ($c) => dechex($c), $word)), self::words($text)));
     }
 
     /** Pairs of neighbouring consonants without vowels. */
-    public static function loose(string $text): string
+    private static function loose(string $text): string
     {
         $pieces = [];
         foreach (self::words($text) as $word) {

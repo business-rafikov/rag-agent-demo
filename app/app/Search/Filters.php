@@ -2,14 +2,14 @@
 
 namespace App\Search;
 
-use App\Support\Language;
+use App\Enums\DocumentStatus;
+use App\Enums\DocumentType;
+use App\Languages\Language;
 use Illuminate\Database\Query\Builder;
 
 /** Restricts a search to certain documents. Values are checked here, whether they come from a user or from the AI model. */
 final class Filters
 {
-    public const TYPES = ['invoice', 'einvoice', 'delivery_note', 'email', 'contract', 'price_list', 'rule', 'law'];
-
     /** @param list<string> $types */
     private function __construct(
         public readonly array $types = [], public readonly ?string $from = null, public readonly ?string $to = null,
@@ -22,9 +22,9 @@ final class Filters
         $id = fn ($v) => is_numeric($v) && $v > 0 ? (int) $v : null;
 
         return new self(
-            array_values(array_intersect(self::TYPES, (array) ($values['types'] ?? []))),
+            array_values(array_intersect(array_keys(DocumentType::choices()), (array) ($values['types'] ?? []))),
             $date($values['date_from'] ?? null), $date($values['date_to'] ?? null),
-            isset(Language::NAMES[$values['language'] ?? '']) ? $values['language'] : null,
+            Language::exists($values['language'] ?? null) ? $values['language'] : null,
             $id($values['supplier_id'] ?? null), $id($values['property_id'] ?? null), $id($values['employee_id'] ?? null),
         );
     }
@@ -42,11 +42,12 @@ final class Filters
     /** @param string $d alias of docs.documents */
     public function apply(Builder $query, string $d = 'd'): Builder
     {
-        return $query->where("$d.status", 'ready')
+        return $query->where("$d.status", DocumentStatus::Ready)
             ->when($this->types, fn ($q) => $q->whereIn("$d.type", $this->types))
             // Contracts, rules and price lists count if they were valid in the period.
             ->when($this->from, fn ($q) => $q->where(fn ($w) => $w->where("$d.doc_date", '>=', $this->from)->orWhere(fn ($v) => $v->whereNotNull("$d.valid_from")->where(fn ($e) => $e->whereNull("$d.valid_to")->orWhere("$d.valid_to", '>=', $this->from)))))
-            ->when($this->to, fn ($q) => $q->whereRaw("LEAST(COALESCE($d.valid_from, $d.doc_date), COALESCE($d.doc_date, $d.valid_from)) <= ?", [$this->to]))
+            ->when($this->to, fn ($q) => $q->where(fn ($w) => $w->where("$d.doc_date", '<=', $this->to)->orWhere("$d.valid_from", '<=', $this->to)))
+            // Raw SQL: the column holds a set of languages, and Laravel has no method for sets.
             ->when($this->language, fn ($q) => $q->whereRaw("FIND_IN_SET(?, $d.languages)", [$this->language]))
             ->when($this->supplier, fn ($q) => $q->where("$d.supplier_id", $this->supplier))
             ->when($this->property, fn ($q) => $q->where("$d.property_id", $this->property))
