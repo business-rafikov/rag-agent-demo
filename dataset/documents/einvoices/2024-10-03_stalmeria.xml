@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="ru">
+  <Header>
+    <Number>СМ-2024-0120</Number>
+    <IssueDate>2024-10-03</IssueDate>
+    <DueDate>2024-11-02</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2024-7735</OrderReference>
+    <DeliveryNoteReference>DN-2024-2809</DeliveryNoteReference>
+  </Header>
+  <Seller>
+    <Name>ООО «Стальмерия»</Name>
+    <TaxNumber>VTX-1311-STA</TaxNumber>
+    <Address>Port Vell, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>Арматура стальная 12 мм</Description>
+      <Quantity unit="t">22</Quantity>
+      <UnitPrice>755.95</UnitPrice>
+      <Amount>16630.90</Amount>
+    </Line>
+    <Line no="2">
+      <Description>Сетка сварная, лист</Description>
+      <Quantity unit="pc">140</Quantity>
+      <UnitPrice>22.00</UnitPrice>
+      <Amount>3080.00</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>19710.90</Net>
+    <Tax rate="10">1971.09</Tax>
+    <Payable>21681.99</Payable>
+  </Totals>
+</Invoice>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>SG-2025-0106</inv_no>
+  <inv_date>03.03.2025</inv_date>
+  <due>02.04.2025</due>
+  <supplier>ሰላምጌጥ የጥበቃ አገልግሎት</supplier>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2025-3546</po>
+  <period_from>2025-02-01</period_from>
+  <period_to>2025-02-28</period_to>
+  <item>
+    <text>የሌሊት ጥበቃ</text>
+    <text_en>Guarding, night</text_en>
+    <qty>360</qty>
+    <uom>hour</uom>
+    <price>10.10</price>
+    <sum>3636.00</sum>
+  </item>
+  <net>3636.00</net>
+  <vat_10>363.60</vat_10>
+  <gross>3999.60</gross>
+</einvoice>

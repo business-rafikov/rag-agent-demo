@@ -1,0 +1,2153 @@
+[
+    {
+        "path": "contracts/contract_bramholt.docx",
+        "type": "contract",
+        "date": "2023-12-11",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Bramholt Aggregates Ltd",
+            "valid_from": "2024-01-01",
+            "valid_to": "2025-12-31",
+            "prices": {
+                "sand": 21,
+                "gravel": 27.61
+            },
+            "signed": true
+        }
+    },
+    {
+        "path": "contracts/contract_employment_mekonsel.pdf",
+        "type": "contract",
+        "date": "2024-03-29",
+        "languages": [
+            "am",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "employee": "Dawitra Mekonsel",
+            "hourly_rate": 17,
+            "valid_from": "2024-04-08"
+        }
+    },
+    {
+        "path": "contracts/contract_employment_tolwani.docx",
+        "type": "contract",
+        "date": "2024-01-30",
+        "languages": [
+            "hi",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "employee": "Raghunesh Tolwani",
+            "hourly_rate": 14,
+            "valid_from": "2024-02-05"
+        }
+    },
+    {
+        "path": "contracts/contract_fennick.pdf",
+        "type": "contract",
+        "date": "2023-12-14",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Fennick Waste & Skip Hire",
+            "valid_from": "2024-01-01",
+            "valid_to": "2025-12-31",
+            "prices": {
+                "skip": 216.16
+            },
+            "signed": true
+        }
+    },
+    {
+        "path": "contracts/contract_hanlan.pdf",
+        "type": "contract",
+        "date": "2023-12-20",
+        "languages": [
+            "zh"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "瀚岚建材有限公司",
+            "valid_from": "2024-01-01",
+            "valid_to": "2025-12-31",
+            "prices": {
+                "tile": 14.6,
+                "door": 101.53
+            },
+            "signed": true
+        }
+    },
+    {
+        "path": "contracts/contract_hanlan_draft.docx",
+        "type": "contract",
+        "date": "2023-12-01",
+        "languages": [
+            "zh"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "瀚岚建材有限公司",
+            "valid_from": "2024-01-01",
+            "valid_to": "2025-12-31",
+            "prices": {
+                "tile": 13.72,
+                "door": 95.44
+            },
+            "signed": false
+        }
+    },
+    {
+        "path": "contracts/contract_lease_al-tamrani.docx",
+        "type": "contract",
+        "date": "2024-03-13",
+        "languages": [
+            "ar"
+        ],
+        "scan": false,
+        "expected": {
+            "tenant": "Yasmira Al-Tamrani",
+            "monthly_rent": 600,
+            "valid_from": "2024-04-01"
+        }
+    },
+    {
+        "path": "contracts/contract_lease_dutrevoy.pdf",
+        "type": "contract",
+        "date": "2023-12-12",
+        "languages": [
+            "fr"
+        ],
+        "scan": false,
+        "expected": {
+            "tenant": "Maëlle Dutrevoy",
+            "monthly_rent": 710,
+            "valid_from": "2024-01-01"
+        }
+    },
+    {
+        "path": "contracts/contract_orvelle.pdf",
+        "type": "contract",
+        "date": "2023-12-18",
+        "languages": [
+            "fr"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Ciments Orvelle SARL",
+            "valid_from": "2024-01-01",
+            "valid_to": "2025-12-31",
+            "prices": {
+                "cement": 13.51,
+                "mortar": 7.09
+            },
+            "signed": true
+        }
+    },
+    {
+        "path": "contracts/contract_orvelle_amendment.pdf",
+        "type": "contract",
+        "date": "2025-02-24",
+        "languages": [
+            "fr"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Ciments Orvelle SARL",
+            "valid_from": "2025-03-03",
+            "valid_to": "2025-12-31",
+            "prices": {
+                "cement": 14.24
+            },
+            "signed": true
+        }
+    },
+    {
+        "path": "contracts/contract_sale_grantchester-lowe.docx",
+        "type": "contract",
+        "date": "2024-07-01",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "buyer": "Philippa Grantchester-Lowe",
+            "price": 59500
+        }
+    },
+    {
+        "path": "contracts/contract_sale_melnitsky.pdf",
+        "type": "contract",
+        "date": "2025-04-04",
+        "languages": [
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "buyer": "Rodion Melnitsky",
+            "price": 65500
+        }
+    },
+    {
+        "path": "contracts/contract_samnang.docx",
+        "type": "contract",
+        "date": "2023-12-13",
+        "languages": [
+            "km",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ក្រុមហ៊ុន រតនៈសំណង់ ជួលឧបករណ៍",
+            "valid_from": "2024-01-01",
+            "valid_to": "2025-12-31",
+            "prices": {
+                "scaffold": 47.6
+            },
+            "signed": true
+        }
+    },
+    {
+        "path": "contracts/contract_stalmeria.docx",
+        "type": "contract",
+        "date": "2023-12-05",
+        "languages": [
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ООО «Стальмерия»",
+            "valid_from": "2024-01-01",
+            "valid_to": "2025-12-31",
+            "prices": {
+                "rebar": 707.82,
+                "mesh": 22
+            },
+            "signed": true
+        }
+    },
+    {
+        "path": "delivery_notes/2024-03-11_orvelle.pdf",
+        "type": "delivery_note",
+        "date": "2024-03-11",
+        "languages": [
+            "fr",
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Ciments Orvelle SARL",
+            "number": "DN-2024-7043",
+            "order": "PO-2024-4667",
+            "lines": [
+                {
+                    "product": "cement",
+                    "qty": 400
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2024-03-25_hanlan.pdf",
+        "type": "delivery_note",
+        "date": "2024-03-25",
+        "languages": [
+            "zh",
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "瀚岚建材有限公司",
+            "number": "DN-2024-8011",
+            "order": "PO-2024-4550",
+            "lines": [
+                {
+                    "product": "tile",
+                    "qty": 600
+                },
+                {
+                    "product": "door",
+                    "qty": 40
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2024-04-17_rawasen.pdf",
+        "type": "delivery_note",
+        "date": "2024-04-17",
+        "languages": [
+            "ar",
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "شركة الرواسن للكهرباء",
+            "number": "DN-2024-6658",
+            "order": "PO-2024-7706",
+            "lines": [
+                {
+                    "product": "cable",
+                    "qty": 1600
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2024-05-06_stalmeria.pdf",
+        "type": "delivery_note",
+        "date": "2024-05-06",
+        "languages": [
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ООО «Стальмерия»",
+            "number": "DN-2024-9329",
+            "order": "PO-2024-4046",
+            "lines": [
+                {
+                    "product": "rebar",
+                    "qty": 12
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2024-05-09_bramholt.pdf",
+        "type": "delivery_note",
+        "date": "2024-05-09",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Bramholt Aggregates Ltd",
+            "number": "DN-2024-2441",
+            "order": "PO-2024-8343",
+            "lines": [
+                {
+                    "product": "sand",
+                    "qty": 30
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2024-05-13_bramholt.pdf",
+        "type": "delivery_note",
+        "date": "2024-05-13",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Bramholt Aggregates Ltd",
+            "number": "DN-2024-2441-2",
+            "order": "PO-2024-8343",
+            "lines": [
+                {
+                    "product": "sand",
+                    "qty": 30
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2024-08-30_rawasen.pdf",
+        "type": "delivery_note",
+        "date": "2024-08-30",
+        "languages": [
+            "ar",
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "شركة الرواسن للكهرباء",
+            "number": "DN-2024-9689",
+            "order": "PO-2024-3857",
+            "lines": [
+                {
+                    "product": "cable",
+                    "qty": 1400
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2024-09-26_stalmeria.pdf",
+        "type": "delivery_note",
+        "date": "2024-09-26",
+        "languages": [
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ООО «Стальмерия»",
+            "number": "DN-2024-2809",
+            "order": "PO-2024-7735",
+            "lines": [
+                {
+                    "product": "rebar",
+                    "qty": 22
+                },
+                {
+                    "product": "mesh",
+                    "qty": 140
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2024-10-07_orvelle.pdf",
+        "type": "delivery_note",
+        "date": "2024-10-07",
+        "languages": [
+            "fr",
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Ciments Orvelle SARL",
+            "number": "DN-2024-6586",
+            "order": "PO-2024-2030",
+            "lines": [
+                {
+                    "product": "cement",
+                    "qty": 200
+                },
+                {
+                    "product": "mortar",
+                    "qty": 300
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2024-11-28_bramholt.pdf",
+        "type": "delivery_note",
+        "date": "2024-11-28",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Bramholt Aggregates Ltd",
+            "number": "DN-2024-1686",
+            "order": "PO-2024-6815",
+            "lines": [
+                {
+                    "product": "sand",
+                    "qty": 40
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2025-01-21_hanlan.pdf",
+        "type": "delivery_note",
+        "date": "2025-01-21",
+        "languages": [
+            "zh",
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "瀚岚建材有限公司",
+            "number": "DN-2025-8159",
+            "order": "PO-2025-2878",
+            "lines": [
+                {
+                    "product": "tile",
+                    "qty": 150
+                },
+                {
+                    "product": "door",
+                    "qty": 36
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2025-01-27_rawasen.pdf",
+        "type": "delivery_note",
+        "date": "2025-01-27",
+        "languages": [
+            "ar",
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "شركة الرواسن للكهرباء",
+            "number": "DN-2025-6345",
+            "order": "PO-2025-2783",
+            "lines": [
+                {
+                    "product": "cable",
+                    "qty": 800
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2025-01-29_stalmeria.pdf",
+        "type": "delivery_note",
+        "date": "2025-01-29",
+        "languages": [
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ООО «Стальмерия»",
+            "number": "DN-2025-6702",
+            "order": "PO-2025-7592",
+            "lines": [
+                {
+                    "product": "rebar",
+                    "qty": 10
+                },
+                {
+                    "product": "mesh",
+                    "qty": 120
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2025-03-26_bramholt.pdf",
+        "type": "delivery_note",
+        "date": "2025-03-26",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Bramholt Aggregates Ltd",
+            "number": "DN-2025-5512",
+            "order": "PO-2025-9483",
+            "lines": [
+                {
+                    "product": "sand",
+                    "qty": 80
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2025-04-23_orvelle.pdf",
+        "type": "delivery_note",
+        "date": "2025-04-23",
+        "languages": [
+            "fr",
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Ciments Orvelle SARL",
+            "number": "DN-2025-2078",
+            "order": "PO-2025-3795",
+            "lines": [
+                {
+                    "product": "cement",
+                    "qty": 300
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2025-06-18_hanlan.pdf",
+        "type": "delivery_note",
+        "date": "2025-06-18",
+        "languages": [
+            "zh",
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "瀚岚建材有限公司",
+            "number": "DN-2025-1817",
+            "order": "PO-2025-8122",
+            "lines": [
+                {
+                    "product": "tile",
+                    "qty": 600
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2025-07-18_stalmeria.pdf",
+        "type": "delivery_note",
+        "date": "2025-07-18",
+        "languages": [
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ООО «Стальмерия»",
+            "number": "DN-2025-1403",
+            "order": "PO-2025-9091",
+            "lines": [
+                {
+                    "product": "rebar",
+                    "qty": 16
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2025-07-30_rawasen.pdf",
+        "type": "delivery_note",
+        "date": "2025-07-30",
+        "languages": [
+            "ar",
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "شركة الرواسن للكهرباء",
+            "number": "DN-2025-9421",
+            "order": "PO-2025-8498",
+            "lines": [
+                {
+                    "product": "cable",
+                    "qty": 2200
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2025-08-12_bramholt.pdf",
+        "type": "delivery_note",
+        "date": "2025-08-12",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Bramholt Aggregates Ltd",
+            "number": "DN-2025-5522",
+            "order": "PO-2025-9063",
+            "lines": [
+                {
+                    "product": "sand",
+                    "qty": 110
+                },
+                {
+                    "product": "gravel",
+                    "qty": 40
+                }
+            ]
+        }
+    },
+    {
+        "path": "delivery_notes/2025-08-20_orvelle.pdf",
+        "type": "delivery_note",
+        "date": "2025-08-20",
+        "languages": [
+            "fr",
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Ciments Orvelle SARL",
+            "number": "DN-2025-3482",
+            "order": "PO-2025-9856",
+            "lines": [
+                {
+                    "product": "cement",
+                    "qty": 450
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2024-03-01_fennick.xml",
+        "type": "einvoice",
+        "date": "2024-03-01",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Fennick Waste & Skip Hire",
+            "number": "FW20240091",
+            "order": "PO-2024-8499",
+            "delivery_note": null,
+            "subtotal": 2161.6,
+            "vat": 216.16,
+            "total": 2377.76,
+            "lines": [
+                {
+                    "product": "skip",
+                    "qty": 10,
+                    "price": 216.16,
+                    "amount": 2161.6
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2024-03-01_samnang.xml",
+        "type": "einvoice",
+        "date": "2024-03-01",
+        "languages": [
+            "km"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ក្រុមហ៊ុន រតនៈសំណង់ ជួលឧបករណ៍",
+            "number": "RS20240148",
+            "order": "PO-2024-5632",
+            "delivery_note": null,
+            "subtotal": 2142,
+            "vat": 214.2,
+            "total": 2356.2,
+            "lines": [
+                {
+                    "product": "scaffold",
+                    "qty": 45,
+                    "price": 47.6,
+                    "amount": 2142
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2024-03-01_suvarnika.xml",
+        "type": "einvoice",
+        "date": "2024-03-01",
+        "languages": [
+            "hi"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "सुवर्णिका क्लीनिंग सर्विसेज़",
+            "number": "SCS/20240153",
+            "order": "PO-2024-1913",
+            "delivery_note": null,
+            "subtotal": 853.71,
+            "vat": 85.37,
+            "total": 939.08,
+            "lines": [
+                {
+                    "product": "cleaning",
+                    "qty": 1,
+                    "price": 853.71,
+                    "amount": 853.71
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2024-04-12_hanlan.xml",
+        "type": "einvoice",
+        "date": "2024-04-12",
+        "languages": [
+            "zh"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "瀚岚建材有限公司",
+            "number": "HL20240122-1",
+            "order": "PO-2024-4550",
+            "delivery_note": "DN-2024-8011",
+            "subtotal": 12821.2,
+            "vat": 1282.12,
+            "total": 14103.32,
+            "lines": [
+                {
+                    "product": "tile",
+                    "qty": 600,
+                    "price": 14.6,
+                    "amount": 8760
+                },
+                {
+                    "product": "door",
+                    "qty": 40,
+                    "price": 101.53,
+                    "amount": 4061.2
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2024-04-29_rawasen.xml",
+        "type": "einvoice",
+        "date": "2024-04-29",
+        "languages": [
+            "ar"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "شركة الرواسن للكهرباء",
+            "number": "RW-2024-0108",
+            "order": "PO-2024-7706",
+            "delivery_note": "DN-2024-6658",
+            "subtotal": 4208,
+            "vat": 420.8,
+            "total": 4628.8,
+            "lines": [
+                {
+                    "product": "cable",
+                    "qty": 1600,
+                    "price": 2.63,
+                    "amount": 4208
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2024-10-03_stalmeria.xml",
+        "type": "einvoice",
+        "date": "2024-10-03",
+        "languages": [
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ООО «Стальмерия»",
+            "number": "СМ-2024-0120",
+            "order": "PO-2024-7735",
+            "delivery_note": "DN-2024-2809",
+            "subtotal": 19710.9,
+            "vat": 1971.09,
+            "total": 21681.99,
+            "lines": [
+                {
+                    "product": "rebar",
+                    "qty": 22,
+                    "price": 755.95,
+                    "amount": 16630.9
+                },
+                {
+                    "product": "mesh",
+                    "qty": 140,
+                    "price": 22,
+                    "amount": 3080
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2024-10-14_orvelle.xml",
+        "type": "einvoice",
+        "date": "2024-10-14",
+        "languages": [
+            "fr"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Ciments Orvelle SARL",
+            "number": "FO-2024-0185",
+            "order": "PO-2024-2030",
+            "delivery_note": "DN-2024-6586",
+            "subtotal": 4829,
+            "vat": 482.9,
+            "total": 5311.9,
+            "lines": [
+                {
+                    "product": "cement",
+                    "qty": 200,
+                    "price": 13.51,
+                    "amount": 2702
+                },
+                {
+                    "product": "mortar",
+                    "qty": 300,
+                    "price": 7.09,
+                    "amount": 2127
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2025-01-27_hanlan.xml",
+        "type": "einvoice",
+        "date": "2025-01-27",
+        "languages": [
+            "zh"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "瀚岚建材有限公司",
+            "number": "HL20250169",
+            "order": "PO-2025-2878",
+            "delivery_note": "DN-2025-8159",
+            "subtotal": 5845.08,
+            "vat": 584.51,
+            "total": 6429.59,
+            "lines": [
+                {
+                    "product": "tile",
+                    "qty": 150,
+                    "price": 14.6,
+                    "amount": 2190
+                },
+                {
+                    "product": "door",
+                    "qty": 36,
+                    "price": 101.53,
+                    "amount": 3655.08
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2025-02-03_fennick.xml",
+        "type": "einvoice",
+        "date": "2025-02-03",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Fennick Waste & Skip Hire",
+            "number": "FW20250213",
+            "order": "PO-2025-9656",
+            "delivery_note": null,
+            "subtotal": 1080.8,
+            "vat": 108.08,
+            "total": 1188.88,
+            "lines": [
+                {
+                    "product": "skip",
+                    "qty": 5,
+                    "price": 216.16,
+                    "amount": 1080.8
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2025-02-07_rawasen.xml",
+        "type": "einvoice",
+        "date": "2025-02-07",
+        "languages": [
+            "ar"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "شركة الرواسن للكهرباء",
+            "number": "RW-2025-0161",
+            "order": "PO-2025-2783",
+            "delivery_note": "DN-2025-6345",
+            "subtotal": 2208,
+            "vat": 220.8,
+            "total": 2428.8,
+            "lines": [
+                {
+                    "product": "cable",
+                    "qty": 800,
+                    "price": 2.76,
+                    "amount": 2208
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2025-02-07_stalmeria.xml",
+        "type": "einvoice",
+        "date": "2025-02-07",
+        "languages": [
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ООО «Стальмерия»",
+            "number": "СМ-2025-0164",
+            "order": "PO-2025-7592",
+            "delivery_note": "DN-2025-6702",
+            "subtotal": 9718.2,
+            "vat": 971.82,
+            "total": 10690.02,
+            "lines": [
+                {
+                    "product": "rebar",
+                    "qty": 10,
+                    "price": 707.82,
+                    "amount": 7078.2
+                },
+                {
+                    "product": "mesh",
+                    "qty": 120,
+                    "price": 22,
+                    "amount": 2640
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2025-03-03_selamget.xml",
+        "type": "einvoice",
+        "date": "2025-03-03",
+        "languages": [
+            "am"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ሰላምጌጥ የጥበቃ አገልግሎት",
+            "number": "SG-2025-0106",
+            "order": "PO-2025-3546",
+            "delivery_note": null,
+            "subtotal": 3636,
+            "vat": 363.6,
+            "total": 3999.6,
+            "lines": [
+                {
+                    "product": "guard",
+                    "qty": 360,
+                    "price": 10.1,
+                    "amount": 3636
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2025-08-01_fennick.xml",
+        "type": "einvoice",
+        "date": "2025-08-01",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Fennick Waste & Skip Hire",
+            "number": "FW20250281",
+            "order": "PO-2025-6536",
+            "delivery_note": null,
+            "subtotal": 1080.8,
+            "vat": 108.08,
+            "total": 1188.88,
+            "lines": [
+                {
+                    "product": "skip",
+                    "qty": 5,
+                    "price": 216.16,
+                    "amount": 1080.8
+                }
+            ]
+        }
+    },
+    {
+        "path": "einvoices/2025-08-29_orvelle.xml",
+        "type": "einvoice",
+        "date": "2025-08-29",
+        "languages": [
+            "fr"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Ciments Orvelle SARL",
+            "number": "FO-2025-0244",
+            "order": "PO-2025-9856",
+            "delivery_note": "DN-2025-3482",
+            "subtotal": 6408,
+            "vat": 640.8,
+            "total": 7048.8,
+            "lines": [
+                {
+                    "product": "cement",
+                    "qty": 450,
+                    "price": 14.24,
+                    "amount": 6408
+                }
+            ]
+        }
+    },
+    {
+        "path": "emails/2024-04-01_1.eml",
+        "type": "email",
+        "date": "2024-04-01",
+        "languages": [
+            "ru",
+            "fr"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "oleg.dranitsyn@meridian-habitat.example",
+            "to": "sylvie.marchetain@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2024-05-13_1.eml",
+        "type": "email",
+        "date": "2024-05-13",
+        "languages": [
+            "km",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "office@samnang.example",
+            "to": "oleg.dranitsyn@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2024-06-26_1.eml",
+        "type": "email",
+        "date": "2024-06-26",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "edmund.carrowby@meridian-habitat.example",
+            "to": "liang.weiruo@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2024-08-12_1.eml",
+        "type": "email",
+        "date": "2024-08-12",
+        "languages": [
+            "hi"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "meenal.kasvekar@meridian-habitat.example",
+            "to": "office@suvarnika.example"
+        }
+    },
+    {
+        "path": "emails/2024-11-11_1.eml",
+        "type": "email",
+        "date": "2024-11-11",
+        "languages": [
+            "fr"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "sylvie.marchetain@meridian-habitat.example",
+            "to": "bastien.orlevaux@mail.example"
+        }
+    },
+    {
+        "path": "emails/2025-02-17_1.eml",
+        "type": "email",
+        "date": "2025-02-17",
+        "languages": [
+            "fr"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "office@orvelle.example",
+            "to": "sylvie.marchetain@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2025-02-24_1.eml",
+        "type": "email",
+        "date": "2025-02-24",
+        "languages": [
+            "hi",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "meenal.kasvekar@meridian-habitat.example",
+            "to": "sylvie.marchetain@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2025-03-20_1.eml",
+        "type": "email",
+        "date": "2025-03-20",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "office@fennick.example",
+            "to": "haytham.rasuni@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2025-04-17_1.eml",
+        "type": "email",
+        "date": "2025-04-17",
+        "languages": [
+            "km"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "borith.kemraksa@mail.example",
+            "to": "meenal.kasvekar@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2025-04-25_1.eml",
+        "type": "email",
+        "date": "2025-04-25",
+        "languages": [
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "rodion.melnitsky@mail.example",
+            "to": "liang.weiruo@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2025-05-06_1.eml",
+        "type": "email",
+        "date": "2025-05-06",
+        "languages": [
+            "zh"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "zhuo.haoyin@mail.example",
+            "to": "meenal.kasvekar@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2025-05-09_1.eml",
+        "type": "email",
+        "date": "2025-05-09",
+        "languages": [
+            "fr"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "maelle.dutrevoy@mail.example",
+            "to": "sokvimean.rith@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2025-05-19_1.eml",
+        "type": "email",
+        "date": "2025-05-19",
+        "languages": [
+            "ar",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "haytham.rasuni@meridian-habitat.example",
+            "to": "meenal.kasvekar@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2025-06-06_1.eml",
+        "type": "email",
+        "date": "2025-06-06",
+        "languages": [
+            "zh"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "office@hanlan.example",
+            "to": "haytham.rasuni@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2025-06-09_1.eml",
+        "type": "email",
+        "date": "2025-06-09",
+        "languages": [
+            "en",
+            "zh"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "edmund.carrowby@meridian-habitat.example",
+            "to": "haytham.rasuni@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2025-07-07_1.eml",
+        "type": "email",
+        "date": "2025-07-07",
+        "languages": [
+            "km"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "chantrea.vongsorn@mail.example",
+            "to": "meenal.kasvekar@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2025-07-22_1.eml",
+        "type": "email",
+        "date": "2025-07-22",
+        "languages": [
+            "hi"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "office@suvarnika.example",
+            "to": "sylvie.marchetain@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2025-07-31_1.eml",
+        "type": "email",
+        "date": "2025-07-31",
+        "languages": [
+            "ru",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "oleg.dranitsyn@meridian-habitat.example",
+            "to": "haytham.rasuni@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "emails/2025-08-14_1.eml",
+        "type": "email",
+        "date": "2025-08-14",
+        "languages": [
+            "ar"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "haytham.rasuni@meridian-habitat.example",
+            "to": "karimel.dawlati@mail.example"
+        }
+    },
+    {
+        "path": "emails/2025-10-06_1.eml",
+        "type": "email",
+        "date": "2025-10-06",
+        "languages": [
+            "am"
+        ],
+        "scan": false,
+        "expected": {
+            "from": "dawitra.mekonsel@mail.example",
+            "to": "meenal.kasvekar@meridian-habitat.example"
+        }
+    },
+    {
+        "path": "invoices/2024-03-18_orvelle.pdf",
+        "type": "invoice",
+        "date": "2024-03-18",
+        "languages": [
+            "fr"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Ciments Orvelle SARL",
+            "number": "FO-2024-0164",
+            "order": "PO-2024-4667",
+            "delivery_note": "DN-2024-7043",
+            "subtotal": 5404,
+            "vat": 540.4,
+            "total": 5944.4,
+            "lines": [
+                {
+                    "product": "cement",
+                    "qty": 400,
+                    "price": 13.51,
+                    "amount": 5404
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2024-03-28_orvelle.pdf",
+        "type": "invoice",
+        "date": "2024-03-28",
+        "languages": [
+            "fr"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Ciments Orvelle SARL",
+            "number": "FO/2024/0164",
+            "order": "PO-2024-4667",
+            "delivery_note": "DN-2024-7043",
+            "subtotal": 5404,
+            "vat": 540.4,
+            "total": 5944.4,
+            "lines": [
+                {
+                    "product": "cement",
+                    "qty": 400,
+                    "price": 13.51,
+                    "amount": 5404
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2024-04-04_hanlan.pdf",
+        "type": "invoice",
+        "date": "2024-04-04",
+        "languages": [
+            "zh",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "瀚岚建材有限公司",
+            "number": "HL20240122",
+            "order": "PO-2024-4550",
+            "delivery_note": "DN-2024-8011",
+            "subtotal": 12821.2,
+            "vat": 1282.12,
+            "total": 14103.32,
+            "lines": [
+                {
+                    "product": "tile",
+                    "qty": 600,
+                    "price": 14.6,
+                    "amount": 8760
+                },
+                {
+                    "product": "door",
+                    "qty": 40,
+                    "price": 101.53,
+                    "amount": 4061.2
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2024-05-01_selamget.pdf",
+        "type": "invoice",
+        "date": "2024-05-01",
+        "languages": [
+            "am",
+            "en"
+        ],
+        "scan": true,
+        "expected": {
+            "supplier": "ሰላምጌጥ የጥበቃ አገልግሎት",
+            "number": "SG-2024-0036",
+            "order": "PO-2024-6241",
+            "delivery_note": null,
+            "subtotal": 1616,
+            "vat": 161.6,
+            "total": 1777.6,
+            "lines": [
+                {
+                    "product": "guard",
+                    "qty": 160,
+                    "price": 10.1,
+                    "amount": 1616
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2024-05-17_stalmeria.pdf",
+        "type": "invoice",
+        "date": "2024-05-17",
+        "languages": [
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ООО «Стальмерия»",
+            "number": "СМ-2024-0103",
+            "order": "PO-2024-4046",
+            "delivery_note": "DN-2024-9329",
+            "subtotal": 8493.84,
+            "vat": 849.38,
+            "total": 9343.22,
+            "lines": [
+                {
+                    "product": "rebar",
+                    "qty": 12,
+                    "price": 707.82,
+                    "amount": 8493.84
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2024-05-20_bramholt.pdf",
+        "type": "invoice",
+        "date": "2024-05-20",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Bramholt Aggregates Ltd",
+            "number": "BA-2024-0218",
+            "order": "PO-2024-8343",
+            "delivery_note": "DN-2024-2441",
+            "subtotal": 1260,
+            "vat": 126,
+            "total": 1386,
+            "lines": [
+                {
+                    "product": "sand",
+                    "qty": 60,
+                    "price": 21,
+                    "amount": 1260
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2024-08-01_fennick.pdf",
+        "type": "invoice",
+        "date": "2024-08-01",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Fennick Waste & Skip Hire",
+            "number": "FW20240126",
+            "order": "PO-2024-9663",
+            "delivery_note": null,
+            "subtotal": 864.64,
+            "vat": 86.46,
+            "total": 951.1,
+            "lines": [
+                {
+                    "product": "skip",
+                    "qty": 4,
+                    "price": 216.16,
+                    "amount": 864.64
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2024-08-26_bramholt.pdf",
+        "type": "invoice",
+        "date": "2024-08-26",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Bramholt Aggregates Ltd",
+            "number": "BA-2024-0260",
+            "order": "PO-2024-1887",
+            "delivery_note": "DN-2024-4008",
+            "subtotal": 3624.4,
+            "vat": 362.44,
+            "total": 3986.84,
+            "lines": [
+                {
+                    "product": "sand",
+                    "qty": 120,
+                    "price": 21,
+                    "amount": 2520
+                },
+                {
+                    "product": "gravel",
+                    "qty": 40,
+                    "price": 27.61,
+                    "amount": 1104.4
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2024-09-02_fennick.pdf",
+        "type": "invoice",
+        "date": "2024-09-02",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Fennick Waste & Skip Hire",
+            "number": "FW20240162",
+            "order": "PO-2024-4774",
+            "delivery_note": null,
+            "subtotal": 864.64,
+            "vat": 86.46,
+            "total": 951.1,
+            "lines": [
+                {
+                    "product": "skip",
+                    "qty": 4,
+                    "price": 216.16,
+                    "amount": 864.64
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2024-09-09_rawasen.pdf",
+        "type": "invoice",
+        "date": "2024-09-09",
+        "languages": [
+            "ar"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "شركة الرواسن للكهرباء",
+            "number": "RW-2024-0126",
+            "order": "PO-2024-3857",
+            "delivery_note": "DN-2024-9689",
+            "subtotal": 4734,
+            "vat": 473.4,
+            "total": 5207.4,
+            "lines": [
+                {
+                    "product": "cable",
+                    "qty": 1800,
+                    "price": 2.63,
+                    "amount": 4734
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2024-10-01_suvarnika.pdf",
+        "type": "invoice",
+        "date": "2024-10-01",
+        "languages": [
+            "hi"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "सुवर्णिका क्लीनिंग सर्विसेज़",
+            "number": "SCS/20240176",
+            "order": "PO-2024-6696",
+            "delivery_note": null,
+            "subtotal": 853.71,
+            "vat": 85.37,
+            "total": 1179.08,
+            "lines": [
+                {
+                    "product": "cleaning",
+                    "qty": 1,
+                    "price": 853.71,
+                    "amount": 853.71
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2024-11-01_samnang.pdf",
+        "type": "invoice",
+        "date": "2024-11-01",
+        "languages": [
+            "km",
+            "en"
+        ],
+        "scan": true,
+        "expected": {
+            "supplier": "ក្រុមហ៊ុន រតនៈសំណង់ ជួលឧបករណ៍",
+            "number": "RS20240159",
+            "order": "PO-2024-3549",
+            "delivery_note": null,
+            "subtotal": 2341.35,
+            "vat": 234.14,
+            "total": 2575.49,
+            "lines": [
+                {
+                    "product": "scaffold",
+                    "qty": 45,
+                    "price": 52.03,
+                    "amount": 2341.35
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2024-11-01_selamget.pdf",
+        "type": "invoice",
+        "date": "2024-11-01",
+        "languages": [
+            "am",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ሰላምጌጥ የጥበቃ አገልግሎት",
+            "number": "SG-2024-0060",
+            "order": "PO-2024-7999",
+            "delivery_note": null,
+            "subtotal": 2828,
+            "vat": 282.8,
+            "total": 3110.8,
+            "lines": [
+                {
+                    "product": "guard",
+                    "qty": 280,
+                    "price": 10.1,
+                    "amount": 2828
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2024-12-09_bramholt.pdf",
+        "type": "invoice",
+        "date": "2024-12-09",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Bramholt Aggregates Ltd",
+            "number": "BA-2024-0273",
+            "order": "PO-2024-6815",
+            "delivery_note": "DN-2024-1686",
+            "subtotal": 901.2,
+            "vat": 90.12,
+            "total": 991.32,
+            "lines": [
+                {
+                    "product": "sand",
+                    "qty": 40,
+                    "price": 22.53,
+                    "amount": 901.2
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2025-01-01_samnang.pdf",
+        "type": "invoice",
+        "date": "2025-01-01",
+        "languages": [
+            "km",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ក្រុមហ៊ុន រតនៈសំណង់ ជួលឧបករណ៍",
+            "number": "RS20250201",
+            "order": "PO-2025-6025",
+            "delivery_note": null,
+            "subtotal": 1666,
+            "vat": 166.6,
+            "total": 1832.6,
+            "lines": [
+                {
+                    "product": "scaffold",
+                    "qty": 35,
+                    "price": 47.6,
+                    "amount": 1666
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2025-04-01_suvarnika.pdf",
+        "type": "invoice",
+        "date": "2025-04-01",
+        "languages": [
+            "hi"
+        ],
+        "scan": true,
+        "expected": {
+            "supplier": "सुवर्णिका क्लीनिंग सर्विसेज़",
+            "number": "SCS/20250187",
+            "order": "PO-2025-7164",
+            "delivery_note": null,
+            "subtotal": 2561.13,
+            "vat": 256.11,
+            "total": 2817.24,
+            "lines": [
+                {
+                    "product": "cleaning",
+                    "qty": 3,
+                    "price": 853.71,
+                    "amount": 2561.13
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2025-04-07_bramholt.pdf",
+        "type": "invoice",
+        "date": "2025-04-07",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Bramholt Aggregates Ltd",
+            "number": "BA-2025-0316",
+            "order": "PO-2025-9483",
+            "delivery_note": "DN-2025-5512",
+            "subtotal": 1680,
+            "vat": 168,
+            "total": 1848,
+            "lines": [
+                {
+                    "product": "sand",
+                    "qty": 80,
+                    "price": 21,
+                    "amount": 1680
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2025-04-29_orvelle.pdf",
+        "type": "invoice",
+        "date": "2025-04-29",
+        "languages": [
+            "fr"
+        ],
+        "scan": true,
+        "expected": {
+            "supplier": "Ciments Orvelle SARL",
+            "number": "FO-2025-0212",
+            "order": "PO-2025-3795",
+            "delivery_note": "DN-2025-2078",
+            "subtotal": 4272,
+            "vat": 427.2,
+            "total": 4699.2,
+            "lines": [
+                {
+                    "product": "cement",
+                    "qty": 300,
+                    "price": 14.24,
+                    "amount": 4272
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2025-05-01_fennick.pdf",
+        "type": "invoice",
+        "date": "2025-05-01",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Fennick Waste & Skip Hire",
+            "number": "FW20250226",
+            "order": "PO-2025-6119",
+            "delivery_note": null,
+            "subtotal": 2377.76,
+            "vat": 237.78,
+            "total": 2615.54,
+            "lines": [
+                {
+                    "product": "skip",
+                    "qty": 11,
+                    "price": 216.16,
+                    "amount": 2377.76
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2025-06-30_hanlan.pdf",
+        "type": "invoice",
+        "date": "2025-06-30",
+        "languages": [
+            "zh",
+            "en"
+        ],
+        "scan": true,
+        "expected": {
+            "supplier": "瀚岚建材有限公司",
+            "number": "HL20250226",
+            "order": "PO-2025-8122",
+            "delivery_note": "DN-2025-1817",
+            "subtotal": 9336,
+            "vat": 933.6,
+            "total": 10269.6,
+            "lines": [
+                {
+                    "product": "tile",
+                    "qty": 600,
+                    "price": 15.56,
+                    "amount": 9336
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2025-07-01_samnang.pdf",
+        "type": "invoice",
+        "date": "2025-07-01",
+        "languages": [
+            "km",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ក្រុមហ៊ុន រតនៈសំណង់ ជួលឧបករណ៍",
+            "number": "RS20250242",
+            "order": "PO-2025-8334",
+            "delivery_note": null,
+            "subtotal": 1190,
+            "vat": 119,
+            "total": 1309,
+            "lines": [
+                {
+                    "product": "scaffold",
+                    "qty": 25,
+                    "price": 47.6,
+                    "amount": 1190
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2025-07-01_selamget.pdf",
+        "type": "invoice",
+        "date": "2025-07-01",
+        "languages": [
+            "am",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ሰላምጌጥ የጥበቃ አገልግሎት",
+            "number": "SG-2025-0121",
+            "order": "PO-2025-1934",
+            "delivery_note": null,
+            "subtotal": 2626,
+            "vat": 262.6,
+            "total": 2888.6,
+            "lines": [
+                {
+                    "product": "guard",
+                    "qty": 260,
+                    "price": 10.1,
+                    "amount": 2626
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2025-07-01_suvarnika.pdf",
+        "type": "invoice",
+        "date": "2025-07-01",
+        "languages": [
+            "hi"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "सुवर्णिका क्लीनिंग सर्विसेज़",
+            "number": "SCS/20250239",
+            "order": "PO-2025-8107",
+            "delivery_note": null,
+            "subtotal": 1707.42,
+            "vat": 170.74,
+            "total": 1878.16,
+            "lines": [
+                {
+                    "product": "cleaning",
+                    "qty": 2,
+                    "price": 853.71,
+                    "amount": 1707.42
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2025-07-29_stalmeria.pdf",
+        "type": "invoice",
+        "date": "2025-07-29",
+        "languages": [
+            "ru"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ООО «Стальмерия»",
+            "number": "СМ-2025-0185",
+            "order": "PO-2025-9091",
+            "delivery_note": "DN-2025-1403",
+            "subtotal": 12740.76,
+            "vat": 1274.08,
+            "total": 14014.84,
+            "lines": [
+                {
+                    "product": "rebar",
+                    "qty": 18,
+                    "price": 707.82,
+                    "amount": 12740.76
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2025-08-13_rawasen.pdf",
+        "type": "invoice",
+        "date": "2025-08-13",
+        "languages": [
+            "ar"
+        ],
+        "scan": true,
+        "expected": {
+            "supplier": "شركة الرواسن للكهرباء",
+            "number": "RW-2025-0169",
+            "order": "PO-2025-8498",
+            "delivery_note": "DN-2025-9421",
+            "subtotal": 6072,
+            "vat": 607.2,
+            "total": 6679.2,
+            "lines": [
+                {
+                    "product": "cable",
+                    "qty": 2200,
+                    "price": 2.76,
+                    "amount": 6072
+                }
+            ]
+        }
+    },
+    {
+        "path": "invoices/2025-08-21_bramholt.pdf",
+        "type": "invoice",
+        "date": "2025-08-21",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "Bramholt Aggregates Ltd",
+            "number": "BA-2025-0366",
+            "order": "PO-2025-9063",
+            "delivery_note": "DN-2025-5522",
+            "subtotal": 3414.4,
+            "vat": 341.44,
+            "total": 3755.84,
+            "lines": [
+                {
+                    "product": "sand",
+                    "qty": 110,
+                    "price": 21,
+                    "amount": 2310
+                },
+                {
+                    "product": "gravel",
+                    "qty": 40,
+                    "price": 27.61,
+                    "amount": 1104.4
+                }
+            ]
+        }
+    },
+    {
+        "path": "laws/accounting_and_cash_act.pdf",
+        "type": "law",
+        "date": "2017-09-18",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": null
+    },
+    {
+        "path": "laws/labour_protection_act.pdf",
+        "type": "law",
+        "date": "2019-04-02",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": null
+    },
+    {
+        "path": "laws/property_transactions_act.pdf",
+        "type": "law",
+        "date": "2020-01-27",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": null
+    },
+    {
+        "path": "price_lists/rawasen_2024.xlsx",
+        "type": "price_list",
+        "date": "2024-01-01",
+        "languages": [
+            "ar",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "شركة الرواسن للكهرباء",
+            "valid_from": "2024-01-01",
+            "prices": {
+                "cable": 2.63,
+                "switch": 4.94
+            }
+        }
+    },
+    {
+        "path": "price_lists/rawasen_2025.xlsx",
+        "type": "price_list",
+        "date": "2025-01-01",
+        "languages": [
+            "ar",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "شركة الرواسن للكهرباء",
+            "valid_from": "2025-01-01",
+            "prices": {
+                "cable": 2.76,
+                "switch": 5.16
+            }
+        }
+    },
+    {
+        "path": "price_lists/selamget_2024.xlsx",
+        "type": "price_list",
+        "date": "2024-01-01",
+        "languages": [
+            "am",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "ሰላምጌጥ የጥበቃ አገልግሎት",
+            "valid_from": "2024-01-01",
+            "prices": {
+                "guard": 10.1
+            }
+        }
+    },
+    {
+        "path": "price_lists/suvarnika_2024.csv",
+        "type": "price_list",
+        "date": "2024-01-01",
+        "languages": [
+            "hi",
+            "en"
+        ],
+        "scan": false,
+        "expected": {
+            "supplier": "सुवर्णिका क्लीनिंग सर्विसेज़",
+            "valid_from": "2024-01-01",
+            "prices": {
+                "cleaning": 853.71
+            }
+        }
+    },
+    {
+        "path": "rules/purchasing_and_cash_rules.docx",
+        "type": "company_rules",
+        "date": "2023-02-01",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": null
+    },
+    {
+        "path": "rules/purchasing_and_cash_rules_2.pdf",
+        "type": "company_rules",
+        "date": "2024-01-02",
+        "languages": [
+            "en"
+        ],
+        "scan": false,
+        "expected": null
+    }
+]

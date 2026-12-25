@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Invoice version="2.1" language="fr">
+  <Header>
+    <Number>FO-2024-0185</Number>
+    <IssueDate>2024-10-14</IssueDate>
+    <DueDate>2024-11-13</DueDate>
+    <Currency>VCR</Currency>
+    <OrderReference>PO-2024-2030</OrderReference>
+    <DeliveryNoteReference>DN-2024-6586</DeliveryNoteReference>
+  </Header>
+  <Seller>
+    <Name>Ciments Orvelle SARL</Name>
+    <TaxNumber>VTX-1274-ORV</TaxNumber>
+    <Address>Saint-Aubry, Republic of Valdoria</Address>
+  </Seller>
+  <Buyer>
+    <Name>Meridian Habitat Group</Name>
+    <TaxNumber>VTX-0000-MHG</TaxNumber>
+    <Address>1 Compass Quay, Port Vell, Republic of Valdoria</Address>
+  </Buyer>
+  <Lines>
+    <Line no="1">
+      <Description>Ciment CEM II, sac de 50 kg</Description>
+      <Quantity unit="bag">200</Quantity>
+      <UnitPrice>13.51</UnitPrice>
+      <Amount>2702.00</Amount>
+    </Line>
+    <Line no="2">
+      <Description>Mortier prêt à l’emploi, sac de 25 kg</Description>
+      <Quantity unit="bag">300</Quantity>
+      <UnitPrice>7.09</UnitPrice>
+      <Amount>2127.00</Amount>
+    </Line>
+  </Lines>
+  <Totals>
+    <Net>4829.00</Net>
+    <Tax rate="10">482.90</Tax>
+    <Payable>5311.90</Payable>
+  </Totals>
+</Invoice>

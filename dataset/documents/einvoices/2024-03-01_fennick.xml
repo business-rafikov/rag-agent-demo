@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<einvoice>
+  <inv_no>FW20240091</inv_no>
+  <inv_date>01.03.2024</inv_date>
+  <due>31.03.2024</due>
+  <supplier>Fennick Waste &amp; Skip Hire</supplier>
+  <supplier_tax_no>VTX-1533-FEN</supplier_tax_no>
+  <customer>Meridian Habitat Group</customer>
+  <customer_tax_no>VTX-0000-MHG</customer_tax_no>
+  <po>PO-2024-8499</po>
+  <period_from>2024-02-01</period_from>
+  <period_to>2024-02-29</period_to>
+  <item>
+    <text>Skip 8 m³, hire and disposal</text>
+    <qty>10</qty>
+    <uom>lift</uom>
+    <price>216.16</price>
+    <sum>2161.60</sum>
+  </item>
+  <net>2161.60</net>
+  <vat_10>216.16</vat_10>
+  <gross>2377.76</gross>
+</einvoice>

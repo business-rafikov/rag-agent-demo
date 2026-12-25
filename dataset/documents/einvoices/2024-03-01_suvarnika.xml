@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="SCS/20240153" date="20240301" due="20240331" cur="VCR">
+  <Party role="S" name="सुवर्णिका क्लीनिंग सर्विसेज़" alt="Suvarnika Cleaning Services" tax="VTX-1422-SUV"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2024-1913" from="2024-02-01" to="2024-02-29"/>
+  <L item="सीढ़ियों और गलियारों की सफ़ाई" q="1" u="month" p="853.71" a="853.71"/>
+  <Sum net="853.71" vat="85.37" total="939.08"/>
+</Document>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="RW-2025-0161" date="20250207" due="20250309" cur="VCR">
+  <Party role="S" name="شركة الرواسن للكهرباء" alt="Al-Rawasen Electrical Co." tax="VTX-1348-RAW"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2025-2783" dn="DN-2025-6345"/>
+  <L item="كابل نحاسي 3×2.5 مم²" q="800" u="m" p="2.76" a="2208.00"/>
+  <Sum net="2208.00" vat="220.80" total="2428.80"/>
+</Document>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic demo document -->
+<Document type="INV" id="HL20250169" date="20250127" due="20250226" cur="VCR">
+  <Party role="S" name="瀚岚建材有限公司" alt="Hanlan Building Materials Co." tax="VTX-1385-HAN"/>
+  <Party role="C" name="Meridian Habitat Group" tax="VTX-0000-MHG"/>
+  <Ref po="PO-2025-2878" dn="DN-2025-8159"/>
+  <L item="地砖 60×60 厘米" q="150" u="m2" p="14.60" a="2190.00"/>
+  <L item="室内门 90 厘米" q="36" u="pc" p="101.53" a="3655.08"/>
+  <Sum net="5845.08" vat="584.51" total="6429.59"/>
+</Document>
