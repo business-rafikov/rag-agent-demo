@@ -6,11 +6,12 @@ Rule: see "Licensing and legal" in CLAUDE.md. Checked 2026-12-25 from package da
 
 | Component | Licence |
 |---|---|
-| Laravel, Laravel AI SDK, Vue, Vite, PhpSpreadsheet and its helper packages | MIT |
+| Laravel, Laravel AI SDK, Vue, Vite, markdown-it, PhpSpreadsheet and its helper packages | MIT |
 | pdf.js | Apache-2.0 |
 | mail-mime-parser | BSD-2-Clause |
-| PhpWord | LGPL-3.0: used unmodified as a separate library |
-| PDFium | BSD-3-Clause and Apache-2.0, bundled parts under similar licences |
+| PDFium | BSD-3-Clause and Apache-2.0, bundled parts under similar licences. The library file comes from the package pypdfium2 (its own code: Apache-2.0 or BSD-3-Clause); the licence texts are copied into the image |
+| Nette packages (used by Laravel) | BSD-3-Clause or GPL; we use them under BSD-3-Clause |
+| All other PHP packages in `composer.lock` | MIT, BSD-2-Clause, BSD-3-Clause or Apache-2.0, checked by script |
 
 ## Separate programs, models and fonts
 
@@ -23,7 +24,9 @@ Rule: see "Licensing and legal" in CLAUDE.md. Checked 2026-12-25 from package da
 | BGE-M3 | MIT |
 | nginx, PHP | BSD-style*, PHP License* |
 | Chromium (dataset generator only) | BSD-3-Clause, confirmed. The Debian package lists some parts under LGPL and GPL (for example FFmpeg). It runs as a separate program and is not part of the app |
-| Noto fonts | OFL-1.1: may be embedded in documents, not sold alone |
+| Noto fonts, also the packages `@fontsource/*` in the user interface | OFL-1.1: may be embedded in documents, not sold alone |
+| mariadb-client (in `worker`) | GPL, separate program, same exception as MariaDB |
+| lightningcss, argparse (build tools) | MPL-2.0, PSF-2.0. Used only while the interface is built; not part of the app |
 
 ## Rejected
 

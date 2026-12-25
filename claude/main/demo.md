@@ -1,6 +1,6 @@
 # Demo script: 2 minutes
 
-Status: draft, written before the app exists. The exact questions and screens are checked when the app is finished.
+Status: draft. The screens exist; the exact questions are checked when the full dataset is ready. Until then the app holds 103 files, not 3,000.
 
 A plan for the person who presents the app: what to click and what to say.
 

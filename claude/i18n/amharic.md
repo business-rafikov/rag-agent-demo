@@ -7,7 +7,7 @@ Approved by the owner on 2026-12-25 and added to CLAUDE.md.
 | Keyword search | Works with our own preparation, less precise than other languages: [../decisions/004-language-search.md](../decisions/004-language-search.md) |
 | OCR | Tesseract has an Amharic model |
 | Fonts | Noto includes Ethiopic; left to right, no special layout |
-| Embeddings | BGE-M3 finds Amharic passages, somewhat less often in first place than other languages: [../decisions/006-embedding-models.md](../decisions/006-embedding-models.md). Repeated on the sample in stage 4 |
+| Embeddings | BGE-M3 finds Amharic passages, somewhat less often in first place than other languages: [../decisions/006-embedding-models.md](../decisions/006-embedding-models.md). On the sample, a right document was in the top 5 for all 4 Amharic questions: [../features/language-search.md](../features/language-search.md) |
 | Dates | Ethiopia uses its own calendar (13 months, 7-8 years behind). Proposal: some documents show both dates; the import stores the converted date |
 | Native check | None available, to be stated in the README |
 

@@ -1,6 +1,6 @@
 # Architecture
 
-Status: specification, not built. Agent and models: [ai.md](ai.md). Costs: [costs.md](costs.md). Limits and access: [security.md](security.md). Database schema: [database.md](database.md). How the components work together: [workflow.md](workflow.md). Diagram: [diagram.md](diagram.md).
+Status: built up to stage 6 and tested with the sample dataset. Agent and models: [ai.md](ai.md). Costs: [costs.md](costs.md). Limits and access: [security.md](security.md). Database schema: [database.md](database.md). How the components work together: [workflow.md](workflow.md). Diagram: [diagram.md](diagram.md).
 
 ## Components (Docker Compose)
 
@@ -18,6 +18,7 @@ No Python anywhere: see [../decisions/005-php-only.md](../decisions/005-php-only
 
 - `app/`: the application, Laravel backend and Vue user interface.
 - `docker/`: Docker images and their configuration. `docker/generator/` is the image that creates the dataset.
+- `compose.yaml`: starts the demo. `compose.test.yaml`: runs the automated tests with a separate database.
 - `dataset/`: the raw synthetic company documents. The import reads them and cannot change them.
 - `embeddings/`: saved embeddings of the documents, compressed, in parts under 50 MB. A new installation loads them instead of computing them again.
 - `generator/`: the PHP program that creates the dataset. Its code shows where the errors are planted, so the app has no access to it.
@@ -35,7 +36,9 @@ No Python anywhere: see [../decisions/005-php-only.md](../decisions/005-php-only
 | Node (build only) | 24.24.0 | Runs Vite, which turns the Vue source code into the JavaScript and CSS files that nginx serves to the browser. Used only while the Docker image is built; not part of the running app |
 | nginx | 1.30.9 | Stable branch |
 | Ollama | 0.40.26 | Embeddings, optional local agent model |
-| phpoffice/phpword, phpspreadsheet | 1.4.0, 5.13.0 | DOCX, XLSX |
+| phpoffice/phpspreadsheet | 5.13.0 | XLSX, CSV. DOCX files are read directly as XML; no library is needed |
+| PDFium | from pypdfium2 5.16.0 | Reads PDF. Only the ready-made library is taken from this package, no Python |
+| markdown-it | 15.2.1 | Shows formatted answers, HTML switched off |
 | zbateson/mail-mime-parser | 4.0.9 | .eml |
 | laravel/ai | 1.7.0 | Agent loop and AI connections |
 | pdfjs-dist | 6.5.438 | PDF view with highlights |
@@ -46,7 +49,7 @@ Exact dependency versions are fixed by lock files.
 
 1. Apply metadata filters in SQL.
 2. Vector search and keyword search, each top 30.
-3. Merge by reciprocal rank fusion, then prefer the version valid on the relevant date and flag conflicts.
+3. Merge by reciprocal rank fusion. Meaning has weight 2, codes such as order numbers 3, each keyword list 1. Then prefer the version valid on the relevant date and flag drafts and other versions.
 
 - Vector search uses exact comparison when any filter is set, and the vector index only without filters. Reason and measurements: [../decisions/001-database.md](../decisions/001-database.md).
 - Keyword search in Asian spaceless languages (Chinese, Khmer) uses Mroonga, Amharic uses our own preparation: [../features/language-search.md](../features/language-search.md).

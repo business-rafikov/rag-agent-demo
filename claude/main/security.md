@@ -1,6 +1,6 @@
 # Security and spending limits
 
-Status: specification, not built.
+Status: built and covered by automated tests (`app/tests`), except the settings in the provider's account and a test with a real paid provider.
 
 ## Limits
 
@@ -53,7 +53,7 @@ Names below are from the default provider's documentation (Claude Console, check
 
 ## Access
 
-- `query_database` is the agent's tool for questions about records, such as "Which cash payments have no matching ledger record?". The AI model writes an SQL query, the backend checks and runs it, and the model gets the rows back. It uses its own MariaDB account: SELECT on listed views only, one parsed SELECT per call, row limit, statement time limit. It cannot read `app`.
+- `query_database` is the agent's tool for questions about records, such as "Which cash payments have no matching ledger record?". The AI model writes an SQL query, the backend checks and runs it, and the model gets the rows back. It uses its own MariaDB account: SELECT on listed views only, one checked SELECT per call, row limit, statement time limit. It cannot read `app`.
 - `evaluation/` and `generator/` are excluded by `.dockerignore` and never mounted. A test checks that neither exists in the containers.
 - API keys exist only in the backend environment. No key is committed.
 - Users are created by a command; there is no registration.
@@ -67,6 +67,6 @@ Questions, documents and the model's own output are all treated as untrusted.
 - **Tool calls by the model:** the backend checks every argument against fixed rules before running a tool. No tool can change records, send anything or fetch a URL.
 - **Answers:** citations are checked in code. HTML and Markdown are sanitised before display.
 - **Files:** parsed only in the worker container, with size, page and time limits.
-- **Test:** five planted documents with hidden instructions, plus hostile questions.
+- **Test:** five planted documents with hidden instructions, plus hostile questions. The sample contains two of the five.
 
 No filter recognises every attack. The main protection is that a deceived model can do little: it can only read allowed data and spend within the limits.

@@ -1,6 +1,6 @@
 # AI: connector, agent and models
 
-Status: specification, not built. Costs: [costs.md](costs.md). Limits: [security.md](security.md). Tests and reasons: [../decisions/007-agent-model.md](../decisions/007-agent-model.md).
+Status: built. Tested with `simulated` and with a free model through `ollama`; never with a paid provider. Costs: [costs.md](costs.md). Limits: [security.md](security.md). Tests and reasons: [../decisions/007-agent-model.md](../decisions/007-agent-model.md).
 
 ## Generic connector
 
@@ -16,6 +16,8 @@ The agent talks to one connector in the backend and does not know which AI syste
 | `AI_PRICE_OUTPUT` | 20.00 | $ per million tokens |
 | `AI_PRICE_CACHE_READ` | 0.20 | $ per million tokens |
 | `AI_PRICE_CACHE_WRITE` | 5.00 | $ per million tokens |
+| `AI_TIMEOUT_SECONDS` | 180 | Longest wait for one reply. Local models without a graphics card need more, for example 600 |
+| `AI_CONTEXT_TOKENS` | 24576 | Only for `ollama`: how much text the model can read at once. More needs more memory |
 
 **How the `AI_PRICE_*` values are used:** they are our own copy of the provider's price list and are never sent to the provider. A reply reports the tokens used, not the cost, so the backend calculates it:
 
@@ -31,6 +33,12 @@ The agent talks to one connector in the backend and does not know which AI syste
 | `openai-compatible` | Any server or service with this common interface | Depends on the service |
 | `simulated` | Scripted replies, no AI | $0 |
 
+**To use a free local model:** start the app, download a model that can use tools into the container `models`, set `AI_PROVIDER=ollama`, `AI_MODEL` and a longer `AI_TIMEOUT_SECONDS` in `.env`, then run `docker compose up -d` again. A 5 GB model needs about 8 GB of free memory. Model names are listed on ollama.com; check the licence of each model first.
+
+```bash
+docker compose exec models ollama pull MODEL_NAME
+```
+
 - Another system can be added as a new connector without touching the agent, tools or UI. The model must be able to use tools.
 - **A key is missing:** the app starts normally, makes no AI calls and shows saved answers to the example questions.
 - **A price is missing or invalid:** no calls to a paid provider. Prices must be changed together with the model.
@@ -39,11 +47,14 @@ The agent talks to one connector in the backend and does not know which AI syste
 ## Agent loop
 
 - Built on the Laravel AI SDK (`laravel/ai`, MIT), which already contains these connections.
-- Our own step before every model call checks the off switch, budget and repeated tool calls. The SDK's source has a hook for this; to be confirmed with a test when building.
+- Our own step before every model call checks the off switch, budget and repeated tool calls. Confirmed with tests: no call can go around it.
 - The system prompt names the answer language and requires opening the contract before judging a price or payment. Both clearly improved the results of free models.
 - Handled outcomes: refusal (the topic is fraud, so false refusals are possible), output limit, invalid tool call, timeout, rate limit, provider down.
+- "Not found" is accepted only if at least one search or query worked. Otherwise the user is told that the search failed.
 - `save_finding` only creates a proposal. The record is saved when the user clicks approve; the model cannot do that.
-- Prompts and tool descriptions are kept in separate files, because each model may need changes.
+- Prompts and tool descriptions are in `app/resources/prompts/`, because each model may need changes.
+- The last permitted step, or the last one that the money allows, is announced to the model, and it cannot use tools in it. So a long search still ends with an answer.
+- Saved answers to the example questions are in `app/resources/data/examples.php`. They were written during development from the sample documents, not by an AI call in the app. A test checks every quote and record.
 
 ## Embeddings
 
@@ -55,6 +66,7 @@ The agent talks to one connector in the backend and does not know which AI syste
 
 ## Tests without a paid API
 
+- `simulated` understands one kind of question: an invoice against its contract, for example "Does invoice BA-2024-0273 charge more than the contract price?" Add "Record it as a finding" to try the findings page. Other questions show the best passages.
 - Automated tests use `simulated`. Tools, search, database, citation checks, limits and cost accounting run for real.
 - Real agent behaviour can be tried with a free local model through `ollama`.
 - Simulated answers are labelled in the UI and never counted in test results. Results always name the model used.

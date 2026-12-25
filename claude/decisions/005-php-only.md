@@ -6,7 +6,7 @@
 |---|---|---|
 | Text, letter positions and page images from PDF | PDFium, a library called directly from PHP | Works, 16 ms for a test page |
 | OCR | Tesseract | All 8 language models available |
-| DOCX, XLSX, CSV | PhpWord, PhpSpreadsheet | Installed, not tested in depth |
+| DOCX, XLSX, CSV | DOCX: read directly as XML, no library. XLSX, CSV: PhpSpreadsheet | Works with the sample |
 | Email, XML | mail-mime-parser, built-in PHP | Installed, not tested in depth |
 | Creating PDFs (generator only) | Chromium, called from PHP | See below |
 | Simulating scans (generator only) | PHP image functions | Not tested |

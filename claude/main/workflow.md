@@ -1,6 +1,6 @@
 # Workflow: how the components work together
 
-Status: specification, not built. This file describes the order of events, from installation to reinstallation. Details are in the linked files.
+Status: built up to stage 6. This file describes the order of events, from installation to reinstallation. Details are in the linked files.
 
 ## Who does what
 
@@ -25,12 +25,16 @@ Docker then downloads or builds the images. While building `web`, Node turns the
 
 ## 2. First start
 
-1. `db` starts with an empty storage volume and creates the three schemas and separate accounts with limited rights: [database.md](database.md).
+1. `db` starts with an empty storage volume and creates the schemas and separate accounts with limited rights: [database.md](database.md).
 2. `models` starts and downloads BGE-M3 (about 1.2 GB) into its own volume, if it is not there yet.
 3. `worker` waits for `db`, creates the tables and loads the audited company's records from `dataset/` into the `company` schema.
 4. `worker` starts the import described below. It loads the saved embeddings, so this needs no AI cost.
 5. `app` and `web` become available without waiting for the end of the import. The user interface shows how many documents are ready.
-6. The person creates the first user with a command. There is no registration page.
+6. The person creates the first user with the command below. There is no registration page. The password is shown once.
+
+```bash
+docker compose exec app php artisan demo:user anna --admin
+```
 
 ## 3. Import of documents
 
@@ -111,8 +115,8 @@ If the evidence is missing, the answer is "not found in the available documents"
 - **Stop and start:** `docker compose stop` and `docker compose up`. All data stays in the Docker volumes. The import finds only unchanged files and ends quickly.
 - **Changed settings:** edit `.env`, then run `docker compose up` again. This is also how the AI system is switched.
 - **Monitoring:** the admin page shows agent runs, errors, cost and remaining budget.
-- **Changed documents:** at the next start, or by command, `worker` imports only new and changed files. Data of deleted files is removed.
-- **Saving embeddings:** after new documents are imported, a command writes their embeddings to `embeddings/`, so that they can be added to the repository.
+- **Changed documents:** at the next start, or with `docker compose exec worker php artisan demo:import`, `worker` imports only new and changed files. Data of deleted files is removed.
+- **Saving embeddings:** after new documents are imported, `docker compose exec worker php artisan demo:save-embeddings` writes their embeddings to `embeddings/`, so that they can be added to the repository.
 
 Import, embedding and tests can never be started from the browser.
 
@@ -126,7 +130,19 @@ Import, embedding and tests can never be started from the browser.
 
 ## 11. Backup
 
-Users, conversations, findings, comments and the record of spending exist only in the `app` schema in `db`. They are not in the repository. One command saves this schema to a file, another one restores it.
+Users, conversations, findings, comments and the record of spending exist only in the `app` schema in `db`. They are not in the repository. Save them to a file:
+
+```bash
+docker compose exec -T worker php artisan demo:backup > backup.sql
+```
+
+Restore them; this replaces the present users, conversations and findings:
+
+```bash
+docker compose exec -T worker php artisan demo:backup --restore < backup.sql
+```
+
+The file contains encrypted passwords and all questions. Keep it private and never commit it.
 
 Everything else can be rebuilt from the repository.
 
