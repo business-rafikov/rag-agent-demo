@@ -1,7 +1,7 @@
 # 002: Hosting
 
-Decision: pending owner approval, needed in stage 3. Prices: [../main/costs.md](../main/costs.md).
+**On hold: the owner decided on 2026-12-25 not to make a public demo yet.** Prices: [../main/costs.md](../main/costs.md).
 
 **Recommendation:** Hetzner CX43 (16 GB) if available, otherwise Hetzner CPX32 (8 GB). DigitalOcean is the simpler but more expensive alternative.
 
-With Voyage embeddings 8 GB should be enough. Running BGE-M3 on the server is expected to need 16 GB (not measured).
+BGE-M3 used 1.4 GB in a test, so 8 GB may be enough; to be measured with the whole app.

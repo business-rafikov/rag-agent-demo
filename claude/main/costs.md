@@ -7,9 +7,11 @@ All proposed costs are here; other documents link to this file. **Estimates, not
 | Item | Cost |
 |---|---|
 | Development and tests, one time | about $80 (range $50-150) with Opus 5.6 |
-| Public demo, AI | at most $30 per month (hard limit) |
-| Public demo, server | about EUR 16-36 per month |
+| Public demo (on hold), AI | at most $30 per month (hard limit) |
+| Public demo (on hold), server | about EUR 16-36 per month |
 | Databases and search engines | $0, all options are free to self-host |
+
+**Now: $0.** The app is built without real AI calls, embeddings run locally, and there is no public server. The figures below apply when real tests start.
 
 ## AI prices, $ per million tokens
 
@@ -33,7 +35,7 @@ Assumes 5 AI calls, 18K tokens written to cache, 37K read from cache, 3K output.
 
 Khmer, Hindi and Amharic usually need more tokens for the same text, so they fall in the upper part of the range. Token counts are measured in stage 3.
 
-## By stage, with Opus 5.6
+## By stage, with Opus 5.6, once real runs start
 
 | Stage | Paid use | Estimate |
 |---|---|---|
