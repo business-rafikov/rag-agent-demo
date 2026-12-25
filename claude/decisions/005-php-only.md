@@ -37,4 +37,4 @@ The "Creating PDFs" table above was measured with Poppler and still decides whic
 - Universal Declaration of Human Rights, 30 articles, between English and each of the other 7 languages, both directions: the right article was **always in the top 5**, and first in 93-100% of cases. Amharic and Arabic were the only ones below 100% for first place.
 - This text is famous and small, so real documents will score lower. It does show that the model handles Amharic and Khmer.
 - About 175 ms per short passage, 70 ms per question, 1.4 GB memory. The full dataset is expected to take a few hours once; the export file avoids repeating it.
-- The Ollama image is large: 8.7 GB on disk.
+- The official Ollama image is 8.7 GB, mostly NVIDIA libraries. Our own CPU-only image is 290 MB and ran BGE-M3.

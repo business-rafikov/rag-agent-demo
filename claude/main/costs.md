@@ -1,17 +1,18 @@
 # Costs
 
-All proposed costs are here; other documents link to this file. **Estimates, nothing measured yet.** Prices checked 2026-12-25, without VAT. Spending limits: [security.md](security.md).
+All proposed costs are here; other documents link to this file. **Estimates; no paid call has been made.** Prices checked 2026-12-25, without VAT. Spending limits: [security.md](security.md).
 
 ## Summary
 
 | Item | Cost |
 |---|---|
-| Development and tests, one time | about $80 (range $50-150) with Opus 5.6 |
+| Development and tests with a local model | $0 |
+| The same with a paid API, one time | about $80 (range $50-150) with Claude Opus 5.6 |
 | Public demo (on hold), AI | at most $30 per month (hard limit) |
 | Public demo (on hold), server | about EUR 16-36 per month |
 | Databases and search engines | $0, all options are free to self-host |
 
-**Now: $0.** The app is built without real AI calls, embeddings run locally, and there is no public server. The figures below apply when real tests start.
+**Now: $0.** The agent is tested with a free local model, embeddings run locally, and there is no public server. The figures below apply only if a paid API replaces the local model; Claude is used as the example.
 
 ## AI prices, $ per million tokens
 
@@ -51,7 +52,7 @@ Sonnet 5.6 would roughly halve this. Adding Amharic does not change the number o
 
 ## Claude subscription and API
 
-- The app needs an API key from the Claude Console. It is billed separately; the Pro plan includes no API credit.
+- If Claude is used, the app needs an API key from the Claude Console. It is billed separately; the Pro plan includes no API credit.
 - Development in Claude Code uses the Pro plan's own limits, not the API budget. Heavy stages may hit those limits and pause.
 - Max, Ultra and Team plans include monthly API credit ($100, $200, up to $500), which expires each billing cycle. It cannot be used for Claude Code.
 

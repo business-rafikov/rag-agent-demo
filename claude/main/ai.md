@@ -1,23 +1,33 @@
 # AI: agent and models
 
-Status: stage 1 proposal, waiting for approval. Costs: [costs.md](costs.md).
+Status: specification, not built. Costs: [costs.md](costs.md). Limits: [security.md](security.md).
 
 ## Models
 
-- **Agent: Claude Opus 5.6** (`claude-opus-5-6`, set in .env), effort `medium`. In stage 5 it is compared with Sonnet 5.6 and Haiku 5.5 on development questions only.
-- Opus 5.6 requires 30-day data retention at Anthropic. The data is synthetic, but visitors' questions are included, so the UI will say so.
-- **Embeddings: BGE-M3** (1024 dimensions), run locally by Ollama: free, no key. Compared with five other open models in [../decisions/006-embedding-models.md](../decisions/006-embedding-models.md). Voyage is not used.
+- **Agent:** any model that can use tools. Provider, model and key are set in `.env`; the code does not know which one is used.
+- **For testing: a free local model**, chosen in [../decisions/007-agent-model.md](../decisions/007-agent-model.md). A paid API such as Claude can replace it by changing `.env`.
+- **Embeddings:** BGE-M3, 1024 dimensions, local: [../decisions/006-embedding-models.md](../decisions/006-embedding-models.md). A change needs the owner's approval, because all vectors must be recomputed.
+
+| `.env` | Free local test | Claude later |
+|---|---|---|
+| `AI_PROVIDER` | `ollama` | `anthropic` |
+| `AI_MODEL` | name of the local model | name of the Claude model |
+| `AI_API_KEY` | empty | the key |
+| `AI_PRICE_INPUT`, `AI_PRICE_OUTPUT`, `AI_PRICE_CACHE_READ`, `AI_PRICE_CACHE_WRITE` | 0 | prices in $ per million tokens |
+
+If the provider is not local and a price is missing, the app refuses to make AI calls.
 
 ## Agent loop
 
-- Own loop in Laravel, not a hosted agent: every call must pass our budget check, logging and citation check.
-- History is append-only, with thinking blocks returned unchanged, as the API requires. The stable prefix (tools, system prompt) is cached.
-- Handled outcomes: refusal (the topic is fraud, so false refusals are possible), output limit, schema failure, timeout, rate limit, provider down.
+- Built on the Laravel AI SDK (`laravel/ai`, MIT). It supports Ollama, Anthropic and other providers, and replaces a separate Anthropic SDK.
+- Our own step in front of every model call checks the off switch, budget and repeated tool calls. The SDK's source has a hook for this; to be confirmed with a test when building.
+- The SDK's automatic switch to another provider stays off, so no unexpected provider can cost money.
+- Handled outcomes: refusal (the topic is fraud, so false refusals are possible), output limit, invalid tool call, timeout, rate limit, provider down.
 - `save_finding` only creates a proposal. The record is saved when the user clicks approve; the model cannot do that.
+- Prompts and tool descriptions are kept in separate files, because each model may need changes.
 
-## Simulation mode (no API key yet)
+## Simulation mode
 
-- The Claude client sits behind one interface with two versions: real and simulated. `.env` selects one.
-- The simulated version replays scripted model replies for the example questions. Tools, search, database, citation checks, limits and cost accounting run for real.
-- Simulated answers are labelled as such in the UI and are never counted in test results.
-- What stays unknown until real tests: answer quality, refusals, real cost and time per question.
+- `AI_PROVIDER=simulated` replays scripted replies for the example questions. Used by automated tests and on computers too small for a local model.
+- Tools, search, database, citation checks, limits and cost accounting run for real.
+- Simulated answers are labelled in the UI and never counted in test results.

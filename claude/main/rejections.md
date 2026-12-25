@@ -2,7 +2,6 @@
 
 | Date | Rejected by owner |
 |---|---|
-| 2026-12-25 | Voyage AI key for the embedding comparison |
 | 2026-12-25 | Python service for reading files |
 | 2026-12-25 | Public demo, for now |
 | 2026-12-25 | Our own search preparation for Chinese and Khmer (Mroonga chosen) |

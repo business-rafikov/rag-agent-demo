@@ -1,6 +1,6 @@
 # Architecture
 
-Status: stage 1 proposal, waiting for approval. Agent and models: [ai.md](ai.md). Costs: [costs.md](costs.md). Limits and access: [security.md](security.md).
+Status: specification, not built. Agent and models: [ai.md](ai.md). Costs: [costs.md](costs.md). Limits and access: [security.md](security.md).
 
 ## Components (Docker Compose)
 
@@ -10,14 +10,14 @@ Status: stage 1 proposal, waiting for approval. Agent and models: [ai.md](ai.md)
 | app | php-fpm, Laravel | Login, API, agent loop, streamed answers (SSE) |
 | worker | same image as app, plus PDFium and Tesseract | Queue: file reading, OCR, embeddings, Excel export |
 | db | mariadb 12.3 plus Mroonga (own image) | All data, vectors, keyword index |
-| embed | ollama | Runs the BGE-M3 embedding model locally |
+| models | Ollama (own CPU-only image) | Runs the embedding model and the free test model locally |
 
-No Python anywhere: see [../decisions/005-php-only.md](../decisions/005-php-only.md). Everything runs inside Docker; nothing is installed on the computer itself. Chromium is only in a separate generator image, which is not needed to run the app. Licences: [../legal/licenses.md](../legal/licenses.md). Without an AI key the app runs in simulation mode: [ai.md](ai.md).
+No Python anywhere: see [../decisions/005-php-only.md](../decisions/005-php-only.md). Everything runs inside Docker; nothing is installed on the computer itself. Chromium is only in a separate generator image, which is not needed to run the app. Licences: [../legal/licenses.md](../legal/licenses.md). Models and simulation mode: [ai.md](ai.md).
 
 ```mermaid
 flowchart LR
   B[Browser: Vue] -->|HTTPS, SSE| W[nginx] --> A[Laravel app]
-  A -->|budget check, then call| C[Claude API]
+  A -->|budget check, then call| C[AI model: local or paid API]
   A -->|query embedding| E[Ollama: BGE-M3]
   A --> D[(MariaDB)]
   F[dataset/ read-only] --> Q[worker: read, OCR, chunk, embed] --> D
@@ -41,10 +41,10 @@ flowchart LR
 | MariaDB | 12.3.4 | Current LTS, supported until June 2029. 13.x is not LTS |
 | Node (build only) | 24.24.0 | |
 | nginx | 1.30.9 | Stable branch |
-| Ollama | 0.40.26 | Embeddings only |
+| Ollama | 0.40.26 | Embeddings and local test model |
 | phpoffice/phpword, phpspreadsheet | 1.4.0, 5.13.0 | DOCX, XLSX |
 | zbateson/mail-mime-parser | 4.0.9 | .eml |
-| anthropic-ai/sdk (PHP) | 1.25.0 | |
+| laravel/ai | 1.7.0 | Agent loop, provider chosen in .env |
 | pdfjs-dist | 6.5.438 | PDF view with highlights |
 
 Exact dependency versions are fixed by lock files.

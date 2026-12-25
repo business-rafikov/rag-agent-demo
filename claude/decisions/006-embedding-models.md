@@ -1,6 +1,6 @@
 # 006: Embedding model
 
-**Recommendation: BGE-M3, without Voyage.** The owner declined a Voyage key on 2026-12-25. BGE-M3 is free, open source, runs locally and sends no text to another company. Voyage might be more accurate; that was not measured.
+**Recommendation: BGE-M3.** Free, open source, runs locally and sends no text to another company.
 
 ## Test (2026-12-25)
 

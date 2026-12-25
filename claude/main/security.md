@@ -1,28 +1,37 @@
 # Security and spending limits
 
-Status: stage 1 proposal, waiting for approval.
+Status: specification, not built.
 
-## Spending limits (enforced in backend code, set in .env)
+## Limits
 
-| Limit | Proposed value |
-|---|---|
-| Question length | 1,000 characters |
-| Output per AI call | 8,000 tokens, thinking included |
-| Agent steps per question | 8 |
-| Cost per question | $0.50 |
-| Tool result size | 12,000 characters |
-| Conversation length | 10 questions |
-| Requests per user / per IP address | 10 / 20 per day |
-| Whole system | $2 per day, $30 per month |
-| Retries | 1; a repeated identical tool call stops the run |
+`.env` sets the values, backend code enforces them. If a financial value is missing or invalid, the app makes no paid AI calls.
+
+| `.env` | Default | Meaning |
+|---|---|---|
+| `AI_ENABLED` | true | Off switch for all AI calls |
+| `AI_MAX_COST_PER_QUESTION_USD` | 0.50 | Financial limit |
+| `AI_DAILY_BUDGET_USD` | 2 | Financial limit, whole system |
+| `AI_MONTHLY_BUDGET_USD` | 30 | Financial limit, whole system |
+| `AI_MAX_QUESTION_CHARS` | 1000 | |
+| `AI_MAX_OUTPUT_TOKENS` | 8000 | Per AI call, thinking included |
+| `AI_MAX_STEPS` | 8 | AI calls per question |
+| `AI_MAX_TOOL_RESULT_CHARS` | 12000 | |
+| `AI_MAX_CONVERSATION_QUESTIONS` | 10 | |
+| `AI_MAX_REQUESTS_PER_USER_DAY` | 10 | |
+| `AI_MAX_REQUESTS_PER_IP_DAY` | 20 | |
+| `AI_MAX_RETRIES` | 1 | A repeated identical tool call stops the run |
+
+A local model costs $0, so the financial limits never trigger; the other limits still apply.
 
 - Before each call, the maximum cost is reserved in one locked database transaction: input bound by byte count at the cache-write price, plus full output. The real cost replaces it afterwards. A reservation whose call result is unknown stays charged.
-- `AI_ENABLED=false` stops all Claude and embedding calls. Saved answers to the 10 example questions still work.
+- `AI_ENABLED=false` stops all agent and embedding calls. Saved answers to the 10 example questions still work.
 - Import, embedding and tests are command-line only, with no web route.
 
 ## Limits to set in the providers' consoles
 
-- **Anthropic:** a separate workspace and key for this project with a monthly spend limit of $30 for the public demo ($150 during development), prepaid credits, auto-reload off.
+Needed only when a paid provider is used:
+
+- **Claude (Anthropic):** a separate workspace and key for this project with a monthly spend limit of $30 for the public demo ($150 during development), prepaid credits, auto-reload off.
 
 ## Access
 
