@@ -74,7 +74,7 @@ Agent runs and limits:
 - `agent_steps`: each step of a run: tool, input, documents used, tokens, cost, time and error.
 - `budget_periods`: spending per day and month, compared with the limits.
 - `budget_reservations`: the highest possible cost, reserved before each AI call and replaced by the real cost afterwards.
-- `usage_counters`: number of requests per user and per IP address.
+- `usage_counters`: number of requests per user and per IP address, by minute and by day.
 
 Findings:
 

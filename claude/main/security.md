@@ -17,13 +17,16 @@ Status: specification, not built.
 | `AI_MAX_STEPS` | 8 | AI calls per question |
 | `AI_MAX_TOOL_RESULT_CHARS` | 12000 | |
 | `AI_MAX_CONVERSATION_QUESTIONS` | 10 | |
-| `AI_MAX_REQUESTS_PER_USER_DAY` | 10 | |
-| `AI_MAX_REQUESTS_PER_IP_DAY` | 20 | |
+| `AI_MAX_REQUESTS_PER_USER_MINUTE` | 3 | Questions sent by one user |
+| `AI_MAX_REQUESTS_PER_IP_MINUTE` | 6 | Questions from one IP address, all users together |
+| `AI_MAX_REQUESTS_PER_USER_DAY` | 10 | Questions sent by one user |
+| `AI_MAX_REQUESTS_PER_IP_DAY` | 20 | Questions from one IP address, all users together |
 | `AI_MAX_RETRIES` | 1 | A repeated identical tool call stops the run |
 
 A local model costs $0, so the financial limits never trigger; the other limits still apply.
 
 - Before each call, the maximum cost is reserved in one locked database transaction: input bound by byte count at the cache-write price, plus full output. The real cost replaces it afterwards. A reservation whose call result is unknown stays charged.
+- Request limits are checked before anything else happens. A question over the limit is rejected without an AI call or cost, and the user sees when to try again.
 - `AI_ENABLED=false` stops all agent and embedding calls. Saved answers to the 10 example questions still work.
 - Import, embedding and tests are command-line only, with no web route.
 
