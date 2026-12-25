@@ -14,6 +14,12 @@ Status: specification, not built. Agent and models: [ai.md](ai.md). Costs: [cost
 
 No Python anywhere: see [../decisions/005-php-only.md](../decisions/005-php-only.md). Everything runs inside Docker; nothing is installed on the computer itself. Chromium is only in a separate generator image, which is not needed to run the app. Licences: [../legal/licenses.md](../legal/licenses.md). AI connector and models: [ai.md](ai.md).
 
+## Diagram
+
+![Architecture diagram: browser, Docker services, AI system and repository folders](architecture.svg)
+
+Arrows show who talks to whom. The steps in order are in [workflow.md](workflow.md).
+
 ## Folders
 
 - `app/`: the application, Laravel backend and Vue user interface.
