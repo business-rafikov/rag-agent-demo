@@ -8,13 +8,19 @@ declare(strict_types=1);
  */
 return [
     // Length of a passage in characters
-    'passage' => ['max' => 1600, 'min' => 60],
+    // A passage that is too long is cut at a line or sentence, but never before this part of its length.
+    'passage' => ['max' => 1600, 'min' => 60, 'cut_from' => 1 / 3, 'table_cells' => 3],
 
     // Similarity from 0 to 1 from which two spellings count as the same
     'similarity' => ['label' => 0.93, 'label_in_scan' => 0.72, 'supplier' => 0.82, 'product' => 0.8],
 
     // Labels on forms: shortest word that is compared by similarity, longest text that can be a label
-    'label' => ['compare_from' => 4, 'max' => 45],
+    // "before_colon": longest text before a colon that is compared with the labels
+    'label' => ['compare_from' => 4, 'max' => 45, 'before_colon' => 70],
+    // Different column headings that make a row the head of a table; with a price and a description fewer are enough
+    'headings' => ['any' => 3, 'with_price' => 2],
+    // Shortest name of a property
+    'property_letters' => 6,
     // Shortest name that is recognised in a text; exceptions by script: name_letters in languages.php
     'name_letters' => 6,
     // The employee of an employment contract is named within the first characters.
@@ -53,10 +59,9 @@ return [
         // Smallest shared height of words in one row, and shared width from which a word stands below another
         'same_row' => 0.5,
         'below' => 0.3,
-        // Gap that begins a new word. Letters of the wide scripts have larger gaps inside a word.
+        // Gap that begins a new word. Letters of languages with "wide_letters" have larger gaps inside a word.
         'word_gap' => 0.17,
         'word_gap_wide' => 0.225,
-        'wide_scripts' => '/[\x{0900}-\x{097f}\x{1780}-\x{17ff}\x{3000}-\x{9fff}]/u',
         // Largest gap between the thousands of one number: "5 404,00"
         'thousands_gap' => 0.35,
     ],

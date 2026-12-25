@@ -79,12 +79,12 @@ final class Run
             $result = $work($input);
         } catch (ToolError $e) {
             // The model can read its mistake and try again.
-            $result = new ToolResult(['error' => $e->getMessage()], mb_substr($e->getMessage(), 0, 200));
+            $result = new ToolResult(['error' => $e->getMessage()], mb_substr($e->getMessage(), 0, config('demo.lengths.step_summary')));
             $error = $e->getMessage();
         } catch (Throwable $e) {
             report($e);
             $result = new ToolResult(['error' => 'The tool failed.'], 'The tool failed');
-            $error = mb_substr(class_basename($e) . ': ' . $e->getMessage(), 0, 1000);
+            $error = mb_substr(class_basename($e) . ': ' . $e->getMessage(), 0, config('demo.lengths.error'));
         }
         $this->searched = $this->searched || (!$error && $tool->readsSources());
         $this->log(
@@ -140,6 +140,6 @@ final class Run
 
     private function short(array $input): array
     {
-        return array_map(fn($v) => is_string($v) ? mb_substr($v, 0, 600) : $v, $input);
+        return array_map(fn($v) => is_string($v) ? mb_substr($v, 0, config('demo.lengths.step_input')) : $v, $input);
     }
 }

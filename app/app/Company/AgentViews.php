@@ -42,7 +42,7 @@ final class AgentViews
     /** Tables with their columns, as shown to the model. */
     public static function description(): string
     {
-        return cache()->remember('agent-views', 300, function () {
+        return cache()->remember('agent-views', config('demo.database.agent_views_seconds'), function () {
             $columns = DB::connection('agent')
                 ->table('information_schema.columns')
                 ->where('table_schema', 'agent')

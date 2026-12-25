@@ -34,7 +34,7 @@ class Backup extends Command
                     ...config('demo.backup_tables'),
                 ],
             env: ['MYSQL_PWD' => $config['password']],
-            timeout: 600,
+            timeout: config('demo.dump_seconds'),
         );
         if ($restore) {
             $input = stream_get_contents(STDIN);

@@ -36,7 +36,7 @@ class Prepare extends Command
                     'company',
                 ],
                 env: ['MYSQL_PWD' => $config['password']],
-                timeout: 600,
+                timeout: config('demo.dump_seconds'),
             );
             $process->setInput(fopen($file, 'r'));
             $process->mustRun();

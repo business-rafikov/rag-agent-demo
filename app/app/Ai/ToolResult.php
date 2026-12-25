@@ -6,6 +6,8 @@ namespace App\Ai;
 
 final class ToolResult
 {
+    private const string SHORTENED = ' [shortened, too long]';
+
     private const FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE;
 
     /**
@@ -34,6 +36,6 @@ final class ToolResult
             $text = json_encode($data, self::FLAGS);
         }
 
-        return mb_strlen($text) > $limit ? mb_substr($text, 0, $limit - 40) . ' [shortened, too long]' : $text;
+        return mb_strlen($text) > $limit ? mb_substr($text, 0, $limit - mb_strlen(self::SHORTENED)) . self::SHORTENED : $text;
     }
 }

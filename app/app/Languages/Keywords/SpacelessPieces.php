@@ -72,7 +72,7 @@ final class SpacelessPieces extends KeywordSearch
         foreach ($remove as $id) {
             $db->table(self::TABLE)->where('chunk_id', $id)->delete();
         }
-        foreach (array_chunk($add, 200) as $ids) {
+        foreach (array_chunk($add, config('demo.database.batch')) as $ids) {
             foreach ($db->table('docs.chunks')->whereIn('id', $ids)->pluck('text', 'id') as $id => $text) {
                 $db->table(self::TABLE)->insert(['chunk_id' => $id, 'body' => Text::clean($text)]);
             }

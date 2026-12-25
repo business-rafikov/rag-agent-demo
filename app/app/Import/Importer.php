@@ -92,7 +92,7 @@ final class Importer
             if ($fields['totals']) {
                 DB::table('docs.doc_totals')->insert($fields['totals'] + ['document_id' => $id]);
             }
-        }, attempts: 10);
+        }, attempts: config('demo.database.attempts'));
 
         return true;
     }
@@ -123,8 +123,8 @@ final class Importer
         DB::transaction(function () use ($base, $error): void {
             self::remove($base['path']);
             DB::table('docs.documents')->insert(
-                $base + ['status' => DocumentStatus::Failed, 'error' => mb_substr(mb_scrub($error), 0, 1000)],
+                $base + ['status' => DocumentStatus::Failed, 'error' => mb_substr(mb_scrub($error), 0, config('demo.lengths.error'))],
             );
-        }, attempts: 10);
+        }, attempts: config('demo.database.attempts'));
     }
 }

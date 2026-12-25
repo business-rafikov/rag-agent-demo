@@ -16,8 +16,8 @@ class CreateUser extends Command
 
     public function handle(): int
     {
-        $password = $this->option('password') ?: Str::password(16, symbols: false);
-        if (strlen($password) < 8) {
+        $password = $this->option('password') ?: Str::password(config('demo.password.created'), symbols: false);
+        if (strlen($password) < config('demo.password.shortest')) {
             $this->error('The password needs at least 8 characters.');
 
             return self::FAILURE;

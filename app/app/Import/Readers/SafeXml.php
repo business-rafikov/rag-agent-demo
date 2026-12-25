@@ -13,7 +13,7 @@ final class SafeXml
     public static function parse(string $xml): DOMDocument
     {
         // No document type: it could contain references to other files or expand to a huge text.
-        if (stripos(substr($xml, 0, 10000), '<!DOCTYPE') !== false || stripos($xml, '<!ENTITY') !== false) {
+        if (stripos($xml, '<!DOCTYPE') !== false || stripos($xml, '<!ENTITY') !== false) {
             throw new RuntimeException('XML with a document type definition is not accepted');
         }
         $dom = new DOMDocument();

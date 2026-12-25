@@ -28,7 +28,8 @@ class Import extends Command
 
     public function handle(Importer $importer, Index $index, KeywordSearches $languages): int
     {
-        // Two imports at the same time would disturb each other.
+        // Two imports at the same time would disturb each other. Raw SQL: the lock of the database ends by itself if the
+        // import crashes; a lock of Laravel would stay until its time is over.
         if ((int) DB::scalar('SELECT GET_LOCK("demo-import", 0)') !== 1) {
             $this->warn('Another import is running');
 

@@ -74,6 +74,12 @@ final class Language
         return '/(?!\p{' . config('reading.detection.main_script') . '})[\p{L}\p{M}]+/u';
     }
 
+    /** Pattern for letters that can stand far apart inside a word of a PDF file */
+    public static function wideLetters(): string
+    {
+        return '/' . self::letterOf(array_filter(config('languages'), fn($l) => $l['wide_letters'] ?? false)) . '/u';
+    }
+
     /** Characters that end a sentence, for use inside [] of a pattern */
     public static function sentenceEnds(): string
     {

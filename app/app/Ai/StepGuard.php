@@ -21,6 +21,7 @@ use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\PendingStep;
 use Laravel\Ai\Responses\Data\TextUsage;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /** Runs before and after every AI call: off switch, budget, retries, log. No AI call can go around it. */
@@ -141,7 +142,7 @@ final class StepGuard
             || $e instanceof ProviderOverloadedException
             || $e instanceof InvalidApiKeyException
             || $e instanceof InsufficientCreditsException
-            || ($status !== null && $status >= 400 && $status < 500);
+            || ($status !== null && intdiv($status, 100) === 4);
         $notProcessed ? $this->budget->release($reservation) : $this->budget->markUnknown($reservation);
         if (!$notProcessed && !$this->connector->isFree()) {
             $this->run->cost += (float) DB::table('budget_reservations')->where('id', $reservation)->value('actual');
@@ -152,14 +153,14 @@ final class StepGuard
             null,
             [],
             (microtime(true) - $start) * 1000,
-            mb_substr(class_basename($e) . ': ' . $e->getMessage(), 0, 1000),
+            mb_substr(class_basename($e) . ': ' . $e->getMessage(), 0, config('demo.lengths.error')),
         );
         report($e);
 
         $canRepeat =
             !($e instanceof InvalidApiKeyException)
             && !($e instanceof InsufficientCreditsException)
-            && ($status === null || $status >= 500 || $status === 429);
+            && ($status === null || intdiv($status, 100) === 5 || $status === Response::HTTP_TOO_MANY_REQUESTS);
         if ($canRepeat && $attempt < config('demo.limits.retries')) {
             Sleep::for(config('demo.ai.retry_wait'))->seconds();
 

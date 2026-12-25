@@ -101,7 +101,7 @@ final class ProductTable
         $names = array_unique(array_map(fn($f) => $f[0]->value, $found));
         $hasPrices = !array_diff([TableColumn::Price->value, TableColumn::Description->value], $names);
 
-        return count($names) >= 3 || (count($names) >= 2 && $hasPrices) ? $found : null;
+        return count($names) >= config($hasPrices ? 'reading.headings.with_price' : 'reading.headings.any') ? $found : null;
     }
 
     /** @return list<array{TableColumn, float, float}> */
@@ -161,7 +161,7 @@ final class ProductTable
             'page' => $page,
             'position' => count($this->lines) + 1,
             'description' => $values['description'] ?? '',
-            'unit' => isset($values['unit']) ? mb_substr($values['unit'], 0, 40) : null,
+            'unit' => isset($values['unit']) ? mb_substr($values['unit'], 0, config('demo.lengths.unit')) : null,
             'quantity_ordered' => $numbers['ordered'] ?? null,
             'quantity' => $numbers[$this->type === DocumentType::DeliveryNote ? 'delivered' : 'quantity'] ?? null,
             'unit_price' => $numbers['price'] ?? null,
@@ -189,7 +189,7 @@ final class ProductTable
     private function finish(array $line): array
     {
         unset($line['middle']);
-        $line['description'] = mb_substr($line['description'], 0, 300);
+        $line['description'] = mb_substr($line['description'], 0, config('demo.lengths.description'));
         $line['uncertain'] = (int) ($line['uncertain'] || $line['description'] === '');
 
         return $line;

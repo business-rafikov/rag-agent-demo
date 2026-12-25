@@ -19,7 +19,7 @@ class DocumentController extends Controller
     {
         $query = Filters::make($request->query())->apply(DB::table('docs.documents as d'));
         if (is_string($request->query('name')) && $request->query('name') !== '') {
-            $like = '%' . addcslashes(mb_substr($request->query('name'), 0, 100), '%_\\') . '%';
+            $like = '%' . addcslashes(mb_substr($request->query('name'), 0, config('demo.lengths.search_name')), '%_\\') . '%';
             $query->where(
                 fn($q) => $q
                     ->where('d.path', 'like', $like)

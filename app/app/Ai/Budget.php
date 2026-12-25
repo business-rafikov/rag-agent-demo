@@ -96,7 +96,7 @@ final class Budget
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
-        }, attempts: 10);
+        }, attempts: config('demo.database.attempts'));
     }
 
     /** Replaces the reserved amount by the real cost. */
@@ -137,7 +137,7 @@ final class Budget
             DB::table('budget_reservations')
                 ->where('id', $id)
                 ->update(['status' => $status, 'actual' => $spent, 'updated_at' => now()]);
-        }, attempts: 10);
+        }, attempts: config('demo.database.attempts'));
     }
 
     /** @return array{day: array{spent: float, limit: float}, month: array{spent: float, limit: float}} reserved amounts count as spent */

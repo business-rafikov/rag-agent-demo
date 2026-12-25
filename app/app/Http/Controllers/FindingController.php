@@ -20,7 +20,7 @@ class FindingController extends Controller
             ->leftJoin('messages as m', 'm.id', '=', 'f.message_id')
             ->where('f.user_id', $request->user()->id)
             ->orderByDesc('f.id')
-            ->limit(500)
+            ->limit(config('demo.interface.findings'))
             ->get([
                 'f.id',
                 'f.title',

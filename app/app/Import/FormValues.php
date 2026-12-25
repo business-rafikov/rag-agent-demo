@@ -19,7 +19,14 @@ final class FormValues
     /** The party whose name is expected on the next line */
     private ?string $next = null;
 
-    public function __construct(private Labels $labels, private bool $scan) {}
+    /** Pattern for "label: value" */
+    private string $labelled;
+
+    public function __construct(private Labels $labels, private bool $scan)
+    {
+        $length = config('reading.label.before_colon');
+        $this->labelled = "/^(.{1,$length}?)\\s*[" . config('forms.colons') . ']\s*(.+)$/u';
+    }
 
     /** @return array<string, mixed> */
     public function read(Content $content): array
@@ -59,7 +66,7 @@ final class FormValues
 
     private function cell(string $cell): void
     {
-        if (preg_match('/^(.{1,70}?)\s*[' . config('forms.colons') . ']\s*(.+)$/u', $cell, $m)) {
+        if (preg_match($this->labelled, $cell, $m)) {
             $label = $this->labels->label($m[1], $this->scan);
             $label && $this->value($label, $m[2]);
 

@@ -30,6 +30,7 @@ use App\Languages\Keywords\SpacelessPieces;
  * ignored_dates  dates of another calendar, which stand beside the common one, as a pattern
  * ocr_numbers    false if the English model turns the digits of the script into wrong ones
  * letter_weight  letters of the Latin script that one letter of this script is worth
+ * wide_letters   true if letters inside a word can stand far apart in a PDF file
  * name_letters   length from which a name is recognised in a text; 6 if nothing is set
  * piece, piece_length  for SpacelessPieces: what counts as one letter, and how many form a search piece
  */
@@ -113,6 +114,7 @@ return [
         'ocr' => 'hin',
         'digits' => ['०१२३४५६७८९'],
         'sentence_end' => '।',
+        'wide_letters' => true,
         'messages' => [
             'not_found' => 'उपलब्ध दस्तावेज़ों में नहीं मिला।',
             'refused' => 'मैं इसमें मदद नहीं कर सकता। मैं संभावित उल्लंघन खोजने और समझाने में मदद कर सकता हूँ।',
@@ -142,6 +144,7 @@ return [
         'name_letters' => 3,
         'sentence_end' => '。',
         'dates' => '/(?<y>\d{4})\s*年\s*(?<m>\d{1,2})\s*月\s*(?<d>\d{1,2})\s*日/u',
+        'wide_letters' => true,
         'messages' => [
             'not_found' => '在现有文件中未找到。',
             'refused' => '我无法协助此事。我可以帮助查找并解释可能的违规行为。',
@@ -159,6 +162,7 @@ return [
         'piece_length' => 3,
         'digits' => ['០១២៣៤៥៦៧៨៩'],
         'sentence_end' => '។',
+        'wide_letters' => true,
         'messages' => [
             'not_found' => 'រកមិនឃើញក្នុងឯកសារដែលមានទេ។',
             'refused' => 'ខ្ញុំមិនអាចជួយរឿងនេះបានទេ។ ខ្ញុំអាចជួយស្វែងរក និងពន្យល់ការរំលោភដែលអាចកើតមាន។',

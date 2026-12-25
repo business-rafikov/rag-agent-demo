@@ -11,10 +11,10 @@ use Illuminate\Support\Facades\Route;
 
 // There is no route for imports, embeddings or tests: they run only from the command line.
 Route::prefix('api')->group(function (): void {
-    Route::get('state', [SessionController::class, 'state'])->middleware('throttle:120,1,state');
-    Route::post('login', [SessionController::class, 'login'])->middleware('throttle:10,1,login');
+    Route::get('state', [SessionController::class, 'state'])->middleware('throttle:' . config('demo.limits.state_minute') . ',1,state');
+    Route::post('login', [SessionController::class, 'login'])->middleware('throttle:' . config('demo.limits.login_minute') . ',1,login');
 
-    Route::middleware(['auth', 'throttle:300,1,all'])->group(function (): void {
+    Route::middleware(['auth', 'throttle:' . config('demo.limits.requests_minute') . ',1,all'])->group(function (): void {
         Route::post('logout', [SessionController::class, 'logout']);
         Route::get('options', [SessionController::class, 'options']);
 

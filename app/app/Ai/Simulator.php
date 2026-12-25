@@ -111,7 +111,7 @@ class Simulator
             return '<not_found/>';
         }
         $text = "These passages fit the question best:\n";
-        foreach (array_slice($passages, 0, 3) as $p) {
+        foreach (array_slice($passages, 0, config('demo.simulator.passages')) as $p) {
             $text .= "\n- {$p['file']}: " . $this->cite($p['passage_id'], $this->line($p['text']));
         }
 
@@ -180,9 +180,9 @@ class Simulator
 
     private function line(string $text): string
     {
-        $lines = array_filter(array_map(trim(...), explode("\n", $text)), fn($l) => mb_strlen($l) >= 12);
+        $lines = array_filter(array_map(trim(...), explode("\n", $text)), fn($l) => mb_strlen($l) >= config('demo.simulator.quote_min'));
 
-        return mb_substr(array_values($lines)[0] ?? trim($text), 0, 200);
+        return mb_substr(array_values($lines)[0] ?? trim($text), 0, config('demo.simulator.quote_max'));
     }
 
     private function cite(int $id, string $quote): string

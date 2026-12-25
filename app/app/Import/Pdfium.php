@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Import;
 
+use App\Languages\Language;
 use FFI;
 use RuntimeException;
 
@@ -278,6 +279,7 @@ final class Pdfium
         }
         usort($run, fn($a, $b) => $a[1] <=> $b[1]);
         $layout = config('reading.layout');
+        $wide = Language::wideLetters();
         $groups = [];
         $right = null;
         foreach ($run as $i => $piece) {
@@ -290,8 +292,7 @@ final class Pdfium
                 && preg_match('/\d$/', end($groups)[count(end($groups)) - 1][0])
                 && preg_match('/^\d{3}(?!\d)/', implode('', array_column(array_slice($run, $i, 4), 0)))
                 && preg_match('/^\d{1,3}( \d{3})*$/', implode('', array_column(end($groups), 0)));
-            // Letters of these scripts are drawn with wider gaps inside a word.
-            $limit = preg_match($layout['wide_scripts'], $piece[0] . ($run[$i - 1][0] ?? ''))
+            $limit = preg_match($wide, $piece[0] . ($run[$i - 1][0] ?? ''))
                 ? $layout['word_gap_wide']
                 : $layout['word_gap'];
             if ($gap > $limit * $piece[7] && !$number) {

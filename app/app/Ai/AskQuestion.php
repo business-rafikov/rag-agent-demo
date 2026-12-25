@@ -96,7 +96,7 @@ final class AskQuestion
             $conversation->id ??
             DB::table('conversations')->insertGetId([
                 'user_id' => $user->id,
-                'title' => mb_substr($question, 0, 120),
+                'title' => mb_substr($question, 0, config('demo.lengths.conversation_title')),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

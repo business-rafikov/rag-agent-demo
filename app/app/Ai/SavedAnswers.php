@@ -35,7 +35,8 @@ final class SavedAnswers
         [$text, $citations] = $this->resolve($entry['answer']);
 
         return DB::transaction(function () use ($user, $entry, $text, $citations) {
-            // Opening the same answer again replaces the old copy.
+            // Opening the same answer again replaces the old copy, if nothing was added to it.
+            // Raw SQL: Laravel can count related rows only with models.
             DB::table('conversations as c')
                 ->join('messages as m', 'm.conversation_id', '=', 'c.id')
                 ->where('c.user_id', $user)

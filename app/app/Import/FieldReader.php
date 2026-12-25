@@ -40,7 +40,7 @@ final class FieldReader
         $firstLine = trim(explode("\n", $text)[0]);
 
         $document = [
-            'title' => mb_substr($content->title ?? $firstLine, 0, 300),
+            'title' => mb_substr($content->title ?? $firstLine, 0, config('demo.lengths.title')),
             'doc_number' => $values['number'] ?? null,
             'doc_date' => $values['date'] ?? null,
             'valid_from' => null,
@@ -60,7 +60,7 @@ final class FieldReader
                     $parties[] = [
                         'page' => 1,
                         'role' => $role,
-                        'name' => mb_substr($values[$role->value], 0, 200),
+                        'name' => mb_substr($values[$role->value], 0, config('demo.lengths.party')),
                         'tax_number' => $values[$role->value . '_tax'] ?? null,
                         'method' => $method,
                         'uncertain' => (int) $scan,
@@ -139,7 +139,7 @@ final class FieldReader
             $values['lines'][] = [
                 'page' => 1,
                 'position' => $i + 1,
-                'description' => mb_substr($line['description'] ?? '', 0, 300),
+                'description' => mb_substr($line['description'] ?? '', 0, config('demo.lengths.description')),
                 'unit' => $line['unit'] ?? null,
                 'quantity_ordered' => null,
                 'quantity' => Text::number($line['quantity'] ?? null),

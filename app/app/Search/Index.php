@@ -46,7 +46,7 @@ final readonly class Index
             ->where('rules_version', '<>', $this->languages->version())
             ->orderBy('chunk_id')
             ->pluck('chunk_id')
-            ->chunk(200)
+            ->chunk(config('demo.database.batch'))
             ->each(function ($ids) use ($db, &$count): void {
                 foreach ($db->table('docs.chunks')->whereIn('id', $ids)->pluck('text', 'id') as $id => $text) {
                     $db->table('docs.search_text')->where('chunk_id', $id)->update($this->row($id, $text));

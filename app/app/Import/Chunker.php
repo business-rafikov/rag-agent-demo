@@ -58,7 +58,7 @@ final class Chunker
             $cells = substr_count($line, ' | ') + 1;
             $last = count($blocks) - 1;
             $kind = match (true) {
-                $type === DocumentType::PriceList, $cells >= 3 => PassageKind::Table,
+                $type === DocumentType::PriceList, $cells >= config('reading.passage.table_cells') => PassageKind::Table,
                 (bool) preg_match($this->clause, $line) => PassageKind::Clause,
                 default => null,
             };
@@ -92,10 +92,10 @@ final class Chunker
             while (mb_strlen($text) > $this->max) {
                 $part = mb_substr($text, 0, $this->max);
                 $cut = max((int) mb_strrpos($part, "\n"), 0);
-                if ($cut < $this->max / 3) {
+                if ($cut < $this->max * config('reading.passage.cut_from')) {
                     $cut =
                         preg_match('/^.*[' . Language::sentenceEnds() . ']\s/us', $part, $m)
-                        && mb_strlen($m[0]) > $this->max / 3
+                        && mb_strlen($m[0]) > $this->max * config('reading.passage.cut_from')
                             ? mb_strlen($m[0])
                             : $this->max;
                 }

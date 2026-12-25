@@ -45,7 +45,42 @@ return [
         'findings_per_question' => (int) env('AI_MAX_FINDINGS_PER_QUESTION', 5),
         'sql_rows' => (int) env('SQL_MAX_ROWS', 100),
         'sql_seconds' => (int) env('SQL_MAX_SECONDS', 5),
+        // Requests to the web application per minute, also those that cost nothing
+        'requests_minute' => (int) env('MAX_REQUESTS_PER_MINUTE', 300),
+        'state_minute' => (int) env('MAX_START_REQUESTS_PER_MINUTE', 120),
+        'login_minute' => (int) env('MAX_LOGINS_PER_MINUTE', 10),
     ],
+
+    'database' => [
+        // A transaction is repeated if another one blocks it.
+        'attempts' => (int) env('DB_TRANSACTION_ATTEMPTS', 10),
+        // Rows read or written together
+        'batch' => (int) env('DB_BATCH_ROWS', 200),
+        // Old counters are deleted at one of this many requests.
+        'cleanup_every' => 50,
+        'agent_views_seconds' => 300,
+    ],
+
+    // Longer texts are cut before they are stored; the columns of the database have the same or a greater length.
+    'lengths' => [
+        'conversation_title' => 120,
+        'error' => 1000,
+        'step_summary' => 200,
+        'step_input' => 600,
+        'title' => 300,
+        'description' => 300,
+        'party' => 200,
+        'unit' => 40,
+        'search_name' => 100,
+    ],
+
+    'password' => ['created' => 16, 'shortest' => 8],
+
+    // Calculator of the agent: nested brackets, and decimals of the result
+    'calculator' => ['depth' => 50, 'decimals' => 6],
+
+    // Simulated answers: number of passages, and the shortest and longest quote
+    'simulator' => ['passages' => 3, 'quote_min' => 12, 'quote_max' => 200],
 
     // Lengths in characters and numbers of passages in the results of the agent's tools
     'tools' => [
@@ -124,7 +159,11 @@ return [
         'stream_chars' => 60,
         'file_cache_seconds' => 600,
         'comment_chars' => 2000,
+        'findings' => 500,
     ],
+
+    // Longest time for a backup or for loading the records of the company
+    'dump_seconds' => (int) env('DUMP_MAX_SECONDS', 600),
 
     // Excel files of the findings are deleted after this time.
     'export_hours' => (int) env('EXPORT_KEEP_HOURS', 24),

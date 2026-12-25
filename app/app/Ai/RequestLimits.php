@@ -56,8 +56,8 @@ final class RequestLimits
                     throw new RunStopped(AnswerStatus::Limit, $message);
                 }
             }
-        }, attempts: 5);
-        if (random_int(1, 50) === 1) {
+        }, attempts: config('demo.database.attempts'));
+        if (random_int(1, config('demo.database.cleanup_every')) === 1) {
             DB::table('usage_counters')->where('expires_at', '<', now())->delete();
         }
     }

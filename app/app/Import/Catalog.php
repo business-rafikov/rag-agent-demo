@@ -36,7 +36,7 @@ final class Catalog
         foreach ($company->table('properties')->get() as $row) {
             $this->properties[$row->id] = array_filter(
                 [$row->name, explode(',', (string) $row->address)[0]],
-                fn($n) => mb_strlen($n) > 5,
+                fn($n) => mb_strlen($n) >= config('reading.property_letters'),
             );
         }
         foreach ($company->table('employees')->get() as $row) {
