@@ -6,6 +6,7 @@ The owner allows code only after every point here is settled. Settled points are
 
 | # | Question | Recommendation |
 |---|---|---|
+| 3 | CLAUDE.md still asks for a comparison with Voyage | Remove that requirement, use BGE-M3 |
 | 5a | First Claude model when real tests start | Opus 5.6, then compare with cheaper ones |
 | 5b | Hide the dataset generator from the app | Yes: its code shows where the errors are planted |
 | 5c | How to store the computed embeddings in the repository | Compressed and split into parts under 50 MB |
@@ -31,7 +32,7 @@ The owner allows code only after every point here is settled. Settled points are
 
 ## Later, when there is an API budget
 
-Anthropic Console account and key, Voyage key, development budget, server and domain, publishing the repository.
+Anthropic Console account and key, development budget, server and domain, publishing the repository.
 
 ## Risks
 

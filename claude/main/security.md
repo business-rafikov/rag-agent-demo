@@ -23,7 +23,6 @@ Status: stage 1 proposal, waiting for approval.
 ## Limits to set in the providers' consoles
 
 - **Anthropic:** a separate workspace and key for this project with a monthly spend limit of $30 for the public demo ($150 during development), prepaid credits, auto-reload off.
-- **Voyage:** a separate key, the lowest available usage limit, and an alert if offered.
 
 ## Access
 
