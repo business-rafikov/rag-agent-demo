@@ -21,6 +21,10 @@ Status: built and covered by automated tests (`app/tests`), except the settings 
 | `AI_MAX_REQUESTS_PER_IP_MINUTE` | 6 | Questions from one IP address, all users together |
 | `AI_MAX_REQUESTS_PER_USER_DAY` | 10 | Questions sent by one user |
 | `AI_MAX_REQUESTS_PER_IP_DAY` | 20 | Questions from one IP address, all users together |
+| `AI_MAX_AMOUNT_USD` | 1000000 | A higher price or budget counts as a typing mistake, and no paid calls are made |
+| `AI_MAX_FINDINGS_PER_QUESTION` | 5 | |
+| `SQL_MAX_ROWS`, `SQL_MAX_SECONDS` | 100, 5 | One database query of the agent |
+| `IMPORT_MAX_…` | see `.env.example` | Size, pages, rows and time per file |
 | `AI_MAX_RETRIES` | 1 | A repeated identical tool call stops the run |
 
 A local model costs $0, so the financial limits never trigger; the other limits still apply.

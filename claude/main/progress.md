@@ -1,6 +1,6 @@
 # Progress
 
-**Current stage:** 3-6 built. Waiting for the owner's review.
+**Current stage:** 3-6 built and changed after the owner's review notes. Stage 7 (test questions and results) may start.
 
 **Finished**
 - Stage 1: plan and all decisions
@@ -27,4 +27,4 @@
 - Not tried on a computer other than the development environment, and the download of the embedding model at the first start (1.2 GB) could not be tried there
 - 100 files are an easy test for search
 
-**Next step:** the owner reviews stages 3-6. Then stage 7: 100 test questions and the results table. The full dataset (stage 8) needs a separate start.
+**Next step:** stage 7: 100 test questions and the results table. The full dataset (stage 8) needs a separate start.

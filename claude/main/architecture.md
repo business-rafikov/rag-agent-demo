@@ -34,10 +34,11 @@ Each list exists once. Values that somebody may want to change are in `app/confi
 | `providers.php` | AI systems: code, address and behaviour of each. How to add one: [ai.md](ai.md) |
 | `languages.php` | Languages: name, script, direction, OCR model, keyword index, fixed messages. How to add one: [../i18n/languages.md](../i18n/languages.md) |
 | `forms.php` | Words on business forms, by which the import finds numbers, dates and totals |
+| `reading.php` | Thresholds for recognising text, tables and values. Measured on the sample, so not in `.env`: a change needs a new import and a new check |
 | `documents.php` | Which folder of `dataset/` contains which document type |
 | `company.php` | Company name, currency, prefixes of order and delivery note numbers |
 | `agent.php` | Tools of the agent, and the tables it may read |
-| `demo.php` | Limits, budgets, search weights, import settings. Most limits come from `.env` |
+| `demo.php` | Limits, budgets, search weights, import settings. Limits, waiting times and budgets come from `.env`, with the default value here |
 
 - **`app/app/Languages/`** reads the language list. **`app/app/Languages/Custom/`** contains languages that need their own code, now only Amharic. Laravel has no fixed place for this, so it is a folder of our own.
 - The browser receives all names and labels from the backend. Its short copy of the enum values (`app/frontend/src/enums.js`) is compared with the PHP enums by a test.

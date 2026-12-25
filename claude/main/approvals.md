@@ -4,6 +4,7 @@
 |---|---|
 | 2026-12-25 | Two MUST rules added to CLAUDE.md: enums for fixed lists of values; Laravel's own classes instead of raw SQL |
 | 2026-12-25 | Lists such as languages and AI providers are kept once, in configuration files. Languages that need their own code have a separate folder |
+| 2026-12-25 | Limits and other numbers are settings: `.env` with a default in the PHP configuration. Ready-made Laravel functions are used instead of own code |
 | 2026-12-25 | After these changes the next build steps may continue |
 | 2026-12-25 | Sample dataset approved; stages 3-6 may be built in one go |
 | 2026-12-25 | Code is allowed. Stage 2 (sample dataset) starts |
