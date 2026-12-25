@@ -49,3 +49,14 @@ RUN --mount=type=secret,id=proxy_ca,required=false,mode=0444 set -eux; \
     rm -rf /tmp/pdfium /tmp/pdfium.zip
 USER www-data
 CMD ["worker"]
+
+# Only for the automated tests, see compose.test.yaml. Never part of the running demo.
+FROM worker AS tests
+USER root
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+RUN --mount=type=secret,id=proxy_ca,required=false,mode=0444 set -eu; \
+    if [ -s /run/secrets/proxy_ca ]; then export COMPOSER_CAFILE=/run/secrets/proxy_ca SSL_CERT_FILE=/run/secrets/proxy_ca; fi; \
+    composer install --no-scripts --no-interaction --prefer-dist --no-progress
+USER www-data
+ENTRYPOINT ["/bin/sh", "/srv/app/tests/run.sh"]
+CMD []

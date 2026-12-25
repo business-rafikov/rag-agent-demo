@@ -122,7 +122,7 @@ final class Layout
         $cells = [];
         foreach ($row as $word) {
             $last = $cells ? end($cells[count($cells) - 1]) : null;
-            if ($last === null || $word[1] - $last[3] > self::CELL_GAP * max(8.0, $word[4] - $word[2], $last[4] - $last[2])) {
+            if ($last === null || self::CELL_GAP * max(8.0, $word[4] - $word[2], $last[4] - $last[2]) < $word[1] - $last[3]) {
                 $cells[] = [];
             }
             $cells[count($cells) - 1][] = $word;

@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Tools;
+
+use App\Ai\ToolError;
+use App\Ai\ToolResult;
+use App\Support\Calculator;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+
+class Calculate extends BaseTool
+{
+    public function name(): string
+    {
+        return 'calculate';
+    }
+
+    public function schema(JsonSchema $schema): array
+    {
+        return ['expression' => $schema->string()->required()];
+    }
+
+    protected function rules(): array
+    {
+        return ['expression' => 'required|string|max:1000'];
+    }
+
+    protected function run(array $input): ToolResult
+    {
+        try {
+            $result = (new Calculator)->calculate($input['expression']);
+        } catch (\InvalidArgumentException $e) {
+            throw new ToolError($e->getMessage());
+        }
+
+        return new ToolResult(['expression' => $input['expression'], 'result' => $result], $input['expression'].' = '.$result);
+    }
+}

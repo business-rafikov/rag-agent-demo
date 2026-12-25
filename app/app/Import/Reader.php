@@ -8,6 +8,7 @@ use DOMDocument;
 use DOMElement;
 use DOMXPath;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use RuntimeException;
 use ZBateson\MailMimeParser\Header\HeaderConsts;
 use ZBateson\MailMimeParser\MailMimeParser;
@@ -138,7 +139,7 @@ final class Reader
     {
         $reader = IOFactory::createReaderForFile($file, [IOFactory::READER_XLSX, IOFactory::READER_CSV]);
         $reader->setReadDataOnly(false);
-        if ($reader instanceof \PhpOffice\PhpSpreadsheet\Reader\Xlsx) {
+        if ($reader instanceof Xlsx) {
             $this->checkZip($file);
         }
         $book = $reader->load($file);
@@ -150,7 +151,8 @@ final class Reader
             $rows = [];
             // Formulas are not calculated; the value saved in the file is used.
             foreach ($sheet->toArray('', false, true, false) as $row) {
-                $row = array_map(fn ($v) => trim(Text::clean((string) $v)), $row);
+                // Spreadsheet programs can store 853.71 as 853.71000000000004.
+                $row = array_map(fn ($v) => preg_match('/^-?\d+\.\d{9,}$/', (string) $v) ? (string) json_encode(round((float) $v, 8)) : trim(Text::clean((string) $v)), $row);
                 while ($row && end($row) === '') {
                     array_pop($row);
                 }

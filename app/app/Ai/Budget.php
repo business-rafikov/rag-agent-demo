@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Ai;
+
+use Illuminate\Support\Facades\DB;
+use Laravel\Ai\Responses\Data\TextUsage;
+
+/**
+ * Financial limits for the whole system. The highest possible cost is reserved before each AI call,
+ * so that questions at the same time cannot exceed a budget together.
+ */
+final class Budget
+{
+    public function __construct(private Connector $connector) {}
+
+    public function cost(TextUsage $usage): float
+    {
+        $prices = $this->connector->prices();
+
+        return (max(0, $usage->uncachedInputTokens()) * $prices['input'] + $usage->outputTokens * $prices['output']
+            + ($usage->cacheReadInputTokens ?? 0) * $prices['cache_read'] + ($usage->cacheWriteInputTokens ?? 0) * $prices['cache_write']) / 1_000_000;
+    }
+
+    /** The highest possible price of input: all of it could be written to the cache. */
+    public function inputCost(int $tokens): float
+    {
+        $prices = $this->connector->prices();
+
+        return $tokens * max($prices['input'], $prices['cache_write']) / 1_000_000;
+    }
+
+    /** Reservations left open by a crash count as spent. */
+    public function closeStale(): void
+    {
+        foreach (DB::table('budget_reservations')->where('status', 'open')->where('created_at', '<', now()->subHour())->pluck('id') as $id) {
+            $this->markUnknown($id);
+        }
+        DB::table('agent_runs')->where('status', 'running')->where('created_at', '<', now()->subHour())->update(['status' => 'failed', 'error' => 'The run was interrupted.']);
+    }
+
+    /** @return int number of the reservation */
+    public function reserve(int $run, float $amount): int
+    {
+        [$day, $month] = [now()->format('Y-m-d'), now()->format('Y-m')];
+        foreach ([$month, $day] as $period) {
+            if (! DB::table('budget_periods')->where('period', $period)->exists()) {
+                DB::table('budget_periods')->insertOrIgnore(['period' => $period]);
+            }
+        }
+
+        return DB::transaction(function () use ($run, $amount, $day, $month) {
+            // Locked until the end of the transaction. Always in the same order, so that two requests cannot block each other.
+            $rows = DB::table('budget_periods')->whereIn('period', [$day, $month])->orderBy('period')->lockForUpdate()->get()->keyBy('period');
+            foreach ([[$day, 'daily_budget', 'today'], [$month, 'monthly_budget', 'this month']] as [$period, $limit, $name]) {
+                if ($rows[$period]->spent + $rows[$period]->reserved + $amount > $this->connector->limit($limit) + 1e-9) {
+                    throw new RunStopped('budget', "The budget for AI answers is used up for $name.");
+                }
+            }
+            DB::table('budget_periods')->whereIn('period', [$day, $month])->update(['reserved' => DB::raw('reserved + '.sprintf('%.6F', $amount))]);
+
+            return DB::table('budget_reservations')->insertGetId(['agent_run_id' => $run, 'day' => $day, 'month' => $month, 'amount' => sprintf('%.6F', $amount), 'created_at' => now(), 'updated_at' => now()]);
+        }, attempts: 10);
+    }
+
+    /** Replaces the reserved amount by the real cost. */
+    public function settle(int $reservation, float $actual): void
+    {
+        $this->close($reservation, 'settled', $actual);
+    }
+
+    /** The provider did not process the call. */
+    public function release(int $reservation): void
+    {
+        $this->close($reservation, 'settled', 0.0);
+    }
+
+    /** It is not known whether the call was charged, so the full amount counts as spent. */
+    public function markUnknown(int $reservation): void
+    {
+        $this->close($reservation, 'unknown', null);
+    }
+
+    private function close(int $id, string $status, ?float $actual): void
+    {
+        DB::transaction(function () use ($id, $status, $actual) {
+            $row = DB::table('budget_reservations')->where('id', $id)->lockForUpdate()->first();
+            if ($row->status !== 'open') {
+                return;
+            }
+            $spent = sprintf('%.6F', $actual ?? $row->amount);
+            DB::table('budget_periods')->whereIn('period', [$row->day, $row->month])->orderBy('period')->lockForUpdate()->get();
+            DB::table('budget_periods')->whereIn('period', [$row->day, $row->month])->update(['spent' => DB::raw("spent + $spent"), 'reserved' => DB::raw("GREATEST(0, reserved - {$row->amount})")]);
+            DB::table('budget_reservations')->where('id', $id)->update(['status' => $status, 'actual' => $spent, 'updated_at' => now()]);
+        }, attempts: 10);
+    }
+
+    /** @return array{day: array{spent: float, limit: float}, month: array{spent: float, limit: float}} reserved amounts count as spent */
+    public function status(): array
+    {
+        $rows = DB::table('budget_periods')->whereIn('period', [now()->format('Y-m-d'), now()->format('Y-m')])->get()->keyBy('period');
+        $spent = fn (string $period) => round((float) ($rows[$period]->spent ?? 0) + (float) ($rows[$period]->reserved ?? 0), 4);
+
+        return [
+            'day' => ['spent' => $spent(now()->format('Y-m-d')), 'limit' => $this->connector->limit('daily_budget')],
+            'month' => ['spent' => $spent(now()->format('Y-m')), 'limit' => $this->connector->limit('monthly_budget')],
+        ];
+    }
+
+    public function isUsedUp(): bool
+    {
+        foreach ($this->status() as $period) {
+            if (! $this->connector->isFree() && $period['spent'] >= $period['limit']) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

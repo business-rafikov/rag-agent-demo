@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Ai;
+
+use Closure;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\DB;
+use Laravel\Ai\Contracts\Tool;
+use Laravel\Ai\Exceptions\InsufficientCreditsException;
+use Laravel\Ai\Exceptions\InvalidApiKeyException;
+use Laravel\Ai\Exceptions\ProviderOverloadedException;
+use Laravel\Ai\Exceptions\RateLimitedException;
+use Laravel\Ai\Gateway\StepResponse;
+use Laravel\Ai\Gateway\StepResult;
+use Laravel\Ai\Messages\UserMessage;
+use Laravel\Ai\PendingStep;
+use Laravel\Ai\Responses\Data\TextUsage;
+use RuntimeException;
+use Throwable;
+
+/** Runs before and after every AI call: off switch, budget, retries, log. No AI call can go around it. */
+final class StepGuard
+{
+    /** Real size of the last call in tokens, and the size in bytes it had. */
+    private ?array $last = null;
+
+    public function __construct(private Run $run, private Connector $connector, private Budget $budget, private Simulator $simulator) {}
+
+    public function handle(PendingStep $step, Closure $next): StepResult
+    {
+        if ($problem = $this->connector->problem()) {
+            throw new RunStopped('off', $problem);
+        }
+        if ($this->run->stop) {
+            throw $this->run->stop;
+        }
+        if (connection_aborted()) {
+            throw new RunStopped('incomplete', 'The question was cancelled.');
+        }
+        $bytes = $this->bytes($step);
+        // A token is at least one byte long, so the number of bytes is never too low.
+        $tokens = $this->last ? $this->last['tokens'] + max(0, $bytes - $this->last['bytes']) : $bytes;
+        $output = $this->budget->cost(new TextUsage(0, (int) config('demo.limits.output_tokens')));
+        $highest = $this->budget->inputCost($tokens) + $output;
+        $limit = $this->connector->limit('cost_per_question');
+        if (! $this->connector->isFree() && $this->run->cost + $highest > $limit) {
+            throw new RunStopped('incomplete', 'The cost limit for one question was reached. The answer is incomplete.');
+        }
+        // If the money would not be enough for one more step after this one, the answer must be given now.
+        $isLast = $step->isFinalStep || (! $this->connector->isFree() && $this->run->cost + 2 * $highest + $this->budget->inputCost((int) config('demo.limits.tool_result_chars')) > $limit);
+        if ($isLast) {
+            $step = $step->withMessages([...$step->messages, new UserMessage('This is the last step. Do not call a tool. Answer now with the evidence you have, in the format described.')]);
+            // Ollama has no setting that forbids tools; the others need the list of tools to understand the earlier steps.
+            $step = $this->connector->provider() === 'ollama' ? $step->withTools([]) : $step->withToolChoice('none');
+        }
+        $this->run->steps++;
+
+        return $this->call($step, $next, $highest, $bytes);
+    }
+
+    private function call(PendingStep $step, Closure $next, float $highest, int $bytes): StepResult
+    {
+        for ($attempt = 0; ; $attempt++) {
+            $reservation = $this->budget->reserve($this->run->id, $highest);
+            $start = microtime(true);
+            try {
+                $result = $this->connector->provider() === 'simulated' ? new StepResult($this->simulator->reply($step, $this->run)) : $next($step);
+                $response = $result->response();
+                if ($response === null) {
+                    throw new RuntimeException('The AI system gave no reply');
+                }
+            } catch (Throwable $e) {
+                $this->failed($e, $reservation, $start, $attempt);
+
+                continue;
+            }
+            $this->succeeded($response, $reservation, $start, $bytes);
+
+            return $result;
+        }
+    }
+
+    private function succeeded(StepResponse $response, int $reservation, float $start, int $bytes): void
+    {
+        $usage = $response->usage;
+        $cost = $this->budget->cost($usage);
+        $this->budget->settle($reservation, $cost);
+        $this->run->cost += $cost;
+        if ($usage->inputTokens > 0) {
+            $this->last = ['tokens' => $usage->inputTokens, 'bytes' => $bytes];
+        }
+        $calls = implode(', ', array_map(fn ($c) => $c->name, $response->toolCalls));
+        // The unchecked reply is kept for the admin page.
+        $this->run->log('model', $response->text === '' ? null : ['reply' => $response->text, 'finished' => $response->finishReason->value], $calls ? "Asked for: $calls" : 'Answer', [], (microtime(true) - $start) * 1000, null, [
+            'input_tokens' => $usage->inputTokens, 'output_tokens' => $usage->outputTokens, 'cost' => sprintf('%.6F', $cost),
+        ]);
+    }
+
+    /** Returns if the call can be repeated, otherwise ends the run. */
+    private function failed(Throwable $e, int $reservation, float $start, int $attempt): void
+    {
+        $status = $e instanceof RequestException ? $e->response?->status() : null;
+        $notProcessed = $e instanceof RateLimitedException || $e instanceof ProviderOverloadedException || $e instanceof InvalidApiKeyException
+            || $e instanceof InsufficientCreditsException || ($status !== null && $status >= 400 && $status < 500);
+        $notProcessed ? $this->budget->release($reservation) : $this->budget->markUnknown($reservation);
+        if (! $notProcessed && ! $this->connector->isFree()) {
+            $this->run->cost += (float) DB::table('budget_reservations')->where('id', $reservation)->value('actual');
+        }
+        $this->run->log('model', null, null, [], (microtime(true) - $start) * 1000, mb_substr(class_basename($e).': '.$e->getMessage(), 0, 1000));
+        report($e);
+
+        $canRepeat = ! $e instanceof InvalidApiKeyException && ! $e instanceof InsufficientCreditsException && ($status === null || $status >= 500 || $status === 429);
+        if ($canRepeat && $attempt < config('demo.limits.retries')) {
+            usleep(app()->runningUnitTests() ? 0 : 2_000_000);
+
+            return;
+        }
+        throw new RunStopped('failed', match (true) {
+            $e instanceof InvalidApiKeyException => 'The AI system rejected the key.',
+            $e instanceof InsufficientCreditsException => 'The account at the AI provider has no credit left.',
+            $e instanceof RateLimitedException => 'The AI system is receiving too many requests. Please try again later.',
+            default => 'The AI system did not answer. Please try again later.',
+        });
+    }
+
+    private function bytes(PendingStep $step): int
+    {
+        $tools = 0;
+        foreach ($step->tools as $tool) {
+            // Description, plus a generous amount for the names and types of the input values.
+            $tools += $tool instanceof Tool ? strlen((string) $tool->description()) + 3000 : 0;
+        }
+        $messages = 0;
+        foreach ($step->messages as $message) {
+            $messages += 50 + strlen((string) $message->content);
+            foreach ($message->toolCalls ?? [] as $call) {
+                $messages += 100 + strlen(json_encode($call->arguments));
+            }
+            foreach ($message->toolResults ?? [] as $result) {
+                $messages += 100 + strlen($result->text());
+            }
+            $messages += strlen((string) json_encode($message->replayBlocks ?? []));
+        }
+
+        // 1000: fixed text added by the provider when tools are used.
+        return 1000 + strlen((string) $step->instructions) + $tools + $messages;
+    }
+}

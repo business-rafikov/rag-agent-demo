@@ -1,0 +1,107 @@
+<?php
+
+namespace Tests;
+
+use App\Ai\SavedAnswers;
+use App\Search\Filters;
+use App\Search\Search;
+use App\Support\Calculator;
+use App\Support\Highlight;
+use App\Support\Language;
+use App\Support\Text;
+use Illuminate\Support\Facades\DB;
+
+class DocumentsTest extends TestCase
+{
+    public function test_all_documents_are_imported(): void
+    {
+        $this->assertSame(103, DB::table('docs.documents')->where('status', 'ready')->count());
+        $this->assertSame(DB::table('docs.chunks')->count(), DB::table('docs.embeddings_bge_m3')->count());
+    }
+
+    public function test_every_passage_is_an_exact_part_of_its_page(): void
+    {
+        foreach (DB::table('docs.chunks as c')->join('docs.pages as p', fn ($j) => $j->on('p.document_id', '=', 'c.document_id')->on('p.number', '=', 'c.page'))->get(['c.id', 'c.text', 'c.start_char', 'p.text as page']) as $chunk) {
+            $this->assertSame($chunk->text, mb_substr($chunk->page, $chunk->start_char, mb_strlen($chunk->text)));
+        }
+    }
+
+    public function test_keywords_find_documents_in_every_script_without_a_model(): void
+    {
+        $search = app(Search::class);
+        foreach (['地砖' => 'contracts/contract_hanlan.pdf', 'លិខិតឆ្លងដែន' => 'emails/2025-04-17_1.eml', 'ፈረምኩም' => 'emails/2025-10-06_1.eml', 'جوازات' => 'emails/2025-05-19_1.eml', 'रोकड़' => 'emails/2025-07-22_1.eml', 'наличными' => 'emails/2025-04-25_1.eml', 'PO-2024-4667' => 'invoices/2024-03-18_orvelle.pdf'] as $word => $path) {
+            $this->assertContains($path, $search->find($word, Filters::make([]))->pluck('path')->all(), $word);
+            $this->assertTrue($search->keywordsOnly);
+        }
+    }
+
+    public function test_the_saved_answers_have_only_verified_sources(): void
+    {
+        $user = $this->user();
+        $this->actingAs($user);
+        $examples = $this->getJson('/api/state')->json('examples');
+        $this->assertSame(array_keys(Language::NAMES), array_values(array_intersect(array_keys(Language::NAMES), array_column($examples, 'lang'))));
+        foreach (require resource_path('data/examples.php') as $i => $entry) {
+            [, $citations, $wrong] = app(SavedAnswers::class)->resolve($entry['answer']);
+            $this->assertSame([], $wrong);
+            $this->assertNotEmpty($citations);
+            $id = $this->postJson('/api/saved/'.($i + 1))->assertOk()->json('conversation_id');
+            $message = $this->getJson("/api/conversations/$id")->json('messages.1');
+            $this->assertSame('saved', $message['status']);
+            $this->assertStringNotContainsString('<', $message['content']);
+            foreach ($message['citations'] as $citation) {
+                $source = $this->getJson("/api/citations/{$citation['id']}")->assertOk()->json();
+                isset($source['record']) ? $this->assertNotEmpty($source['record']['values']) : $this->assertNotNull($source['highlight'], $citation['quote']);
+                if (($source['document']['format'] ?? '') === 'pdf') {
+                    $this->assertNotEmpty($source['highlight']['rectangles']);
+                }
+            }
+        }
+    }
+
+    public function test_quotes_are_compared_strictly_in_numbers_and_loosely_in_spaces(): void
+    {
+        $this->assertSame([0, 13], Highlight::find("Price | 14.60\nVCR", 'price 14.60'));
+        $this->assertNull(Highlight::find('Price 14.60', '4.60'));
+        $this->assertNull(Highlight::find('Price 14.60', 'Price 14.6'));
+        $this->assertNull(Highlight::find('Price 14.60', 'Price 1460'));
+        $this->assertNotNull(Highlight::find('le worker’s consent', "worker's consent"));
+        $this->assertSame([5, 4], Highlight::find('عقد: رخام', 'رخام'));
+    }
+
+    public function test_calculator(): void
+    {
+        $c = new Calculator;
+        foreach (['(22.53 - 21) * 40' => 61.2, '0.1+0.2' => 0.3, '-2*-(3+1)' => 8.0, 'round(sum(1.5, 2.25)*10%, 2)' => 0.38, 'max(1,5,3)' => 5.0] as $expression => $result) {
+            $this->assertSame($result, $c->calculate($expression));
+        }
+        foreach (['1/0', 'system("ls")', '2+', '(1', '1 2', ''] as $wrong) {
+            try {
+                $c->calculate($wrong);
+                $this->fail("Accepted: $wrong");
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_numbers_dates_and_languages(): void
+    {
+        foreach (['1,234.50' => 1234.5, '1 234,50' => 1234.5, '12,34,567.50' => 1234567.5, '៤៧.៦០' => 47.6, '٥٫٢٥' => 5.25, '5.404,00' => 5404.0, 'abc' => null] as $text => $value) {
+            $this->assertSame($value, Text::number((string) $text), (string) $text);
+        }
+        $this->assertSame(['2024-04-08', '2025-06-13', '2024-01-01'], Text::dates('08/04/2024, 2025年6月13日, 1 January 2024'));
+        foreach (['Combien coûte le ciment ?' => 'fr', 'Who approved it?' => 'en', 'Кто такой Bramholt?' => 'ru', '地砖多少钱' => 'zh', 'តម្លៃប៉ុន្មាន' => 'km', 'ዋጋው ስንት ነው' => 'am', 'कीमत क्या है' => 'hi', 'كم السعر' => 'ar'] as $question => $lang) {
+            $this->assertSame($lang, Language::ofQuestion($question));
+        }
+    }
+
+    public function test_filters(): void
+    {
+        $this->actingAs($this->user());
+        $this->assertSame(20, $this->getJson('/api/documents?types[]=email')->json('total'));
+        $this->assertSame(0, $this->getJson('/api/documents?types[]=email&date_from=2030-01-01')->json('total'));
+        $this->assertGreaterThan(0, $this->getJson('/api/documents?language=km')->json('total'));
+        $this->assertSame(1, $this->getJson('/api/documents?name=hanlan_draft')->json('total'));
+    }
+}

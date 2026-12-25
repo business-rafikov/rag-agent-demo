@@ -12,6 +12,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 
 class Import extends Command
@@ -88,7 +89,7 @@ class Import extends Command
                 $error = null;
                 try {
                     $process->checkTimeout();
-                } catch (\Symfony\Component\Process\Exception\ProcessTimedOutException) {
+                } catch (ProcessTimedOutException) {
                     $error = 'Reading the file took too long';
                 }
                 if ($error === null && $process->isRunning()) {

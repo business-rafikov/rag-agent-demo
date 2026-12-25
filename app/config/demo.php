@@ -9,6 +9,8 @@ return [
         'base_url' => env('AI_BASE_URL'),
         'enabled' => env('AI_ENABLED', true),
         'timeout' => env('AI_TIMEOUT_SECONDS', 180),
+        // Only for Ollama: size of the conversation that the model can read at once, in tokens.
+        'context_tokens' => (int) env('AI_CONTEXT_TOKENS', 24576),
         'prices' => [
             'input' => env('AI_PRICE_INPUT', 4.00),
             'output' => env('AI_PRICE_OUTPUT', 20.00),
@@ -50,7 +52,7 @@ return [
         'max_pages' => 200,
         'seconds_per_file' => 300,
         // Increase after a change in how files are read; all documents are then imported again.
-        'version' => 1,
+        'version' => 2,
     ],
 
     'state' => env('STATE_PATH', storage_path('app')),

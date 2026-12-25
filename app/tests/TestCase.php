@@ -2,9 +2,72 @@
 
 namespace Tests;
 
+use App\Ai\Simulator;
+use App\Models\User;
+use App\Search\Embedder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
+use Laravel\Ai\Gateway\StepResponse;
 
+/** All tests use the imported sample dataset. Changes are undone after each test. */
 abstract class TestCase extends BaseTestCase
 {
-    //
+    use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A real request to any provider would make the test fail.
+        Http::preventStrayRequests();
+        $this->app->instance(Embedder::class, new class extends Embedder
+        {
+            public function embed(array $texts, int $timeout = 120): array
+            {
+                throw new \RuntimeException('No model in tests');
+            }
+        });
+        config(['demo.limits.user_minute' => 100, 'demo.limits.ip_minute' => 100, 'demo.limits.user_day' => 100, 'demo.limits.ip_day' => 100]);
+    }
+
+    protected function user(bool $admin = false): User
+    {
+        return User::create(['name' => 'test-'.bin2hex(random_bytes(4)), 'password' => 'secret-password', 'is_admin' => $admin]);
+    }
+
+    /** Behaves like a paid provider, but every reply comes from the script. */
+    protected function script(\Closure|StepResponse ...$replies): void
+    {
+        app(Simulator::class)->script(...$replies);
+    }
+
+    /** @return array<string, list<array>> events by name */
+    protected function ask(User $user, string $question, array $more = []): array
+    {
+        return self::events($this->actingAs($user)->postJson('/api/ask', ['question' => $question] + $more)->assertOk());
+    }
+
+    protected static function events(TestResponse $response): array
+    {
+        $events = [];
+        foreach (explode("\n\n", trim($response->streamedContent())) as $event) {
+            [$name, $data] = explode("\n", $event, 2);
+            $events[substr($name, 7)][] = json_decode(substr($data, 6), true);
+        }
+
+        return $events;
+    }
+
+    protected function document(string $path): int
+    {
+        return (int) DB::table('docs.documents')->where('path', $path)->value('id');
+    }
+
+    /** Number of the passage that contains the text. */
+    protected function passage(string $path, string $text): int
+    {
+        return (int) DB::table('docs.chunks')->where('document_id', $this->document($path))->where('text', 'like', "%$text%")->value('id');
+    }
 }

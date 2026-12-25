@@ -57,8 +57,9 @@ return new class extends Migration
             $t->mediumText('content');
             $t->string('lang', 5)->nullable();
             $t->json('filters')->nullable();
-            // complete, incomplete, not_found, refused, failed, saved or simulated
+            // complete, incomplete, unverified, not_found, refused, saved, or the reason why there is no answer: off, budget, limit, failed
             $t->string('status', 20)->default('complete');
+            $t->boolean('simulated')->default(false);
             $t->timestamps();
         });
         Schema::create('citations', function (Blueprint $t) {
@@ -67,21 +68,13 @@ return new class extends Migration
             $t->unsignedSmallInteger('number');
             $t->unsignedBigInteger('chunk_id')->nullable();
             $t->unsignedBigInteger('document_id')->nullable();
+            // The path stays the same after a new installation, the numbers do not.
+            $t->string('document_path', 300)->nullable();
             $t->text('quote')->nullable();
             $t->text('translation')->nullable();
             $t->string('record_table', 40)->nullable();
             $t->unsignedInteger('record_id')->nullable();
         });
-        Schema::create('saved_answers', function (Blueprint $t) {
-            $t->id();
-            $t->unsignedSmallInteger('position')->unique();
-            $t->string('question', 500);
-            $t->string('lang', 5);
-            $t->mediumText('content');
-            $t->json('citations');
-            $t->timestamps();
-        });
-
         Schema::create('agent_runs', function (Blueprint $t) {
             $t->id();
             $t->foreignId('user_id')->constrained()->cascadeOnDelete();
@@ -93,8 +86,6 @@ return new class extends Migration
             $t->string('status', 20)->default('running');
             $t->unsignedInteger('input_tokens')->default(0);
             $t->unsignedInteger('output_tokens')->default(0);
-            $t->unsignedInteger('cache_read_tokens')->default(0);
-            $t->unsignedInteger('cache_write_tokens')->default(0);
             $t->decimal('cost', 12, 6)->default(0);
             $t->unsignedInteger('milliseconds')->default(0);
             $t->unsignedSmallInteger('citations_rejected')->default(0);

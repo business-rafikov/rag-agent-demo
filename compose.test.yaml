@@ -1,0 +1,43 @@
+# Automated tests with their own empty database. No AI provider is called, and the data of the demo is not touched.
+# Start with: docker compose -f compose.test.yaml run --rm --build tests
+# Remove afterwards with: docker compose -f compose.test.yaml down
+name: rag-agent-demo-test
+
+services:
+  db:
+    build: docker/db
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+      DB_WORKER_PASSWORD: worker-test
+      DB_APP_PASSWORD: app-test
+      DB_AGENT_PASSWORD: agent-test
+    tmpfs: /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 60
+
+  tests:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+      target: tests
+    environment:
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_HOST: db
+      DB_USERNAME: worker
+      DB_PASSWORD: worker-test
+      DB_AGENT_PASSWORD: agent-test
+      TEST_APP_PASSWORD: app-test
+      DATASET_PATH: /dataset
+      EMBEDDINGS_PATH: /embeddings
+      STATE_PATH: /tmp/state
+      # Nothing listens there: the tests must work without any model.
+      MODELS_URL: http://127.0.0.1:9
+    volumes:
+      # The tests are left out of all images.
+      - ./app/tests:/srv/app/tests:ro
+      - ./dataset:/dataset:ro
+      - ./embeddings:/embeddings:ro
+    depends_on:
+      db: { condition: service_healthy }

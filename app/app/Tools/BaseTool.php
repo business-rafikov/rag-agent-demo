@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Tools;
+
+use App\Ai\Run;
+use App\Ai\ToolError;
+use App\Ai\ToolResult;
+use Illuminate\Support\Facades\Validator;
+use Laravel\Ai\Contracts\Tool;
+use Laravel\Ai\Tools\Request;
+
+/** Common behaviour of all tools: the input is checked, the step is logged and the output is limited. */
+abstract class BaseTool implements Tool
+{
+    public function __construct(protected Run $run) {}
+
+    /** Name as the AI model sees it. */
+    abstract public function name(): string;
+
+    abstract protected function run(array $input): ToolResult;
+
+    /** @return array<string, mixed> validation rules for the input */
+    abstract protected function rules(): array;
+
+    public function description(): string
+    {
+        return (require resource_path('prompts/tools.php'))[$this->name()];
+    }
+
+    public function handle(Request $request): string
+    {
+        // Models sometimes send null for values they leave out.
+        $input = array_filter($request->all(), fn ($v) => $v !== null && $v !== '' && $v !== []);
+        ksort($input);
+
+        return $this->run->tool($this->name(), $input, function (array $input) {
+            $validator = Validator::make($input, $this->rules());
+            if ($validator->fails()) {
+                throw new ToolError('Wrong input: '.implode(' ', $validator->errors()->all()));
+            }
+
+            return $this->run($validator->validated());
+        });
+    }
+}
