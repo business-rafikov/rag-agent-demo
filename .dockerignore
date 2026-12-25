@@ -1,0 +1,19 @@
+# Never part of an image: the answer key and the generator, which shows where the errors are planted.
+evaluation
+generator
+.git
+.env
+.env.*
+!.env.example
+claude
+dataset
+embeddings
+app/vendor
+app/node_modules
+app/frontend/node_modules
+app/frontend/dist
+app/storage/logs/*
+app/storage/framework/**/*
+app/tests
+app/.env
+app/bootstrap/cache/*
