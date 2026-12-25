@@ -47,8 +47,8 @@ Employees:
 - `documents`: one row per file: path, hash (sha256), type, date, validity period, version, languages, supplier, property, employee, OCR confidence and import status.
 - `pages`: text of each page, with word positions for highlighting.
 - `chunks`: passages of a document, the unit that is searched and cited: page, kind (clause, table, email or text) and text.
-- `search_text`: keyword index for all languages except Chinese and Khmer, including the prepared Amharic columns (InnoDB, FULLTEXT).
-- `search_cjk_khmer`: keyword index for Chinese and Khmer (Mroonga). It can be rebuilt from `chunks` at any time.
+- `search_text`: keyword index for languages that put spaces between words, including the prepared Amharic columns (InnoDB, FULLTEXT).
+- `search_ngram`: keyword index for languages written without spaces between words, now Chinese and Khmer. It indexes short groups of neighbouring characters (n-grams) and uses Mroonga. It can be rebuilt from `chunks` at any time.
 - `embeddings`: the embedding of each passage (VECTOR). Each embedding model gets its own table, because the number of dimensions can differ.
 - `doc_parties`: people and companies named in a document, with their role.
 - `doc_lines`: products, quantities and prices read from a document.
