@@ -1,6 +1,6 @@
 # 004: Keyword search in Chinese, Khmer and Amharic
 
-**Recommendation: MariaDB with our own text preparation in Laravel.** No tested product handles all three languages by itself, so changing the database does not remove the need for this code. Decision: pending owner approval.
+**Decision by the owner, 2026-12-25: Mroonga for Chinese and Khmer, our own preparation for Amharic.** The recommendation had been our own preparation for all three.
 
 This is about keyword search only. Vector search does not depend on the database's language support; it depends on the embedding model.
 
@@ -35,7 +35,7 @@ The test is small: it separates "works" from "does not work", not good from very
 | Percona Server for MySQL | Vector index is only a technical preview |
 | BGE-M3 sparse vectors instead of keyword search | Possible later; depends on the embedding choice |
 
-How the preparation works: [../features/language-search.md](../features/language-search.md).
+How it will work: [../features/language-search.md](../features/language-search.md).
 
 ## Check on independent text (Universal Declaration of Human Rights, 300 words per language)
 
@@ -47,10 +47,14 @@ How the preparation works: [../features/language-search.md](../features/language
 
 **Weak point:** the Amharic consonant method finds much but is imprecise. That is acceptable only because exact matches rank first and vector search is combined with it. Stage 4 measures it on the sample.
 
-## Choices
+## Mroonga on MariaDB 12.3.4 (checked 2026-12-25)
 
-| | Solution | For | Against |
-|---|---|---|---|
-| **A** | **MariaDB + own preparation** | One database, your original stack, best language result | Filter workaround from 001 |
-| B | PostgreSQL + pgvector + the same preparation | Stronger vector search with filters | Leaves the original stack, no language advantage |
-| C | MariaDB + Meilisearch | Ready-made dictionary for Chinese | Second system to keep in sync, Khmer weaker, Amharic still needs our code |
+| Check | Result |
+|---|---|
+| Installation | Package `mariadb-plugin-mroonga` from MariaDB's own repository. The official Docker image lacks it, so we build our own image |
+| Independent text, 300 words per language | Chinese 979 of 979, Khmer 1,201 of 1,201 found. In Khmer, 191 further matches cut through a character cluster; accepted |
+| Required setting | Tokenizer `TokenBigramSplitSymbolAlphaDigit`. The default misses Khmer words |
+| Rollback | **Not supported:** the row stayed after a rollback |
+| Forced stop of the server | Data and index intact in one test |
+| Age | Bundled Mroonga 7.07 is an old release |
+| Processors | Tested on x86-64 only. MariaDB documents only x86-64, though Debian also ships ARM packages |

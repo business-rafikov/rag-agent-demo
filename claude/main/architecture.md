@@ -9,7 +9,7 @@ Status: stage 1 proposal, waiting for approval. Agent and models: [ai.md](ai.md)
 | web | nginx | Static Vue build, proxy to app | yes |
 | app | php-fpm, Laravel | Login, API, agent loop, streamed answers (SSE) | yes |
 | worker | same image as app | Queue: import, embeddings, Excel export | yes, import disabled |
-| db | mariadb | All data, vectors, keyword index | yes |
+| db | mariadb 12.3 plus Mroonga (own image) | All data, vectors, keyword index | yes |
 | extract | python | Text, tables, coordinates and OCR from files | no, import only |
 | embed | python, BGE-M3 | Only if BGE-M3 wins the comparison | only if chosen |
 
@@ -60,7 +60,9 @@ Three schemas in one MariaDB server, so access can be granted separately.
 **docs**: produced by the import
 - documents: path, sha256, type, date, valid_from, valid_to, version, language(s), supplier, property, employee, ocr_confidence, status
 - pages: document, number, text, word coordinates (for highlighting)
-- chunks: document, page, kind (clause, table, email, text), text, search_tokens (FULLTEXT)
+- chunks: document, page, kind (clause, table, email, text), text
+- search_text: InnoDB, words of all other languages and the Amharic columns (FULLTEXT)
+- search_cjk_khmer: Mroonga table with chunk ID and text, rebuildable at any time
 - embeddings: chunk, model, VECTOR. One table per model, so dimensions can differ
 - doc_parties, doc_lines, doc_totals: extracted fields with source page, method (code or OCR) and an uncertain flag
 
@@ -79,7 +81,7 @@ Differences between documents are calculated when asked. The import never stores
 3. Merge by reciprocal rank fusion, then prefer the version valid on the relevant date and flag conflicts.
 
 - Vector search uses exact comparison when any filter is set, and the vector index only without filters. Reason and measurements: [../decisions/001-database.md](../decisions/001-database.md).
-- Chinese, Khmer and Amharic text is prepared for keyword search by our own code, on import and on query: [../decisions/004-language-search.md](../decisions/004-language-search.md).
+- Chinese and Khmer keyword search uses Mroonga, Amharic uses our own preparation: [../features/language-search.md](../features/language-search.md).
 
 ## Citations
 

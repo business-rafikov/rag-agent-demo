@@ -1,6 +1,6 @@
 # 001: MariaDB or PostgreSQL
 
-**Recommendation: keep MariaDB 12.3 LTS.** The two weaknesses found have tested workarounds that are sufficient for about 3,000 documents. Decision: pending owner approval.
+**Recommendation: keep MariaDB 12.3 LTS.** The two weaknesses found have tested workarounds that are sufficient for about 3,000 documents. **Decision: MariaDB 12.3, chosen by the owner on 2026-12-25.**
 
 ## Test (2026-12-25)
 

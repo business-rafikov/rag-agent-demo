@@ -1,44 +1,36 @@
-# Keyword search preparation for Chinese, Khmer and Amharic
+# Keyword search by language
 
-Status: tested as a prototype, not yet built. Test results: [../decisions/004-language-search.md](../decisions/004-language-search.md).
+Status: design, not built. Decision and test results: [../decisions/004-language-search.md](../decisions/004-language-search.md).
 
-## Idea
-
-MariaDB's keyword index expects words separated by spaces. Our code turns each passage into a line of search codes separated by spaces and stores it in an extra column. The question goes through the same function, so equal text always gives equal codes. The original text is never changed: it is what users see and what citations are checked against.
-
-## Steps
-
-1. Normalise Unicode (NFC) and remove invisible characters such as zero-width spaces.
-2. Split the text into runs of one script. A mixed document is handled run by run, so no language detection is needed.
-3. Apply the rule for that script (below).
-4. Write each piece as a hexadecimal code, e.g. 合同 becomes `g5408540c`. MariaDB then treats it as one plain word and can't break it at Khmer signs.
-5. Store the codes in indexed columns beside the text: `search_exact` and `search_loose`.
-
-| Script | Rule | Example |
+| Text | Index | Table engine |
 |---|---|---|
-| Chinese | Each character, and each neighbouring pair | 合同价格 gives 合同, 同价, 价格 |
-| Khmer | The same with character clusters (a letter with its signs) | កិច្ចសន្យា gives កិច្ច, ច្ចស, សន្យា |
-| Amharic, exact | Whole word, spelling variants unified (ሠ=ሰ, ሐ=ኀ=ሀ, ዐ=አ, ፀ=ጸ) | ሥልጠና and ስልጠና become equal |
-| Amharic, loose | Vowels removed, then pairs of consonants | ደረሰኝ and የደረሰኙ share ደረ, ረሰ, ሰኘ |
-| Others | Words as they are | |
+| Chinese, Khmer | Mroonga, tokenizer `TokenBigramSplitSymbolAlphaDigit` | Mroonga |
+| Amharic | Our prepared columns, FULLTEXT | InnoDB |
+| All others | Plain FULLTEXT | InnoDB |
 
-Single characters are used only when the search word is one character long.
+A passage goes into every index whose script it contains, so mixed documents need no language detection. The original text is never changed; citations are checked against it.
 
-## Query
+## Chinese and Khmer: Mroonga
 
-1. The agent passes keywords. Each keyword becomes codes that must all be present; several keywords are ranked by how many match.
-2. MariaDB returns candidates from both columns. Exact matches rank above loose ones.
-3. For Chinese and Khmer, code confirms that the keyword really occurs in the original text, which removes passages where the pairs are merely scattered.
-4. The result is merged with vector search, which finds synonyms and other languages.
+- The text is copied unchanged into the table `search_cjk_khmer` with its passage ID. Queries are sent as phrases, so characters must be adjacent.
+- Mroonga does not roll back. Therefore the import commits the InnoDB data first and writes the Mroonga row afterwards. Searches join to the passages table, so leftover rows never appear.
+- A check after each import compares both tables; a command rebuilds the Mroonga table from the passages.
+- Known limit: 和服 (kimono) is also found inside 产品**和服**务 (products and services).
 
-## Limits
+## Amharic: our preparation
 
-- 和服 (kimono) is found inside 产品**和服**务 (products and services), because the characters really are adjacent. Rare; ranking and the agent's reading handle it.
-- Amharic vowel removal confuses unrelated words with the same consonants, so loose matches never outrank exact ones.
-- Synonyms and cross-language questions are not covered here; that is the job of vector search.
-- Steps 1 and 3 of the query, and the ranking, are designed but not tested yet. Stage 4 measures them.
+The same function runs on import and on the search words:
 
-## Settings and changes
+1. Normalise Unicode and remove invisible characters.
+2. Unify letters that sound the same: ሠ=ሰ, ሐ=ኀ=ሀ, ዐ=አ, ፀ=ጸ.
+3. `search_exact`: whole words. ሥልጠና and ስልጠና become equal.
+4. `search_loose`: vowels removed, then pairs of consonants. ደረሰኝ (invoice) and የደረሰኙ (of the invoice) share ደረ, ረሰ, ሰኘ.
+5. Each piece is written as a hexadecimal code, so MariaDB treats it as one plain word.
 
-- MariaDB: `innodb_ft_min_token_size=1`, stopwords off.
-- A version number of the rules is stored with each passage. When the rules change, only these columns are rebuilt, without AI cost.
+Exact matches always rank above loose ones, because loose matching also finds unrelated words with the same consonants. A version number of the rules is stored; a change rebuilds only these columns, without AI cost.
+
+## Combined result
+
+Results of all indexes and of vector search are merged by rank. Ranking and merging are designed but not tested; stage 4 measures them.
+
+MariaDB settings: `innodb_ft_min_token_size=1`, stopwords off, Mroonga plugin loaded at start.
