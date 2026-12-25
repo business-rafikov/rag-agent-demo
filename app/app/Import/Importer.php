@@ -27,17 +27,23 @@ final class Importer
         return config('documents.folders')[explode('/', $path)[0]] ?? DocumentType::Other;
     }
 
-    /** @return bool true if the file was read */
-    public function import(string $path): bool
+    /** What is known about a file before it is read. */
+    private static function file(string $path): array
     {
-        $file = self::root() . '/' . $path;
-        $base = [
+        return [
             'path' => $path,
-            'hash' => hash_file('sha256', $file),
+            'hash' => hash_file('sha256', self::root() . '/' . $path),
             'reader_version' => config('demo.import.version'),
             'type' => self::type($path),
             'format' => strtolower(pathinfo($path, PATHINFO_EXTENSION)),
         ];
+    }
+
+    /** @return bool true if the file was read */
+    public function import(string $path): bool
+    {
+        $file = self::root() . '/' . $path;
+        $base = self::file($path);
         try {
             $content = new Reader()->read($file);
             if (trim($content->text()) === '') {
@@ -46,7 +52,7 @@ final class Importer
             $fields = new FieldReader(new Catalog())->read($content, $base['type'], $path);
             $chunks = new Chunker()->split($content, $base['type']);
         } catch (Throwable $e) {
-            $this->fail($base, $e->getMessage());
+            $this->fail($path, $e->getMessage());
 
             return false;
         }
@@ -109,21 +115,12 @@ final class Importer
     }
 
     /** Remembers why a file could not be read. An older version of the document is removed, because it is no longer in the folder. */
-    public function fail(array|string $base, string $error): void
+    public function fail(string $path, string $error): void
     {
-        if (is_string($base)) {
-            $base = [
-                'path' => $base,
-                'hash' => hash_file('sha256', self::root() . '/' . $base),
-                'reader_version' => config('demo.import.version'),
-                'type' => self::type($base),
-                'format' => strtolower(pathinfo($base, PATHINFO_EXTENSION)),
-            ];
-        }
-        DB::transaction(function () use ($base, $error): void {
-            self::remove($base['path']);
+        DB::transaction(function () use ($path, $error): void {
+            self::remove($path);
             DB::table('docs.documents')->insert(
-                $base + ['status' => DocumentStatus::Failed, 'error' => mb_substr(mb_scrub($error), 0, config('demo.lengths.error'))],
+                self::file($path) + ['status' => DocumentStatus::Failed, 'error' => mb_substr(mb_scrub($error), 0, config('demo.lengths.error'))],
             );
         }, attempts: config('demo.database.attempts'));
     }

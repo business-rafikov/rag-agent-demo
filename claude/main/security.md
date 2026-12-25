@@ -24,13 +24,14 @@ Status: built and covered by automated tests (`app/tests`), except the settings 
 | `AI_MAX_AMOUNT_USD` | 1000000 | A higher price or budget counts as a typing mistake, and no paid calls are made |
 | `AI_MAX_FINDINGS_PER_QUESTION` | 5 | |
 | `MAX_REQUESTS_PER_MINUTE`, `MAX_START_REQUESTS_PER_MINUTE`, `MAX_LOGINS_PER_MINUTE` | 300, 120, 10 | Requests to the web application that cost nothing, per user or IP address |
+| `MAX_EXPORTS_PER_MINUTE` | 5 | Excel files made for one user |
 | `SQL_MAX_ROWS`, `SQL_MAX_SECONDS` | 100, 5 | One database query of the agent |
 | `IMPORT_MAX_…` | see `.env.example` | Size, pages, rows and time per file |
 | `AI_MAX_RETRIES` | 1 | A repeated identical tool call stops the run |
 
 A local model costs $0, so the financial limits never trigger; the other limits still apply.
 
-- Before each call, the maximum cost is reserved in one locked database transaction: input bound by byte count at the cache-write price, plus full output. The real cost replaces it afterwards. A reservation whose call result is unknown stays charged.
+- Before each call, the maximum cost is reserved in one locked database transaction: input bound by byte count at the cache-write price, plus full output. The real cost replaces it afterwards. A reservation whose call result is unknown stays charged; after `AI_STALE_MINUTES` (120) it counts as real cost.
 - Request limits are checked before anything else happens. A question over the limit is rejected without an AI call or cost, and the user sees when to try again.
 - `AI_ENABLED=false` stops all agent and embedding calls. Saved answers to the 10 example questions still work.
 - Import, embedding and tests are command-line only, with no web route.
@@ -61,7 +62,9 @@ Names below are from the default provider's documentation (Claude Console, check
 - `query_database` is the agent's tool for questions about records, such as "Which cash payments have no matching ledger record?". The AI model writes an SQL query, the backend checks and runs it, and the model gets the rows back. It uses its own MariaDB account: SELECT on listed views only, one checked SELECT per call, row limit, statement time limit. It cannot read `app`.
 - `evaluation/` and `generator/` are excluded by `.dockerignore` and never mounted. A test checks that neither exists in the containers.
 - API keys exist only in the backend environment. No key is committed.
-- Users are created by a command; there is no registration.
+- Users are created by a command; there is no registration. A new password ends all sessions of the user.
+- The containers have no extra rights (`no-new-privileges`, no Linux capabilities for app, worker and models). The web server cannot reach the database or the models.
+- The worker, which reads untrusted files, does not receive the AI key.
 
 ## Hostile input
 
@@ -75,3 +78,7 @@ Questions, documents and the model's own output are all treated as untrusted.
 - **Test:** five planted documents with hidden instructions, plus hostile questions. The sample contains two of the five.
 
 No filter recognises every attack. The main protection is that a deceived model can do little: it can only read allowed data and spend within the limits.
+
+## Audits
+
+Code and security were checked in repeated rounds before stage 7: own review of every file, PHPStan, Pint, ESLint, `composer audit`, `npm audit`, a search for keys in the whole git history, and hostile requests against the running app. Found and fixed, among others: `/up` was public, wrong filter values caused server errors, an XML file in UTF-16 could hide a document type definition, the administrator right could be set together with other user fields. This was not an external audit.

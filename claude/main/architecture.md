@@ -43,6 +43,7 @@ Rules for this: [coding.md](coding.md).
 
 - **`app/app/Languages/`** reads the language list. `Keywords/` contains one class per kind of keyword search, `Custom/` classes for a single language, now only Amharic. `LanguageServiceProvider` creates the classes named in the configuration, which is Laravel's usual way for exchangeable parts. Search and import only loop over them and know no language.
 - **`app/app/Import/Readers/`** contains one class per file format.
+- **`app/app/Tools/`** contains one class per tool of the agent, **`app/app/Comparison/`** the comparison of an invoice with its order, contract and delivery note.
 - The browser receives all names and labels from the backend. Its short copy of the enum values (`app/frontend/src/enums.js`) is compared with the PHP enums by a test.
 
 ## Pinned versions (checked 2026-12-25)
