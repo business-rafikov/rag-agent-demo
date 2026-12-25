@@ -15,10 +15,13 @@ x-app: &app
     DB_AGENT_PASSWORD: ${DB_AGENT_PASSWORD:-agent-local-only}
     EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
   restart: unless-stopped
+  security_opt: &safe ["no-new-privileges:true"]
+  cap_drop: [ALL]
 
 services:
   db:
     build: docker/db
+    security_opt: *safe
     environment:
       MARIADB_RANDOM_ROOT_PASSWORD: "yes"
       # The database cannot be reached from outside Docker. Change these for a public server.
@@ -36,6 +39,8 @@ services:
 
   models:
     build: docker/models
+    security_opt: *safe
+    cap_drop: [ALL]
     environment:
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-m3}
       EMBEDDING_MODEL_URL: ${EMBEDDING_MODEL_URL:-https://huggingface.co/gpustack/bge-m3-GGUF/resolve/2d48f1737679ad900d5c26c5aad5410e9c70fdca/bge-m3-FP16.gguf}
@@ -52,6 +57,8 @@ services:
       target: worker
     environment:
       <<: *app-env
+      # This service reads files that cannot be trusted. It makes no AI calls, so it gets no key.
+      AI_API_KEY: ""
       DB_USERNAME: worker
       DB_PASSWORD: ${DB_WORKER_PASSWORD:-worker-local-only}
     depends_on:
@@ -77,6 +84,7 @@ services:
     volumes:
       - ./dataset:/dataset:ro
       - state:/state
+    networks: [default, front]
 
   web:
     build:
@@ -86,7 +94,13 @@ services:
       - "${WEB_ADDRESS:-127.0.0.1}:${WEB_PORT:-8080}:80"
     depends_on:
       - app
+    security_opt: *safe
+    # It answers the browser, so it reaches only the app, not the database.
+    networks: [front]
     restart: unless-stopped
+
+networks:
+  front:
 
 volumes:
   db:
