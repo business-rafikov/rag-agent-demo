@@ -1,0 +1,16 @@
+{
+    "name": "business-rafikov/dataset-generator",
+    "description": "Creates the synthetic dataset. Development only: its code shows where the errors are planted.",
+    "type": "project",
+    "require": {
+        "php": "^8.3",
+        "ext-gd": "*",
+        "ext-intl": "*",
+        "ext-mbstring": "*",
+        "ext-zip": "*",
+        "phpoffice/phpspreadsheet": "5.13.0",
+        "phpoffice/phpword": "1.4.0"
+    },
+    "autoload": { "psr-4": { "Generator\\": "src/" } },
+    "config": { "sort-packages": true }
+}
