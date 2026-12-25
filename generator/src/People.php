@@ -29,12 +29,18 @@ final class People
                 $w->add('employment_contracts', $key, ['employee_id' => "@employees:$key", 'signed_date' => World::shift($start, '-'.$this->random->int(3, 12).' days'),
                     'valid_from' => $start, 'valid_to' => null, 'hourly_rate' => $rate, 'monthly_salary' => $salary, 'overtime_factor' => 1.5]);
                 if ($onSite) {
-                    for ($date = World::shift($start, 'last weekday'), $i = 0; $date < '2026-01-15'; $date = World::weekday($date, $this->random->int(300, 345)), $i++) {
-                        $w->add('trainings', "$key-$i", ['employee_id' => "@employees:$key", 'training_date' => $date, 'topic' => 'Construction site safety', 'trainer' => $w->catalog['staff']['safety']['name']]);
-                    }
+                    $this->trainings($key, $start);
                 }
                 $this->months($key, $start, $rate, $salary);
             }
+        }
+    }
+
+    private function trainings(string $key, string $start): void
+    {
+        $trainer = $this->world->catalog['staff']['safety']['name'];
+        for ($date = World::shift($start, 'last weekday'), $i = 0; $date < '2026-01-15'; $date = World::weekday($date, $this->random->int(300, 345)), $i++) {
+            $this->world->add('trainings', "$key-$i", ['employee_id' => "@employees:$key", 'training_date' => $date, 'topic' => 'Construction site safety', 'trainer' => $trainer]);
         }
     }
 
@@ -46,17 +52,15 @@ final class People
                 continue;
             }
             $regular = $overtime = 0;
-            if ($rate !== null) {
-                for ($day = $month; $day->format('Y-m') === $period; $day = $day->modify('+1 day')) {
-                    $date = $day->format('Y-m-d');
-                    if ($day->format('N') > 5 || $date < $start || $this->random->chance(5)) {
-                        continue;
-                    }
-                    $extra = $this->random->chance(7) ? $this->random->int(1, 3) : 0;
-                    $this->world->add('timesheets', "$key-$date", ['employee_id' => "@employees:$key", 'work_date' => $date, 'hours' => 8 + $extra]);
-                    $regular += 8;
-                    $overtime += $extra;
+            for ($day = $month; $rate !== null && $day->format('Y-m') === $period; $day = $day->modify('+1 day')) {
+                $date = $day->format('Y-m-d');
+                if ($day->format('N') > 5 || $date < $start || $this->random->chance(5)) {
+                    continue;
                 }
+                $extra = $this->random->chance(7) ? $this->random->int(1, 3) : 0;
+                $this->world->add('timesheets', "$key-$date", ['employee_id' => "@employees:$key", 'work_date' => $date, 'hours' => 8 + $extra]);
+                $regular += 8;
+                $overtime += $extra;
             }
             $next = $month->modify('+1 month');
             $paid = $next->modify('+'.$this->random->int(0, 3).' days');

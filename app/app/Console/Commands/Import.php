@@ -88,24 +88,12 @@ class Import extends Command
                 $running[$path] = $process;
             }
             foreach ($running as $path => $process) {
-                $error = null;
-                try {
-                    $process->checkTimeout();
-                } catch (ProcessTimedOutException) {
-                    $error = 'Reading the file took too long';
-                }
+                $error = $this->timeout($process);
                 if ($error === null && $process->isRunning()) {
                     continue;
                 }
                 unset($running[$path]);
-                if (! $process->isSuccessful()) {
-                    $failed++;
-                    $row = DB::table('docs.documents')->where('path', $path)->where('status', DocumentStatus::Failed)->where('hash', hash_file('sha256', Importer::root().'/'.$path))->first();
-                    if (! $row || $error) {
-                        $importer->fail($path, $error ?? 'The program for reading files stopped: '.trim($process->getErrorOutput().$process->getOutput()));
-                    }
-                    $this->error("Failed: $path");
-                }
+                $failed += (int) $this->isFailed($path, $process, $error, $importer);
                 if (++$done % 25 === 0) {
                     $this->line("$done files read");
                 }
@@ -114,6 +102,31 @@ class Import extends Command
         }
 
         return $failed;
+    }
+
+    private function timeout(Process $process): ?string
+    {
+        try {
+            $process->checkTimeout();
+
+            return null;
+        } catch (ProcessTimedOutException) {
+            return 'Reading the file took too long';
+        }
+    }
+
+    private function isFailed(string $path, Process $process, ?string $error, Importer $importer): bool
+    {
+        if ($process->isSuccessful()) {
+            return false;
+        }
+        $stored = DB::table('docs.documents')->where('path', $path)->where('status', DocumentStatus::Failed)->where('hash', hash_file('sha256', Importer::root().'/'.$path))->exists();
+        if (! $stored || $error) {
+            $importer->fail($path, $error ?? 'The program for reading files stopped: '.trim($process->getErrorOutput().$process->getOutput()));
+        }
+        $this->error("Failed: $path");
+
+        return true;
     }
 
     private function embed(): bool

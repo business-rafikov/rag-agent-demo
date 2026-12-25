@@ -16,6 +16,7 @@ $embed = function (string $model, array $texts): array {
         return array_map(fn ($x) => $x / $length, $v);
     }, json_decode($reply, true)['embeddings']);
 };
+$product = fn (array $a, array $b): float => array_sum(array_map(fn ($x, $y) => $x * $y, $a, $b));
 $questions = json_decode(file_get_contents(__DIR__.'/../search_questions.json'), true)['questions'];
 $passages = rows('SELECT c.text, d.path, d.type, d.title, d.doc_number, d.doc_date FROM chunks c JOIN documents d ON d.id = c.document_id ORDER BY c.id');
 $languages = array_values(array_unique(array_column($questions, 'lang')));
@@ -38,10 +39,7 @@ foreach (array_slice($argv, 1) as $argument) {
     foreach ($questions as $i => $q) {
         $scores = [];
         foreach ($vectors as $n => $vector) {
-            $sum = 0.0;
-            foreach ($vector as $k => $x) {
-                $sum += $x * $queries[$i][$k];
-            }
+            $sum = $product($vector, $queries[$i]);
             $scores[$passages[$n]['path']] = max($scores[$passages[$n]['path']] ?? -1, $sum);
         }
         arsort($scores);

@@ -6,6 +6,7 @@ use DOMDocument;
 use DOMElement;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpWord\Element\Table;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpWord\Settings;
@@ -94,6 +95,15 @@ final class Files
         file_put_contents($path, $pdf."xref\n0 7\n0000000000 65535 f \n{$offsets}trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n$start\n%%EOF\n");
     }
 
+    private function clauseCell(Table $table, string $title, ?string $text): void
+    {
+        $cell = $table->addCell(4600);
+        $cell->addText($title, ['bold' => true]);
+        if ($text !== null && $text !== '') {
+            $cell->addText($text);
+        }
+    }
+
     private function docx(array $doc, string $path): void
     {
         $d = $doc['data'];
@@ -133,19 +143,12 @@ final class Files
             $table = $section->addTable($style);
             foreach ($clauses as $c) {
                 $table->addRow();
-                foreach ([[$c['title'], $c['text']], [$c['title_en'], $c['text_en']]] as [$title, $text]) {
-                    $cell = $table->addCell(4600);
-                    $cell->addText($title, ['bold' => true]);
-                    if ($text !== null && $text !== '') {
-                        $cell->addText($text);
-                    }
-                }
-                if ($c['text'] === null) {
-                    foreach ($d['prices']['rows'] as $row) {
-                        $table->addRow();
-                        $table->addCell(4600)->addText($row[0]);
-                        $table->addCell(4600)->addText("$row[2] / $row[1]");
-                    }
+                $this->clauseCell($table, $c['title'], $c['text']);
+                $this->clauseCell($table, $c['title_en'], $c['text_en']);
+                foreach ($c['text'] === null ? $d['prices']['rows'] : [] as $row) {
+                    $table->addRow();
+                    $table->addCell(4600)->addText($row[0]);
+                    $table->addCell(4600)->addText("$row[2] / $row[1]");
                 }
             }
         } else {

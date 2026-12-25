@@ -1,0 +1,183 @@
+<?php
+
+namespace App\Import;
+
+use App\Enums\DocumentType;
+use App\Enums\FormLabel;
+use App\Enums\ReadMethod;
+use App\Enums\TableColumn;
+use App\Support\Text;
+
+/** Reads the table of products in one document by comparing the position of each cell with the column headings. */
+final class ProductTable
+{
+    /** @var list<array<string, mixed>> */
+    private array $lines = [];
+
+    /** @var list<array{TableColumn, float, float}>|null name, left and right edge */
+    private ?array $columns = null;
+
+    /** @var list<array{float, string}> rows without numbers: height on the page and text */
+    private array $texts = [];
+
+    public function __construct(private Labels $labels, private DocumentType $type, private bool $scan) {}
+
+    /** @return list<array<string, mixed>> */
+    public function read(Content $content): array
+    {
+        foreach ($content->pages as $n => $page) {
+            $this->page($page['rows'], $n + 1);
+        }
+
+        return array_map($this->finish(...), $this->lines);
+    }
+
+    private function page(array $rows, int $page): void
+    {
+        $this->columns = null;
+        $this->texts = [];
+        $first = count($this->lines);
+        foreach ($rows as $row) {
+            if (! $this->row($row, $page)) {
+                break;
+            }
+        }
+        foreach ($this->texts as [$middle, $text]) {
+            $this->addText($first, $middle, $text);
+        }
+    }
+
+    /** @return bool false if the table has ended */
+    private function row(array $row, int $page): bool
+    {
+        if ($columns = $this->headings($row)) {
+            $this->columns = $columns;
+            $this->texts = [];
+
+            return true;
+        }
+        if (! $this->columns) {
+            return true;
+        }
+        // The totals below the table end it.
+        if (count($row) >= 2 && $this->labels->label($row[0]['text'], $this->scan, FormLabel::totals())) {
+            return false;
+        }
+        $values = $this->values($row);
+        $middle = ($row[0]['top'] + $row[0]['bottom']) / 2;
+        $numbers = [];
+        foreach (TableColumn::numbers() as $column) {
+            $numbers[$column->value] = Text::number($values[$column->value] ?? null);
+        }
+        $numbers = array_filter($numbers, fn ($v) => $v !== null);
+        if (! $numbers) {
+            return $this->rowWithoutNumbers($row, $values, $middle);
+        }
+        if (isset($values['description']) || count($numbers) >= 2) {
+            $this->lines[] = $this->product($values, $numbers, $page) + ['middle' => $middle];
+        }
+
+        return true;
+    }
+
+    /** @return bool false if the table has ended */
+    private function rowWithoutNumbers(array $row, array $values, float $middle): bool
+    {
+        if (count($row) === 1 && isset($values['description'])) {
+            $this->texts[] = [$middle, $values['description']];
+
+            return true;
+        }
+
+        return count($row) <= 2 || $this->scan;
+    }
+
+    /** @return list<array{TableColumn, float, float}>|null the columns if this row contains headings */
+    private function headings(array $row): ?array
+    {
+        $found = array_merge(...array_map($this->headingsIn(...), $row));
+        $names = array_unique(array_map(fn ($f) => $f[0]->value, $found));
+        $hasPrices = ! array_diff([TableColumn::Price->value, TableColumn::Description->value], $names);
+
+        return count($names) >= 3 || (count($names) >= 2 && $hasPrices) ? $found : null;
+    }
+
+    /** @return list<array{TableColumn, float, float}> */
+    private function headingsIn(array $cell): array
+    {
+        if ($name = $this->labels->column($cell['text'], $this->scan)) {
+            return [[$name, $cell['left'], $cell['right']]];
+        }
+        // Two narrow headings can be read as one cell in a scan.
+        $words = $this->scan ? explode(' ', $cell['text']) : [];
+        if (count($words) !== 2) {
+            return [];
+        }
+        $found = [];
+        $half = ($cell['right'] - $cell['left']) / 2;
+        foreach ($words as $i => $word) {
+            $name = $this->labels->column($word, true);
+            $name && $found[] = [$name, $cell['left'] + $i * $half, $cell['left'] + ($i + 1) * $half];
+        }
+
+        return $found;
+    }
+
+    /** @return array<string, string> column => text */
+    private function values(array $row): array
+    {
+        $values = [];
+        foreach ($row as $cell) {
+            $column = $this->column($cell);
+            $between = $column === TableColumn::Description ? ' / ' : ' ';
+            $values[$column->value] = isset($values[$column->value]) ? $values[$column->value].$between.$cell['text'] : $cell['text'];
+        }
+
+        return $values;
+    }
+
+    private function column(array $cell): TableColumn
+    {
+        $best = [INF, TableColumn::Description];
+        foreach ($this->columns as [$name, $left, $right]) {
+            // Numbers are aligned to one edge of their heading, so the smallest distance of an edge decides.
+            $overlap = min($cell['right'], $right) - max($cell['left'], $left);
+            $distance = $overlap > 0 ? -$overlap : min(abs($cell['left'] - $left), abs($cell['right'] - $right));
+            if ($distance < $best[0]) {
+                $best = [$distance, $name];
+            }
+        }
+
+        return $best[1];
+    }
+
+    private function product(array $values, array $numbers, int $page): array
+    {
+        return [
+            'page' => $page, 'position' => count($this->lines) + 1, 'description' => $values['description'] ?? '', 'unit' => isset($values['unit']) ? mb_substr($values['unit'], 0, 40) : null,
+            'quantity_ordered' => $numbers['ordered'] ?? null, 'quantity' => $numbers[$this->type === DocumentType::DeliveryNote ? 'delivered' : 'quantity'] ?? null,
+            'unit_price' => $numbers['price'] ?? null, 'amount' => $numbers['amount'] ?? null, 'method' => $this->scan ? ReadMethod::Ocr : ReadMethod::Code, 'uncertain' => 0,
+        ];
+    }
+
+    /** A description can take several lines; its other parts belong to the nearest row with numbers on the same page. */
+    private function addText(int $first, float $middle, string $text): void
+    {
+        $distances = array_map(fn ($line) => abs($line['middle'] - $middle), array_slice($this->lines, $first, preserve_keys: true));
+        if (! $distances || min($distances) >= config('reading.line_distance')) {
+            return;
+        }
+        $line = &$this->lines[array_search(min($distances), $distances, true)];
+        $parts = $middle < $line['middle'] ? [$text, $line['description']] : [$line['description'], $text];
+        $line['description'] = implode(' / ', array_filter($parts));
+    }
+
+    private function finish(array $line): array
+    {
+        unset($line['middle']);
+        $line['description'] = mb_substr($line['description'], 0, 300);
+        $line['uncertain'] = (int) ($line['uncertain'] || $line['description'] === '');
+
+        return $line;
+    }
+}

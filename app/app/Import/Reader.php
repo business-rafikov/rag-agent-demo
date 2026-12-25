@@ -84,42 +84,52 @@ final class Reader
         $dom = $this->dom($xml);
         $xpath = new DOMXPath($dom);
         $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
-        $lines = [];
-        $rows = [];
-        $paragraph = function (DOMElement $p) use ($xpath): string {
-            $text = '';
-            foreach ($xpath->query('.//w:t[not(ancestor::w:del)] | .//w:tab[ancestor::w:r] | .//w:br', $p) as $node) {
-                $text .= match ($node->localName) {
-                    't' => $node->textContent, 'tab' => ' ', default => "\n"
-                };
-            }
-
-            return trim(Text::clean($text));
-        };
+        $lines = $rows = [];
         foreach ($xpath->query('/w:document/w:body/*') as $block) {
             if ($block->localName === 'p') {
-                $lines[] = $paragraph($block);
-            } elseif ($block->localName === 'tbl') {
-                foreach ($xpath->query('./w:tr', $block) as $tr) {
-                    $cells = [];
-                    foreach ($xpath->query('./w:tc', $tr) as $tc) {
-                        $cells[] = implode("\n", array_filter(array_map($paragraph, iterator_to_array($xpath->query('.//w:p', $tc), false)), fn ($t) => $t !== ''));
-                    }
-                    // Two languages side by side: each cell is a text of its own.
-                    if (max(array_map(mb_strlen(...), $cells) ?: [0]) > config('reading.word_cell')) {
-                        array_push($lines, ...$cells);
-                    } else {
-                        $cells = array_map(fn ($c) => str_replace("\n", ' / ', $c), $cells);
-                        $rows[] = $cells;
-                        $lines[] = implode(' | ', $cells);
-                    }
-                }
+                $lines[] = $this->paragraph($xpath, $block);
+            }
+            foreach ($block->localName === 'tbl' ? $xpath->query('./w:tr', $block) : [] as $row) {
+                $this->wordRow($this->wordCells($xpath, $row), $lines, $rows);
             }
         }
         $content = new Content;
         $content->addTextPage(implode("\n", array_filter($lines, fn ($l) => $l !== '')), $rows);
 
         return $content;
+    }
+
+    private function paragraph(DOMXPath $xpath, DOMElement $paragraph): string
+    {
+        $text = '';
+        foreach ($xpath->query('.//w:t[not(ancestor::w:del)] | .//w:tab[ancestor::w:r] | .//w:br', $paragraph) as $node) {
+            $text .= match ($node->localName) {
+                't' => $node->textContent, 'tab' => ' ', default => "\n"
+            };
+        }
+
+        return trim(Text::clean($text));
+    }
+
+    /** @return list<string> */
+    private function wordCells(DOMXPath $xpath, DOMElement $row): array
+    {
+        $text = fn ($cell) => implode("\n", array_filter(array_map(fn ($p) => $this->paragraph($xpath, $p), iterator_to_array($xpath->query('.//w:p', $cell), false)), fn ($t) => $t !== ''));
+
+        return array_map($text, iterator_to_array($xpath->query('./w:tc', $row), false));
+    }
+
+    private function wordRow(array $cells, array &$lines, array &$rows): void
+    {
+        // Two languages side by side: each cell is a text of its own.
+        if (max(array_map(mb_strlen(...), $cells) ?: [0]) > config('reading.word_cell')) {
+            array_push($lines, ...$cells);
+
+            return;
+        }
+        $cells = array_map(fn ($c) => str_replace("\n", ' / ', $c), $cells);
+        $rows[] = $cells;
+        $lines[] = implode(' | ', $cells);
     }
 
     private function sheet(string $file): Content

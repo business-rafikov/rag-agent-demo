@@ -14,6 +14,12 @@ $check = function (string $group, string $field, string $path, mixed $want, mixe
     }
 };
 
+$checkLine = function (string $group, string $path, array $want, array $got) use ($check) {
+    foreach (['qty' => 'quantity', 'ordered' => 'quantity_ordered', 'price' => 'unit_price', 'amount' => 'amount'] as $key => $column) {
+        array_key_exists($key, $want) && $check($group, $key, $path, $want[$key], $got[$column] ?? null, (bool) ($got['uncertain'] ?? false));
+    }
+};
+
 $suppliers = [];
 foreach (rows('SELECT id, name, native_name, tax_number FROM company.suppliers') as $row) {
     $suppliers[$row['id']] = $row;
@@ -53,9 +59,7 @@ foreach (expected() as $file) {
     if (isset($want['lines'])) {
         $check($group, 'line count', $path, count($want['lines']), count($lines));
         foreach ($want['lines'] as $i => $line) {
-            foreach (['qty' => 'quantity', 'ordered' => 'quantity_ordered', 'price' => 'unit_price', 'amount' => 'amount'] as $key => $column) {
-                array_key_exists($key, $line) && $check($group, $key, $path, $line[$key], $lines[$i][$column] ?? null, (bool) ($lines[$i]['uncertain'] ?? false));
-            }
+            $checkLine($group, $path, $line, $lines[$i] ?? []);
         }
     }
     if (isset($want['prices'])) {

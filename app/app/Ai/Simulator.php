@@ -111,18 +111,24 @@ class Simulator
     {
         $found = [];
         foreach ($result['documents'] as $document) {
-            foreach ($this->showsPrices($document['type']) ? $document['passages'] : [] as $passage) {
-                foreach (explode("\n", $passage['text']) as $line) {
-                    if (array_filter($result['products'], fn ($p) => str_contains($line, $p['description']))) {
-                        $found[] = ['file' => $document['file'], 'passage_id' => $passage['passage_id'], 'quote' => $line];
-
-                        continue 3;
-                    }
-                }
-            }
+            $quote = $this->showsPrices($document['type']) ? $this->productLine($document['passages'], array_column($result['products'], 'description')) : null;
+            $quote && $found[] = ['file' => $document['file']] + $quote;
         }
 
         return $found;
+    }
+
+    /** @return array{passage_id: int, quote: string}|null the first line that names one of the products */
+    private function productLine(array $passages, array $products): ?array
+    {
+        foreach ($passages as $passage) {
+            $line = array_find(explode("\n", $passage['text']), fn ($line) => array_any($products, fn ($product) => str_contains($line, $product)));
+            if ($line !== null) {
+                return ['passage_id' => $passage['passage_id'], 'quote' => $line];
+            }
+        }
+
+        return null;
     }
 
     private function showsPrices(string $type): bool
