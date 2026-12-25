@@ -20,6 +20,15 @@ be checked.
   Recommend one before indexing the full dataset.
 - Docker Compose, so the project starts with one command.
 
+## Licensing and legal: MUST
+- Use only libraries, tools, models and fonts under open source licenses that
+  allow integration into commercial software: MIT, BSD, Apache-2.0, LGPL and
+  similar. Approved exception: MariaDB server (GPL), run as a separate program.
+- Never use proprietary code, or code found online without a clear license that
+  allows it.
+- Do not create legal issues for the owner. Check the license before adding
+  anything, record it in claude/legal/licenses.md, and ask when in doubt.
+
 ## Fictional company
 A construction and real estate group that:
 - builds and manages residential property
