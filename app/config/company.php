@@ -16,4 +16,6 @@ return [
     // Dates outside this period are taken for reading errors.
     'earliest_date' => '2019-01-01',
     'latest_date' => '2099-12-31',
+    // Larger numbers are reading errors too, for example two columns of a scan that were read as one.
+    'largest_number' => 10_000_000,
 ];

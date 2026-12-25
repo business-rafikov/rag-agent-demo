@@ -37,14 +37,22 @@ final class XmlReader implements FormatReader
         $content->fields = $this->fields($this->names['fields'], $this->values);
         $content->fields['lines'] = array_map(fn($line) => $this->fields($this->names['line'], $line), $this->lines);
         $language = $this->values[$this->names['language']] ?? null;
-        $content->language = Language::exists($language) ? $language : null;
         $content->ownWords = implode("\n", [
             $content->fields['supplier'] ?? '',
             ...array_column($content->fields['lines'], 'description'),
         ]);
+        $content->language = Language::exists($language) ? $language : $this->language($content->ownWords);
         $content->addTextPage(implode("\n", $this->text));
 
         return $content;
+    }
+
+    /** The few words of an invoice are compared like a question if the rules for longer texts find nothing special. */
+    private function language(string $words): string
+    {
+        $languages = Language::detect($words);
+
+        return $languages === [Language::fallback()] ? Language::ofQuestion($words) : implode(',', $languages);
     }
 
     /**

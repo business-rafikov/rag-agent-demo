@@ -112,7 +112,8 @@ $files = array_map(
     fn($doc) => [
         'path' => $doc['path'],
         'type' => $doc['type'],
-        'date' => $doc['date'],
+        // The draft has no date of signature.
+        'date' => $doc['expected']['signed'] ?? true ? $doc['date'] : null,
         'languages' => $doc['langs'],
         'scan' => $doc['render'] === 'scan',
         'expected' => $doc['expected'] ?? null,

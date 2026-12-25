@@ -36,17 +36,15 @@ final class Text
         return strtr($text, $map);
     }
 
-    /** A number as people write it: "1,234.50", "1 234,50" or "12,34,567.50". Null if it is not a number. */
+    /** A number as people write it: "1,234.50", "1 234,50" or "12,34,567.50". Null if it is not a number or too large. */
     public static function number(?string $text): ?float
     {
         $text = self::asciiDigits(trim((string) $text));
         $text = strtr($text, array_merge(...array_values(Language::all('number_marks'))));
         $text = preg_replace('/[\s\x{00a0}\x{202f}’\']/u', '', $text);
-        $text = preg_replace(
-            '/(' . implode('|', [config('company.currency'), ...config('company.currency_words')]) . ')$/iu',
-            '',
-            $text,
-        );
+        $currency = implode('|', [config('company.currency'), ...config('company.currency_words')]);
+        // A dot after the number is the end of a sentence or a spot on a scan.
+        $text = rtrim(preg_replace("/^(?:$currency)|(?:$currency)$/iu", '', $text), '.,');
         if (!preg_match('/^-?\d[\d.,]*$/', $text)) {
             return null;
         }
@@ -59,7 +57,7 @@ final class Text
             $text = $isDecimal ? $whole . '.' . substr($text, $last + 1) : $whole . substr($text, $last + 1);
         }
 
-        return (float) $text;
+        return abs((float) $text) <= config('company.largest_number') ? (float) $text : null;
     }
 
     /** All dates in a text, in reading order. Dates of other calendars are skipped, because the forms also show the common one. */

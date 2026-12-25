@@ -59,6 +59,8 @@ final class ProductTable
             return true;
         }
         if (!$this->columns) {
+            $this->type === DocumentType::Contract && $this->priceWithoutTable($row, $page);
+
             return true;
         }
         // The totals below the table end it.
@@ -80,6 +82,19 @@ final class ProductTable
         }
 
         return true;
+    }
+
+    /** Some contracts list "product | price / unit" without column headings. */
+    private function priceWithoutTable(array $row, int $page): void
+    {
+        if (count($row) !== 2 || !preg_match(config('forms.price_per_unit'), $row[1]['text'], $m)) {
+            return;
+        }
+        $price = Text::number($m[1]);
+        if ($price !== null) {
+            $values = ['description' => $row[0]['text'], 'unit' => trim($m[2])];
+            $this->lines[] = $this->product($values, ['price' => $price], $page) + ['middle' => $row[0]['top']];
+        }
     }
 
     /** @return bool false if the table has ended */

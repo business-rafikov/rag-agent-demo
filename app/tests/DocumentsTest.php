@@ -139,7 +139,10 @@ class DocumentsTest extends TestCase
                 '៤៧.៦០' => 47.6,
                 '٥٫٢٥' => 5.25,
                 '5.404,00' => 5404.0,
+                'VCR 17.63' => 17.63,
+                '730.11.' => 730.11,
                 'abc' => null,
+                '72043864516' => null,
             ] as $text => $value
         ) {
             $this->assertSame($value, Text::number((string) $text), (string) $text);
@@ -195,5 +198,22 @@ class DocumentsTest extends TestCase
         $content->addTextPage('Hello');
         $fields = new FieldReader(new Catalog())->read($content, DocumentType::Email, 'emails/x.eml');
         $this->assertSame(config('demo.lengths.party'), mb_strlen($fields['parties'][0]['name']));
+    }
+
+    public function test_forms_in_two_directions_and_prices_without_a_table(): void
+    {
+        $content = new Content();
+        $content->addTextPage("فاتورة\nرقم / SF-2024-0107 :.No\nالتاريخ / 14/02/2024 :Date\nأمر الشراء / PO-2024-1379 :Order");
+        $fields = new FieldReader(new Catalog())->read($content, DocumentType::Invoice, 'invoices/x.pdf');
+        $this->assertSame('SF-2024-0107', $fields['document']['doc_number']);
+        $this->assertSame('2024-02-14', $fields['document']['doc_date']);
+        $this->assertSame('PO-2024-1379', $fields['totals']['order_number']);
+
+        $period = 'ውሉ ከ22/04/2016 ዓ.ም. (01/01/2024) እስከ 22/04/2018 ዓ.ም. (31/12/2025) ድረስ ይጸናል።';
+        $content = new Content();
+        $content->addTextPage("ውል\n$period");
+        $fields = new FieldReader(new Catalog())->read($content, DocumentType::Contract, 'contracts/x.docx');
+        $this->assertSame('2024-01-01', $fields['document']['valid_from']);
+        $this->assertSame('2025-12-31', $fields['document']['valid_to']);
     }
 }

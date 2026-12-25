@@ -66,6 +66,12 @@ final class FormValues
 
     private function cell(string $cell): void
     {
+        if (preg_match(config('forms.two_directions'), $cell, $m)) {
+            $label = $this->labels->label($m[1], $this->scan) ?? $this->labels->label($m[3], $this->scan);
+            $label && $this->value($label, $m[2]);
+
+            return;
+        }
         if (preg_match($this->labelled, $cell, $m)) {
             $label = $this->labels->label($m[1], $this->scan);
             $label && $this->value($label, $m[2]);

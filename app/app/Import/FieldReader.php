@@ -218,7 +218,7 @@ final class FieldReader
     {
         $result = ['valid_from' => null, 'valid_to' => null, 'version' => null, 'doc_date' => null];
         // Sentences and lines about the period of validity
-        $parts = preg_split('/\n|(?<=[' . Language::sentenceEnds() . '])\s+(?=\D)/u', $text);
+        $parts = preg_split('/\n|(?<=[' . Language::sentenceEnds() . '])\s+(?=[^\d(])/u', $text);
         foreach ($parts as $part) {
             $dates = Text::dates($part);
             $labelled =

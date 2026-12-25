@@ -165,7 +165,7 @@ return [
         'look_milliseconds' => 50,
         'progress_files' => 25,
         // Increase after a change in how files are read; all documents are then imported again.
-        'version' => 3,
+        'version' => 4,
     ],
 
     'interface' => [

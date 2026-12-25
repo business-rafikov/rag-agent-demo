@@ -327,7 +327,8 @@ class Documents
             [
                 'supplier' => $s['name'],
                 'valid_from' => $start,
-                'valid_to' => '2025-12-31',
+                // An amendment does not name the end of the contract.
+                'valid_to' => str_contains(json_encode($this->texts['contracts'][$text]), '{end}') ? '2025-12-31' : null,
                 'prices' => $prices,
                 'signed' => $signed,
             ],
