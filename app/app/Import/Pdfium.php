@@ -61,7 +61,7 @@ final class Pdfium
         $run = [];
         foreach ($this->pieces($page, $text, $height) as $piece) {
             $last = end($run);
-            if ($last && min($last[6], $piece[6]) - max($last[5], $piece[5]) < 0.5 * min($last[7], $piece[7])) {
+            if ($last && min($last[6], $piece[6]) - max($last[5], $piece[5]) < config('reading.layout.same_row') * min($last[7], $piece[7])) {
                 array_push($words, ...$this->words($run));
                 $run = [];
             }
@@ -195,15 +195,16 @@ final class Pdfium
             return [];
         }
         usort($run, fn ($a, $b) => $a[1] <=> $b[1]);
+        $layout = config('reading.layout');
         $groups = [];
         $right = null;
         foreach ($run as $i => $piece) {
             $gap = $right === null ? INF : $piece[1] - $right;
             // Thousands are separated by a narrow gap in French and Russian: "5 404,00" is one number.
-            $number = $right !== null && $gap < 0.35 * $piece[7] && ctype_digit($piece[0]) && preg_match('/\d$/', end($groups)[count(end($groups)) - 1][0]) && preg_match('/^\d{3}(?!\d)/', implode('', array_column(array_slice($run, $i, 4), 0)))
+            $number = $right !== null && $gap < $layout['thousands_gap'] * $piece[7] && ctype_digit($piece[0]) && preg_match('/\d$/', end($groups)[count(end($groups)) - 1][0]) && preg_match('/^\d{3}(?!\d)/', implode('', array_column(array_slice($run, $i, 4), 0)))
                 && preg_match('/^\d{1,3}( \d{3})*$/', implode('', array_column(end($groups), 0)));
             // Letters of these scripts are drawn with wider gaps inside a word.
-            $limit = preg_match('/[\x{0900}-\x{097f}\x{1780}-\x{17ff}\x{3000}-\x{9fff}]/u', $piece[0].($run[$i - 1][0] ?? '')) ? 0.225 : 0.17;
+            $limit = preg_match($layout['wide_scripts'], $piece[0].($run[$i - 1][0] ?? '')) ? $layout['word_gap_wide'] : $layout['word_gap'];
             if ($gap > $limit * $piece[7] && ! $number) {
                 $groups[] = [];
             } elseif ($number && $gap > $limit * $piece[7]) {

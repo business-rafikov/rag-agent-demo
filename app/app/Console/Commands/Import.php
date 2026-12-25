@@ -134,17 +134,18 @@ class Import extends Command
         }
         $embedder = app(Embedder::class);
         // The model is downloaded on the first start, which can take some time.
-        for ($i = 0; ! $embedder->isReady(); $i++) {
-            if ($i >= 360) {
+        $end = now()->addMinutes(config('demo.embeddings.download_minutes'));
+        while (! $embedder->isReady()) {
+            if (now() > $end) {
                 $this->error('The embedding model is not available. Search uses keywords only until the next import');
 
                 return false;
             }
             sleep(5);
         }
-        foreach ($missing->chunk(8) as $group) {
+        foreach ($missing->chunk(config('demo.embeddings.group')) as $group) {
             $group = $group->values();
-            $vectors = $embedder->embed($group->map(fn ($c) => Index::embeddingText($c, $c->text))->all(), 600);
+            $vectors = $embedder->embed($group->map(fn ($c) => Index::embeddingText($c, $c->text))->all(), config('demo.embeddings.import_seconds'));
             foreach ($group as $i => $chunk) {
                 $this->store($chunk, $vectors[$i]);
             }

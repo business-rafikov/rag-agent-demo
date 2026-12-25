@@ -81,12 +81,12 @@ final class Language
         foreach (self::all('words') as $lang => $list) {
             $found = array_intersect($words, explode(' ', $list));
             // One such word can be part of a name or an address.
-            $hits[$lang] = count(array_unique($found)) >= 2 ? count($found) : 0;
+            $hits[$lang] = count(array_unique($found)) >= config('reading.detection.words') ? count($found) : 0;
         }
         $latin = array_sum(array_map(mb_strlen(...), $words));
         $all = array_sum($hits);
         foreach ($hits as $lang => $n) {
-            if ($all > 0 && $n / $all >= 0.25) {
+            if ($all > 0 && $n / $all >= config('reading.detection.words_part')) {
                 $scores[$lang] = (int) ($latin * $n / $all);
             }
         }
@@ -96,7 +96,7 @@ final class Language
         }
         arsort($scores);
 
-        return array_keys(array_filter($scores, fn ($s) => $s >= 12 && $s / $total >= 0.035)) ?: [array_key_first($scores)];
+        return array_keys(array_filter($scores, fn ($s) => $s >= config('reading.detection.letters') && $s / $total >= config('reading.detection.part'))) ?: [array_key_first($scores)];
     }
 
     /** The language of a question. Names in another script do not count much. */
@@ -105,7 +105,7 @@ final class Language
         $latin = preg_match_all('/\p{Latin}/u', $text);
         foreach (self::scripts() as $lang => $script) {
             $count = preg_match_all("/\\p{{$script}}/u", $text);
-            if ($count >= 3 && $count * self::weight($lang) >= $latin * 0.5) {
+            if ($count >= config('reading.detection.question_letters') && $count * self::weight($lang) >= $latin * config('reading.detection.question_part')) {
                 return $lang;
             }
         }

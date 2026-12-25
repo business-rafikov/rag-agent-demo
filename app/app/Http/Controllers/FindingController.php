@@ -24,7 +24,7 @@ class FindingController extends Controller
     /** The only way to approve or reject. The agent has no access to it. */
     public function update(Request $request, int $id): array
     {
-        $values = $request->validate(['status' => Rule::enum(FindingStatus::class), 'comment' => 'nullable|string|max:2000']);
+        $values = $request->validate(['status' => Rule::enum(FindingStatus::class), 'comment' => 'nullable|string|max:'.config('demo.interface.comment_chars')]);
         $change = array_intersect_key($values, array_flip(['status', 'comment']));
         if (isset($change['status'])) {
             $change += ['decided_by' => $request->user()->id, 'decided_at' => now()];

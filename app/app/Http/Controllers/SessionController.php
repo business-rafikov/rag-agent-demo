@@ -44,6 +44,7 @@ class SessionController extends Controller
         return [
             'company' => config('company.name'),
             'currency' => config('company.currency'),
+            'comment_chars' => config('demo.interface.comment_chars'),
             'languages' => Language::names(),
             'directions' => Language::all('direction'),
             'document_types' => DocumentType::choices(),

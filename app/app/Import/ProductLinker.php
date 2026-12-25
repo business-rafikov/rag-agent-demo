@@ -27,8 +27,8 @@ final class ProductLinker
         foreach ($lines->groupBy('document_id') as $group) {
             $order = $orders[$group[0]->order_number] ?? collect();
             foreach ($group as $line) {
-                $fitting = $order->count() === 1 ? $order : $order->filter(fn ($o) => ($line->unit_price !== null && abs($o->unit_price - $line->unit_price) < 0.005)
-                    || abs($o->quantity - ($line->quantity_ordered ?? $line->quantity ?? -1)) < 0.0005);
+                $fitting = $order->count() === 1 ? $order : $order->filter(fn ($o) => ($line->unit_price !== null && abs($o->unit_price - $line->unit_price) < config('demo.tools.rounding.total'))
+                    || abs($o->quantity - ($line->quantity_ordered ?? $line->quantity ?? -1)) < config('demo.tools.rounding.quantity'));
                 if ($group->count() <= max(1, $order->count()) && $fitting->pluck('product_id')->unique()->count() === 1) {
                     $links[$line->id] = $fitting->first()->product_id;
                     $key = Text::key($line->description);
@@ -40,7 +40,7 @@ final class ProductLinker
             if (isset($links[$line->id]) || $line->description === '') {
                 continue;
             }
-            $best = [config('demo.import.similarity.product'), null];
+            $best = [config('reading.similarity.product'), null];
             foreach (explode(' / ', $line->description) as $part) {
                 foreach ($products as $id => $name) {
                     $score = Text::similarity($part, $name);

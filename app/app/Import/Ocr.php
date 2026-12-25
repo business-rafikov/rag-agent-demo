@@ -4,6 +4,7 @@ namespace App\Import;
 
 use App\Languages\Language;
 use GdImage;
+use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
 
 /** Reads scans with Tesseract. */
@@ -19,7 +20,7 @@ final class Ocr
         $scan = imagecreatefrombmp($image);
         imagefilter($scan, IMG_FILTER_GRAYSCALE);
         $angle = $this->angle($scan);
-        $turned = abs($angle) >= 0.1 ? imagerotate($scan, $angle, 0xFFFFFF) : $scan;
+        $turned = abs($angle) >= config('reading.ocr.angle.smallest') ? imagerotate($scan, $angle, 0xFFFFFF) : $scan;
         $file = $image.'.png';
         try {
             imagepng($turned, $file, 1);
@@ -33,12 +34,12 @@ final class Ocr
                 $rows = $this->withNumbers($rows, $this->tesseract($file, $english), $lang);
             }
         } finally {
-            @unlink($file);
+            File::delete($file);
         }
 
         $words = $straight = [];
         $confidence = $length = 0;
-        $scale = 72 / config('demo.import.ocr_dpi');
+        $scale = 72 / config('reading.ocr.dpi');
         [$cos, $sin] = [cos(deg2rad($angle)), sin(deg2rad($angle))];
         foreach ($rows as $row) {
             $straight[] = [$row['text'], $row['left'] * $scale, $row['top'] * $scale, ($row['left'] + $row['width']) * $scale, ($row['top'] + $row['height']) * $scale];
@@ -58,15 +59,16 @@ final class Ocr
     /** The angle at which the rows of text are horizontal: there, dark and light rows differ most. */
     private function angle(GdImage $scan): float
     {
-        $small = imagescale($scan, 827);
-        $score = function (float $angle) use ($small): float {
+        ['width' => $width, 'border' => $border, 'step' => $step, 'dark' => $limit, 'search' => $search] = config('reading.ocr.angle');
+        $small = imagescale($scan, $width);
+        $score = function (float $angle) use ($small, $border, $step, $limit): float {
             $image = imagerotate($small, $angle, 0xFFFFFF);
             $score = 0.0;
             $previous = null;
-            for ($y = 30; $y < imagesy($image) - 30; $y++) {
+            for ($y = $border; $y < imagesy($image) - $border; $y++) {
                 $dark = 0;
-                for ($x = 30; $x < imagesx($image) - 30; $x += 3) {
-                    $dark += max(0, 200 - (imagecolorat($image, $x, $y) & 255));
+                for ($x = $border; $x < imagesx($image) - $border; $x += $step) {
+                    $dark += max(0, $limit - (imagecolorat($image, $x, $y) & 255));
                 }
                 $score += $previous === null ? 0 : ($dark - $previous) ** 2;
                 $previous = $dark;
@@ -75,10 +77,10 @@ final class Ocr
             return $score;
         };
         $best = 0.0;
-        foreach ([[range(-10, 10), 0.3], [range(-2, 2), 0.1]] as [$steps, $size]) {
+        foreach ($search as ['steps' => $steps, 'size' => $size]) {
             $scores = [];
-            foreach ($steps as $step) {
-                $scores[(string) ($best + $step * $size)] = $score($best + $step * $size);
+            foreach (range(-$steps, $steps) as $i) {
+                $scores[(string) ($best + $i * $size)] = $score($best + $i * $size);
             }
             arsort($scores);
             $best = (float) array_key_first($scores);
@@ -93,18 +95,19 @@ final class Ocr
      */
     private function withNumbers(array $rows, array $english, string $lang): array
     {
+        ['confidence' => $confidence, 'same_place' => $samePlace, 'wider' => $wider] = config('reading.ocr');
         $added = [];
         foreach ($english as $number) {
             // Some scripts have digits of their own, which the English model turns into wrong ones.
             // Codes such as "PO-2025-8498" always have Western digits.
             $isCode = preg_match('/^[A-Z]{2,3}[-\/]?\d[\d\-\/A-Z]{5,}[.:]?$/', $number['text']);
             $isNumber = (Language::all('ocr_numbers')[$lang] ?? true) && preg_match('/^\d[\d.,\/-]*%?$/', $number['text']);
-            if (! ($isCode && $number['conf'] >= 40) && ! ($isNumber && $number['conf'] >= 60)) {
+            if (! ($isCode && $number['conf'] >= $confidence['code']) && ! ($isNumber && $number['conf'] >= $confidence['number'])) {
                 continue;
             }
-            $covered = array_filter($rows, fn ($row) => $this->overlap($row, $number) > 0.5);
+            $covered = array_filter($rows, fn ($row) => $this->overlap($row, $number) > $samePlace);
             // Words with letters of the other script are not numbers.
-            if (array_filter($covered, fn ($row) => preg_match('/(?!\p{Latin})\p{L}/u', $row['text']) && $row['width'] > 1.5 * $number['width'])) {
+            if (array_filter($covered, fn ($row) => preg_match('/(?!\p{Latin})\p{L}/u', $row['text']) && $row['width'] > $wider * $number['width'])) {
                 continue;
             }
             $rows = array_diff_key($rows, $covered);
@@ -126,11 +129,11 @@ final class Ocr
     /** @param list<array<string, mixed>> $rows */
     private function language(array $rows): string
     {
-        $text = implode(' ', array_map(fn ($r) => $r['conf'] >= 30 ? $r['text'] : '', $rows));
+        $text = implode(' ', array_map(fn ($r) => $r['conf'] >= config('reading.ocr.confidence.word') ? $r['text'] : '', $rows));
         $counts = array_map(fn ($script) => preg_match_all("/\\p{{$script}}/u", $text), Language::scripts());
         arsort($counts);
         $total = preg_match_all('/\p{L}/u', $text);
-        if (reset($counts) >= max(15, $total * 0.1)) {
+        if (reset($counts) >= max(config('reading.ocr.script_letters'), $total * config('reading.ocr.script_part'))) {
             return key($counts);
         }
 
@@ -141,7 +144,7 @@ final class Ocr
     /** @return list<array<string, mixed>> */
     private function tesseract(string $image, string $languages): array
     {
-        $process = new Process(['tesseract', $image, 'stdout', '-l', $languages, '--dpi', (string) config('demo.import.ocr_dpi'), '--psm', '3', 'tsv'], env: ['OMP_THREAD_LIMIT' => '1'], timeout: 120);
+        $process = new Process(['tesseract', $image, 'stdout', '-l', $languages, '--dpi', (string) config('reading.ocr.dpi'), '--psm', '3', 'tsv'], env: ['OMP_THREAD_LIMIT' => '1'], timeout: 120);
         $process->mustRun();
         $lines = explode("\n", trim($process->getOutput()));
         $names = explode("\t", array_shift($lines));

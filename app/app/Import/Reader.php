@@ -8,6 +8,7 @@ use App\Support\Text;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use Illuminate\Support\Facades\File;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use RuntimeException;
@@ -47,14 +48,13 @@ final class Reader
             $page = $pdf->page($i);
             $words = $straight = array_values(array_filter(array_map(fn ($w) => [Text::clean($w[0]), ...array_slice($w, 1)], $page['words']), fn ($w) => $w[0] !== ''));
             // A page with almost no text is a scan.
-            if (mb_strlen(implode('', array_column($words, 0))) < 20) {
+            if (mb_strlen(implode('', array_column($words, 0))) < config('reading.ocr.page_letters')) {
                 $image = tempnam(sys_get_temp_dir(), 'page').'.bmp';
                 try {
-                    $pdf->image($i, config('demo.import.ocr_dpi'), $image);
+                    $pdf->image($i, config('reading.ocr.dpi'), $image);
                     $scan = (new Ocr)->read($image);
                 } finally {
-                    @unlink($image);
-                    @unlink(substr($image, 0, -4));
+                    File::delete($image, substr($image, 0, -4));
                 }
                 [$words, $straight] = array_map(fn ($list) => array_map(fn ($w) => [Text::clean($w[0]), ...array_slice($w, 1)], $list), [$scan['words'], $scan['straight']]);
                 $confidence[] = $scan['confidence'];
@@ -106,7 +106,7 @@ final class Reader
                         $cells[] = implode("\n", array_filter(array_map($paragraph, iterator_to_array($xpath->query('.//w:p', $tc), false)), fn ($t) => $t !== ''));
                     }
                     // Two languages side by side: each cell is a text of its own.
-                    if (max(array_map(mb_strlen(...), $cells) ?: [0]) > 90) {
+                    if (max(array_map(mb_strlen(...), $cells) ?: [0]) > config('reading.word_cell')) {
                         array_push($lines, ...$cells);
                     } else {
                         $cells = array_map(fn ($c) => str_replace("\n", ' / ', $c), $cells);
@@ -132,7 +132,7 @@ final class Reader
         $book = $reader->load($file);
         $content = new Content;
         foreach ($book->getAllSheets() as $sheet) {
-            if ($sheet->getHighestDataRow() > 20000) {
+            if ($sheet->getHighestDataRow() > config('demo.import.max_table_rows')) {
                 throw new RuntimeException('The table has too many rows');
             }
             $rows = [];
@@ -172,7 +172,7 @@ final class Reader
 
     private function xml(string $file): Content
     {
-        $dom = $this->dom(file_get_contents($file));
+        $dom = $this->dom(File::get($file));
         $content = new Content;
         $values = [];
         $lines = [];
@@ -291,7 +291,7 @@ final class Reader
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $size += $zip->statIndex($i)['size'];
         }
-        if ($size > 300 * 1024 * 1024) {
+        if ($size > config('demo.import.max_unpacked_bytes')) {
             throw new RuntimeException('The unpacked file is too large');
         }
 

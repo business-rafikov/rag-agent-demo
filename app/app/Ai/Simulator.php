@@ -141,6 +141,6 @@ class Simulator
 
     private function cite(int $id, string $quote): string
     {
-        return "<cite id=\"$id\"><q>".htmlspecialchars($quote, ENT_NOQUOTES).'</q></cite>';
+        return "<cite id=\"$id\"><q>".e($quote).'</q></cite>';
     }
 }

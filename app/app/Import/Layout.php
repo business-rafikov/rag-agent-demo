@@ -11,7 +11,6 @@ use App\Languages\Language;
 final class Layout
 {
     /** A gap wider than this part of the text height starts a new table cell. */
-    private const CELL_GAP = 0.85;
 
     /**
      * Text in the order of the file, which follows columns and table cells correctly.
@@ -75,6 +74,7 @@ final class Layout
     private static function groupRows(array $words): array
     {
         usort($words, fn ($a, $b) => ($a[2] + $a[4]) <=> ($b[2] + $b[4]));
+        ['row_distance' => $distance, 'row_height' => $highest] = config('reading.layout');
         $rows = [];
         foreach ($words as $word) {
             $placed = false;
@@ -82,7 +82,7 @@ final class Layout
                 // Compared with the average of the row, because letters and digits have different heights.
                 $middle = (array_sum(array_column($rows[$i], 2)) + array_sum(array_column($rows[$i], 4))) / 2 / count($rows[$i]);
                 $height = max($word[4] - $word[2], $rows[$i][0][4] - $rows[$i][0][2]);
-                if (abs(($word[2] + $word[4]) / 2 - $middle) < 0.45 * min($height, 16)) {
+                if (abs(($word[2] + $word[4]) / 2 - $middle) < $distance * min($height, $highest)) {
                     $rows[$i][] = $word;
                     $placed = true;
                     break;
@@ -98,13 +98,14 @@ final class Layout
     {
         $overlap = min($a[4], $b[4]) - max($a[2], $b[2]);
 
-        return $overlap > 0.5 * min($a[4] - $a[2], $b[4] - $b[2]);
+        return $overlap > config('reading.layout.same_row') * min($a[4] - $a[2], $b[4] - $b[2]);
     }
 
     /** False when the next word starts further back, which means a new column or cell above. */
     private static function continues(array $line, array $word): bool
     {
-        $overlapping = array_filter($line, fn ($w) => min($w[3], $word[3]) - max($w[1], $word[1]) > 0.3 * min($w[3] - $w[1], $word[3] - $word[1]));
+        $below = config('reading.layout.below');
+        $overlapping = array_filter($line, fn ($w) => min($w[3], $word[3]) - max($w[1], $word[1]) > $below * min($w[3] - $w[1], $word[3] - $word[1]));
 
         return ! $overlapping;
     }
@@ -124,7 +125,7 @@ final class Layout
         $cells = [];
         foreach ($row as $word) {
             $last = $cells ? end($cells[count($cells) - 1]) : null;
-            if ($last === null || self::CELL_GAP * max(8.0, $word[4] - $word[2], $last[4] - $last[2]) < $word[1] - $last[3]) {
+            if ($last === null || config('reading.layout.cell_gap') * max(8.0, $word[4] - $word[2], $last[4] - $last[2]) < $word[1] - $last[3]) {
                 $cells[] = [];
             }
             $cells[count($cells) - 1][] = $word;

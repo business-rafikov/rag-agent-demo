@@ -21,7 +21,7 @@ class DocumentController extends Controller
             $query->where(fn ($q) => $q->where('d.path', 'like', $like)->orWhere('d.title', 'like', $like)->orWhere('d.doc_number', 'like', $like));
         }
         // Raw SQL: Laravel has no method for the first value that is not empty.
-        $page = $query->orderByDesc(DB::raw('COALESCE(d.doc_date, d.valid_from)'))->orderBy('d.id')->paginate(50, ['d.id', 'd.path', 'd.type', 'd.title', 'd.doc_number', 'd.doc_date', 'd.languages', 'd.is_draft']);
+        $page = $query->orderByDesc(DB::raw('COALESCE(d.doc_date, d.valid_from)'))->orderBy('d.id')->paginate(config('demo.interface.rows'), ['d.id', 'd.path', 'd.type', 'd.title', 'd.doc_number', 'd.doc_date', 'd.languages', 'd.is_draft']);
 
         return ['total' => $page->total(), 'pages' => $page->lastPage(), 'documents' => $page->items()];
     }
@@ -37,7 +37,7 @@ class DocumentController extends Controller
         $root = realpath(config('demo.import.dataset').'/documents');
         $file = realpath("$root/{$document->path}");
         abort_unless($file !== false && str_starts_with($file, $root.'/') && ($format = DocumentFormat::tryFrom($document->format)), 404);
-        $response = response()->file($file, ['Content-Type' => $format->mime(), 'Cache-Control' => 'private, max-age=600']);
+        $response = response()->file($file, ['Content-Type' => $format->mime(), 'Cache-Control' => 'private, max-age='.config('demo.interface.file_cache_seconds')]);
 
         // Only PDF is shown in the browser. Other formats are saved, never opened as a page of this site.
         return $response->setContentDisposition($format === DocumentFormat::Pdf ? 'inline' : 'attachment', basename($document->path));

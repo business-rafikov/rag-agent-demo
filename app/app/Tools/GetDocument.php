@@ -37,7 +37,7 @@ class GetDocument extends BaseTool
             throw new ToolError('There is no document with this ID. IDs come from search_documents or from the column id of the table documents.');
         }
         $chunks = DB::table('docs.chunks')->where('document_id', $input['document_id'])->when($input['page'] ?? null, fn ($q, $page) => $q->where('page', $page))
-            ->orderBy('position')->limit(60)->get(['id as passage_id', 'page', 'text']);
+            ->orderBy('position')->limit(config('demo.tools.document_passages'))->get(['id as passage_id', 'page', 'text']);
         foreach ($chunks as $chunk) {
             $this->run->passages[$chunk->passage_id] = true;
         }

@@ -49,7 +49,7 @@ final class Citations
         $chunks = DB::table('docs.chunks as c')->join('docs.documents as d', 'd.id', '=', 'c.document_id')->whereIn('c.id', $seen)->get(['c.id', 'c.document_id', 'c.text', 'd.path'])->sortByDesc(fn ($c) => $c->id === $id);
         foreach ($chunks as $chunk) {
             // A very short quote stands in many passages; then the number must be right.
-            if (($chunk->id === $id || mb_strlen($quote) >= 12) && Highlight::find($chunk->text, $quote) !== null) {
+            if (($chunk->id === $id || mb_strlen($quote) >= config('demo.tools.quote_chars')) && Highlight::find($chunk->text, $quote) !== null) {
                 return ['chunk_id' => $chunk->id, 'document_id' => $chunk->document_id, 'document_path' => $chunk->path, 'quote' => $quote];
             }
         }

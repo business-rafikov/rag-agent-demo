@@ -12,7 +12,7 @@ class Embedder
      * @param  list<string>  $texts
      * @return list<string> one packed vector (32-bit numbers) per text
      */
-    public function embed(array $texts, int $timeout = 120): array
+    public function embed(array $texts, int $timeout): array
     {
         $response = Http::timeout($timeout)->connectTimeout(3)->post(config('demo.embeddings.url').'/api/embed', [
             'model' => config('demo.embeddings.model'), 'input' => $texts, 'truncate' => true,

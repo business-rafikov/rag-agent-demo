@@ -208,21 +208,22 @@ final class FieldReader
      */
     private function meaning(string $text, bool $scan, array $groups): ?string
     {
-        $best = [config($scan ? 'demo.import.similarity.label_in_scan' : 'demo.import.similarity.label'), null];
+        $best = [config($scan ? 'reading.similarity.label_in_scan' : 'reading.similarity.label'), null];
         $parts = [$text, ...preg_split('#\s*/\s*#u', $text)];
         if ($scan) {
             // The dash between two languages is often lost in a scan, so both scripts are also tried alone.
             $parts[] = preg_replace('/(?!\p{Latin})[\p{L}\p{M}]+/u', ' ', $text);
             $parts[] = preg_replace('/\p{Latin}+/u', ' ', $text);
         }
+        $compareFrom = config('reading.label.compare_from');
         foreach ($parts as $part) {
             $key = $this->key($part);
-            if ($key === '' || mb_strlen($key) > 45) {
+            if ($key === '' || mb_strlen($key) > config('reading.label.max')) {
                 continue;
             }
             foreach ($groups as $name => $words) {
                 foreach ($words as $word) {
-                    $score = $key === $word ? 1.0 : (mb_strlen($word) >= 4 ? Text::similarity($key, $word) : 0.0);
+                    $score = $key === $word ? 1.0 : (mb_strlen($word) >= $compareFrom ? Text::similarity($key, $word) : 0.0);
                     if ($score > $best[0]) {
                         $best = [$score, $name];
                     }
@@ -320,7 +321,7 @@ final class FieldReader
                         $nearest = $i;
                     }
                 }
-                if ($nearest !== null && abs($lines[$nearest]['middle'] - $middle) < 25) {
+                if ($nearest !== null && abs($lines[$nearest]['middle'] - $middle) < config('reading.line_distance')) {
                     $before = $middle < $lines[$nearest]['middle'];
                     $parts = array_filter($before ? [$text, $lines[$nearest]['description']] : [$lines[$nearest]['description'], $text]);
                     $lines[$nearest]['description'] = implode(' / ', $parts);
@@ -355,17 +356,18 @@ final class FieldReader
     /** A misread digit usually breaks the arithmetic. This marks values as uncertain; it never corrects them. */
     private function checkArithmetic(array &$lines, array &$totals, float $confidence, DocumentType $type): void
     {
+        $rounding = config('reading.rounding');
         $sum = 0.0;
         foreach ($lines as &$line) {
             $fits = $type === DocumentType::DeliveryNote
-                ? $line['quantity'] !== null && $confidence >= 85
-                : isset($line['quantity'], $line['unit_price'], $line['amount']) && abs($line['quantity'] * $line['unit_price'] - $line['amount']) < 0.02;
+                ? $line['quantity'] !== null && $confidence >= config('reading.certain_from')
+                : isset($line['quantity'], $line['unit_price'], $line['amount']) && abs($line['quantity'] * $line['unit_price'] - $line['amount']) < $rounding;
             $line['uncertain'] = (int) (! $fits || $line['uncertain']);
             $sum += $line['amount'] ?? 0;
         }
         unset($line);
         if ($type !== DocumentType::DeliveryNote) {
-            $fits = isset($totals['subtotal'], $totals['vat'], $totals['total']) && abs($totals['subtotal'] - $sum) < 0.02 && abs($totals['subtotal'] + $totals['vat'] - $totals['total']) < 0.02;
+            $fits = isset($totals['subtotal'], $totals['vat'], $totals['total']) && abs($totals['subtotal'] - $sum) < $rounding && abs($totals['subtotal'] + $totals['vat'] - $totals['total']) < $rounding;
             $totals['uncertain'] = (int) ($totals['uncertain'] || ! $fits);
         }
     }
@@ -401,7 +403,7 @@ final class FieldReader
     /** The employee in an employment contract. The representative of the company signs too, so the beginning counts. */
     private function contractEmployee(string $text): ?int
     {
-        return $this->catalog->employeeIn(mb_substr($text, 0, 450));
+        return $this->catalog->employeeIn(mb_substr($text, 0, config('reading.contract_beginning')));
     }
 
     /** Leaves out dates of other calendars that were misread as the common one. */

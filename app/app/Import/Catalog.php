@@ -45,7 +45,7 @@ final class Catalog
                 return $id;
             }
         }
-        $best = [config('demo.import.similarity.supplier'), null];
+        $best = [config('reading.similarity.supplier'), null];
         foreach ($name ? $this->suppliers : [] as $id => $supplier) {
             foreach ($supplier['names'] as $known) {
                 $score = Text::similarity($name, $known);
@@ -99,7 +99,7 @@ final class Catalog
             }
         }
 
-        return 6;
+        return config('reading.name_letters');
     }
 
     private function mentions(string $key, array $names): bool

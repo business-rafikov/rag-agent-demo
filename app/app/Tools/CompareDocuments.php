@@ -30,7 +30,7 @@ class CompareDocuments extends BaseTool
 
     protected function rules(): array
     {
-        return ['invoice_number' => 'required_without:document_ids|string|max:60', 'document_ids' => 'required_without:invoice_number|array|min:1|max:6', 'document_ids.*' => 'integer|min:1'];
+        return ['invoice_number' => 'required_without:document_ids|string|max:60', 'document_ids' => 'required_without:invoice_number|array|min:1|max:'.config('demo.tools.compare_documents'), 'document_ids.*' => 'integer|min:1'];
     }
 
     protected function run(array $input): ToolResult
@@ -75,6 +75,7 @@ class CompareDocuments extends BaseTool
         }
         $sources = $this->documents(DB::table('docs.documents')->whereIn('type', DocumentType::priceSources())->whereIn('supplier_id', $suppliers)->where('status', DocumentStatus::Ready)->pluck('id')->all());
 
+        $rounding = config('demo.tools.rounding');
         $products = [];
         foreach ($invoice->lines as $line) {
             $row = ['description' => $line->description, 'invoiced_quantity' => $line->quantity, 'invoiced_price' => $line->unit_price];
@@ -89,7 +90,7 @@ class CompareDocuments extends BaseTool
             $delivered = $notes->flatMap(fn ($n) => $n->lines)->filter($same);
             if ($delivered->isNotEmpty()) {
                 $row['delivered_quantity'] = $delivered->sum('quantity');
-                if ($line->quantity !== null && $line->quantity > $row['delivered_quantity'] + 0.0005) {
+                if ($line->quantity !== null && $line->quantity > $row['delivered_quantity'] + $rounding['quantity']) {
                     $differences[] = "{$line->description}: invoiced quantity {$line->quantity}, delivered according to the delivery notes {$row['delivered_quantity']}.";
                 }
             }
@@ -101,7 +102,7 @@ class CompareDocuments extends BaseTool
             $valid = array_values(array_filter($row['agreed_prices'], fn ($p) => $p['valid']));
             if ($valid && $line->unit_price !== null) {
                 $difference = round($line->unit_price - $valid[0]['price'], 4);
-                if ($difference > 0.0005) {
+                if ($difference > $rounding['price']) {
                     $differences[] = "{$line->description}: invoiced price {$line->unit_price}, agreed price {$valid[0]['price']} ({$valid[0]['file']}). Difference per unit $difference, on the whole invoiced quantity ".sprintf('%.2f', $difference * (float) $line->quantity).' before VAT.';
                 }
             } elseif (! $valid) {
@@ -111,10 +112,10 @@ class CompareDocuments extends BaseTool
         }
 
         $sum = round($invoice->lines->sum('amount'), 2);
-        if ($invoice->subtotal !== null && ! $invoice->uncertain && abs($sum - $invoice->subtotal) > 0.015) {
+        if ($invoice->subtotal !== null && ! $invoice->uncertain && abs($sum - $invoice->subtotal) > $rounding['sum']) {
             $differences[] = "The lines add up to $sum, the invoice states a subtotal of {$invoice->subtotal}.";
         }
-        if ($invoice->total !== null && $invoice->subtotal !== null && ! $invoice->uncertain && abs($invoice->subtotal + $invoice->vat - $invoice->total) > 0.015) {
+        if ($invoice->total !== null && $invoice->subtotal !== null && ! $invoice->uncertain && abs($invoice->subtotal + $invoice->vat - $invoice->total) > $rounding['sum']) {
             $differences[] = 'Subtotal and VAT add up to '.round($invoice->subtotal + $invoice->vat, 2).", the invoice states a total of {$invoice->total}.";
         }
 
@@ -127,7 +128,7 @@ class CompareDocuments extends BaseTool
         $record = DB::table('company.invoices')->where('invoice_number', $invoice->doc_number)->whereIn('supplier_id', $suppliers)->first();
         if ($record) {
             $this->run->tables['invoices'] = $this->run->tables['payments'] = true;
-            if ($invoice->total !== null && ! $invoice->uncertain && abs($record->total - $invoice->total) > 0.005) {
+            if ($invoice->total !== null && ! $invoice->uncertain && abs($record->total - $invoice->total) > $rounding['total']) {
                 $differences[] = "The document states a total of {$invoice->total}, the record in the table invoices {$record->total}.";
             }
         } else {
@@ -182,8 +183,8 @@ class CompareDocuments extends BaseTool
     private function describe(object $document): array
     {
         // Passages with the compared values, so that they can be cited.
-        $passages = DB::table('docs.chunks')->where('document_id', $document->id)->orderBy('position')->limit(40)->get(['id as passage_id', 'kind', 'text'])
-            ->filter(fn ($c) => $document->type !== DocumentType::Contract->value || $c->kind === PassageKind::Table->value || str_contains($c->text, config('company.currency')))->take(4);
+        $passages = DB::table('docs.chunks')->where('document_id', $document->id)->orderBy('position')->limit(config('demo.tools.compare_look'))->get(['id as passage_id', 'kind', 'text'])
+            ->filter(fn ($c) => $document->type !== DocumentType::Contract->value || $c->kind === PassageKind::Table->value || str_contains($c->text, config('company.currency')))->take(config('demo.tools.compare_show'));
         foreach ($passages as $passage) {
             $this->run->passages[$passage->passage_id] = true;
         }
@@ -191,7 +192,7 @@ class CompareDocuments extends BaseTool
         return [
             'document_id' => $document->id, 'file' => $document->path, 'type' => $document->type, 'number' => $document->doc_number, 'date' => $document->doc_date,
             'lines' => $document->lines->map(fn ($l) => array_filter(['description' => $l->description, 'quantity_ordered' => $l->quantity_ordered, 'quantity' => $l->quantity, 'unit_price' => $l->unit_price, 'amount' => $l->amount], fn ($v) => $v !== null))->all(),
-            'passages' => $passages->map(fn ($p) => ['passage_id' => $p->passage_id, 'text' => mb_substr($p->text, 0, 700)])->values()->all(),
+            'passages' => $passages->map(fn ($p) => ['passage_id' => $p->passage_id, 'text' => mb_substr($p->text, 0, config('demo.tools.compare_chars'))])->values()->all(),
         ];
     }
 }

@@ -73,7 +73,7 @@ async function exportAll() {
           <blockquote v-if="e.quote" dir="auto">{{ e.quote }}</blockquote>
         </li>
       </ul>
-      <label>Comment <textarea :value="f.comment" rows="2" dir="auto" maxlength="2000" @change="save(f, { comment: $event.target.value })" /></label>
+      <label>Comment <textarea :value="f.comment" rows="2" dir="auto" :maxlength="labels.comment_chars" @change="save(f, { comment: $event.target.value })" /></label>
       <div class="buttons">
         <button type="button" class="primary" :disabled="f.status === FindingStatus.Approved" @click="save(f, { status: FindingStatus.Approved })">Approve</button>
         <button type="button" :disabled="f.status === FindingStatus.Rejected" @click="save(f, { status: FindingStatus.Rejected })">Reject</button>

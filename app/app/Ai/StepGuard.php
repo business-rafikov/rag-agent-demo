@@ -7,6 +7,7 @@ use App\Enums\StepKind;
 use Closure;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Sleep;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Exceptions\InsufficientCreditsException;
 use Laravel\Ai\Exceptions\InvalidApiKeyException;
@@ -113,7 +114,7 @@ final class StepGuard
 
         $canRepeat = ! $e instanceof InvalidApiKeyException && ! $e instanceof InsufficientCreditsException && ($status === null || $status >= 500 || $status === 429);
         if ($canRepeat && $attempt < config('demo.limits.retries')) {
-            usleep(app()->runningUnitTests() ? 0 : 2_000_000);
+            Sleep::for(config('demo.ai.retry_wait'))->seconds();
 
             return;
         }
@@ -127,24 +128,24 @@ final class StepGuard
 
     private function bytes(PendingStep $step): int
     {
+        ['call' => $forCall, 'tool' => $forTool, 'message' => $forMessage, 'tool_call' => $forToolCall] = config('demo.ai.overhead');
         $tools = 0;
         foreach ($step->tools as $tool) {
             // Description, plus a generous amount for the names and types of the input values.
-            $tools += $tool instanceof Tool ? strlen((string) $tool->description()) + 3000 : 0;
+            $tools += $tool instanceof Tool ? strlen((string) $tool->description()) + $forTool : 0;
         }
         $messages = 0;
         foreach ($step->messages as $message) {
-            $messages += 50 + strlen((string) $message->content);
+            $messages += $forMessage + strlen((string) $message->content);
             foreach ($message->toolCalls ?? [] as $call) {
-                $messages += 100 + strlen(json_encode($call->arguments));
+                $messages += $forToolCall + strlen(json_encode($call->arguments));
             }
             foreach ($message->toolResults ?? [] as $result) {
-                $messages += 100 + strlen($result->text());
+                $messages += $forToolCall + strlen($result->text());
             }
             $messages += strlen((string) json_encode($message->replayBlocks ?? []));
         }
 
-        // 1000: fixed text added by the provider when tools are used.
-        return 1000 + strlen((string) $step->instructions) + $tools + $messages;
+        return $forCall + strlen((string) $step->instructions) + $tools + $messages;
     }
 }

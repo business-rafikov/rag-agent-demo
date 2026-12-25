@@ -34,7 +34,7 @@ class QueryDatabase extends BaseTool
 
     protected function rules(): array
     {
-        return ['sql' => 'required|string|max:4000'];
+        return ['sql' => 'required|string|max:'.config('demo.tools.sql_chars')];
     }
 
     protected function run(array $input): ToolResult
@@ -58,7 +58,7 @@ class QueryDatabase extends BaseTool
                     $more = true;
                     break;
                 }
-                $rows[] = array_map(fn ($v) => is_string($v) ? mb_substr($v, 0, 500) : $v, $row);
+                $rows[] = array_map(fn ($v) => is_string($v) ? mb_substr($v, 0, config('demo.tools.sql_value_chars')) : $v, $row);
             }
             $statement->closeCursor();
         } catch (PDOException $e) {
@@ -68,7 +68,7 @@ class QueryDatabase extends BaseTool
                 preg_match_all('/\b(?:from|join)\s+`?([a-z_]+)/i', $sql, $used);
                 $message .= '. The columns are: '.implode('; ', array_filter(explode("\n", AgentViews::description()), fn ($t) => in_array(strstr($t, '(', true), $used[1], true)));
             }
-            throw new ToolError(mb_substr($message, 0, 2000));
+            throw new ToolError(mb_substr($message, 0, config('demo.tools.sql_error_chars')));
         }
         $documents = [];
         preg_match_all('/\b(?:from|join)\s+`?(?:agent`?\.`?)?([a-z_]+)/i', $sql, $tables);

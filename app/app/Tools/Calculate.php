@@ -22,7 +22,7 @@ class Calculate extends BaseTool
 
     protected function rules(): array
     {
-        return ['expression' => 'required|string|max:1000'];
+        return ['expression' => 'required|string|max:'.config('demo.tools.calculation_chars')];
     }
 
     protected function run(array $input): ToolResult

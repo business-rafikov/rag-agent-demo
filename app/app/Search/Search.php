@@ -39,7 +39,7 @@ class Search
     /** @return list<int> */
     public function byMeaning(string $query, Filters $filters): array
     {
-        $vector = $this->embedder->embed([$query], 20)[0];
+        $vector = $this->embedder->embed([$query], config('demo.embeddings.search_seconds'))[0];
         $base = fn () => $filters->apply(DB::table(config('demo.embeddings.table').' as e')->join('docs.chunks as c', 'c.id', '=', 'e.chunk_id')->join('docs.documents as d', 'd.id', '=', 'c.document_id'));
         if (! $filters->isEmpty()) {
             // With filters all remaining passages are compared, so that none is missed. Raw SQL: "+ 0" keeps MariaDB from using the vector index.
@@ -73,7 +73,7 @@ class Search
         $words = $this->words(preg_replace('/'.Language::letterOf(Language::inIndex(KeywordIndex::Spaceless) + Language::inIndex(KeywordIndex::Custom)).'+/u', ' ', $normal));
         if ($words) {
             // Long words also match other endings, as in Russian or French.
-            $lists[] = [$weight, $text('body', implode(' ', array_map(fn ($w) => mb_strlen($w) >= 6 && preg_match('/^\p{L}+$/u', $w) ? mb_substr($w, 0, (int) ceil(mb_strlen($w) * 0.75)).'*' : $w, $words)))];
+            $lists[] = [$weight, $text('body', implode(' ', array_map(fn ($w) => mb_strlen($w) >= config('demo.search.words.cut_from') && preg_match('/^\p{L}+$/u', $w) ? mb_substr($w, 0, (int) ceil(mb_strlen($w) * config('demo.search.words.cut_to'))).'*' : $w, $words)))];
         }
         foreach (Language::custom() as $script => $language) {
             if (preg_match("/\\p{{$script}}/u", $query)) {
@@ -82,8 +82,9 @@ class Search
         }
         if ($pieces = self::spacelessPieces($query)) {
             $against = '*D+ '.implode(' OR ', array_map(fn ($p) => '"'.$p.'"', $pieces));
+            // The number decides between equal matches; without it the order changes from one search to the next.
             $ids = DB::table('docs.search_asian_spaceless')->whereFullText('body', $against, ['mode' => 'boolean'])
-                ->orderByRaw('MATCH(body) AGAINST (? IN BOOLEAN MODE) DESC', [$against])->limit(200)->pluck('chunk_id')->all();
+                ->orderByRaw('MATCH(body) AGAINST (? IN BOOLEAN MODE) DESC', [$against])->orderBy('chunk_id')->limit(config('demo.search.piece_results'))->pluck('chunk_id')->all();
             // Mroonga cannot join efficiently; the filters are applied to its result.
             $allowed = $filters->apply(DB::table('docs.chunks as c')->join('docs.documents as d', 'd.id', '=', 'c.document_id'))->whereIn('c.id', $ids)->pluck('c.id')->flip();
             $lists[] = [$weight, array_slice(array_values(array_filter($ids, fn ($id) => isset($allowed[$id]))), 0, $this->candidates())];
@@ -111,7 +112,7 @@ class Search
             }
         }
 
-        return array_slice(array_values(array_unique($pieces)), 0, 60);
+        return array_slice(array_values(array_unique($pieces)), 0, config('demo.search.pieces'));
     }
 
     private function candidates(): int
@@ -124,7 +125,7 @@ class Search
     {
         preg_match_all('/[\p{L}\p{M}\d]+/u', $text, $matches);
 
-        return array_slice(array_values(array_unique(array_filter($matches[0], fn ($w) => mb_strlen($w) >= 3 || preg_match('/^\d+$/', $w)))), 0, 40);
+        return array_slice(array_values(array_unique(array_filter($matches[0], fn ($w) => mb_strlen($w) >= config('demo.search.words.min') || preg_match('/^\d+$/', $w)))), 0, config('demo.search.words.max'));
     }
 
     /**
@@ -148,7 +149,7 @@ class Search
     public function details(array $scores, int $limit, ?string $validOn): Collection
     {
         $rows = DB::table('docs.chunks as c')->join('docs.documents as d', 'd.id', '=', 'c.document_id')->leftJoin('company.suppliers as s', 's.id', '=', 'd.supplier_id')
-            ->whereIn('c.id', array_slice(array_keys($scores), 0, 60))
+            ->whereIn('c.id', array_slice(array_keys($scores), 0, config('demo.search.merged')))
             ->get(['c.id', 'c.document_id', 'c.page', 'c.kind', 'c.text', 'c.start_char', 'd.path', 'd.type', 'd.title', 'd.doc_number', 'd.doc_date', 'd.valid_from', 'd.valid_to', 'd.version', 'd.is_draft', 'd.languages', 'd.supplier_id', 's.name as supplier', 'd.ocr_confidence']);
         foreach ($rows as $row) {
             $row->score = $scores[$row->id];

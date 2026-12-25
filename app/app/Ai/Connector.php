@@ -115,8 +115,9 @@ final class Connector
         return config('providers')[$this->provider()][$name] ?? null;
     }
 
+    /** Null if the value cannot be a real price or budget. */
     private function amount(mixed $value): ?float
     {
-        return is_numeric($value) && $value >= 0 && $value < 1_000_000 ? (float) $value : null;
+        return is_numeric($value) && $value >= 0 && $value <= (float) config('demo.ai.max_amount') ? (float) $value : null;
     }
 }

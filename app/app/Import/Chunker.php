@@ -18,7 +18,7 @@ final class Chunker
 
     public function __construct()
     {
-        ['max' => $this->max, 'min' => $this->min] = config('demo.import.passage');
+        ['max' => $this->max, 'min' => $this->min] = config('reading.passage');
         $this->clause = str_replace('{digits}', '\d'.implode('', Language::digits()), config('forms.clause'));
     }
 

@@ -16,14 +16,14 @@ class AdminController extends Controller
             'budget' => $budget->status(),
             'limits' => ['cost_per_question' => $connector->limit('cost_per_question')] + config('demo.limits'),
             'documents' => DB::table('docs.documents')->pluck('status')->countBy(),
-            'failed_documents' => DB::table('docs.documents')->where('status', DocumentStatus::Failed)->limit(50)->get(['path', 'error']),
+            'failed_documents' => DB::table('docs.documents')->where('status', DocumentStatus::Failed)->limit(config('demo.interface.rows'))->get(['path', 'error']),
         ];
     }
 
     public function runs(): array
     {
         $page = DB::table('agent_runs as r')->join('users as u', 'u.id', '=', 'r.user_id')->orderByDesc('r.id')
-            ->paginate(50, ['r.id', 'u.name as user', 'r.question', 'r.provider', 'r.model', 'r.status', 'r.input_tokens', 'r.output_tokens', 'r.cost', 'r.milliseconds', 'r.citations_rejected', 'r.error', 'r.created_at']);
+            ->paginate(config('demo.interface.rows'), ['r.id', 'u.name as user', 'r.question', 'r.provider', 'r.model', 'r.status', 'r.input_tokens', 'r.output_tokens', 'r.cost', 'r.milliseconds', 'r.citations_rejected', 'r.error', 'r.created_at']);
 
         return ['pages' => $page->lastPage(), 'total' => $page->total(), 'runs' => $page->items()];
     }

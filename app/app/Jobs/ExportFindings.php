@@ -7,6 +7,8 @@ use App\Enums\FindingStatus;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -57,12 +59,12 @@ class ExportFindings implements ShouldQueue
         $sheet->freezePane('A4');
         $sheet->setAutoFilter("A3:J$last");
 
-        is_dir(self::folder()) || mkdir(self::folder(), 0775, true);
-        $name = $this->export.'-'.bin2hex(random_bytes(8)).'.xlsx';
+        File::ensureDirectoryExists(self::folder());
+        $name = $this->export.'-'.Str::random(16).'.xlsx';
         (new Xlsx($book))->save(self::folder().'/'.$name);
         DB::table('exports')->where('id', $this->export)->update(['status' => ExportStatus::Ready, 'file' => $name, 'updated_at' => now()]);
-        foreach (glob(self::folder().'/*.xlsx') as $old) {
-            filemtime($old) < time() - 86400 && unlink($old);
+        foreach (File::glob(self::folder().'/*.xlsx') as $old) {
+            File::lastModified($old) < now()->subHours(config('demo.export_hours'))->getTimestamp() && File::delete($old);
         }
     }
 

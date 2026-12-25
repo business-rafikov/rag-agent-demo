@@ -60,7 +60,7 @@ class SpendingTest extends TestCase
         foreach ([
             ['demo.ai.enabled', 'false', 503], ['demo.ai.enabled', '', 503], ['demo.ai.key', '', 503], ['demo.ai.model', '', 503], ['demo.ai.provider', 'unknown', 503],
             ['demo.limits.daily_budget', 0, 503], ['demo.limits.monthly_budget', '0', 503], ['demo.limits.daily_budget', '', 503], ['demo.limits.cost_per_question', 'abc', 503], ['demo.limits.monthly_budget', -1, 503],
-            ['demo.ai.prices.output', '', 503], ['demo.ai.prices.input', '0', 503], ['demo.limits.steps', 0, 503],
+            ['demo.ai.prices.output', '', 503], ['demo.ai.prices.input', '0', 503], ['demo.ai.max_amount', 1, 503], ['demo.limits.steps', 0, 503],
             ['demo.limits.user_minute', 0, 429], ['demo.limits.ip_day', 0, 429], ['demo.limits.question_chars', 3, 429],
         ] as [$name, $value, $status]) {
             $old = config($name);

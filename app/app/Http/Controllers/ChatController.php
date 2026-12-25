@@ -19,7 +19,7 @@ class ChatController extends Controller
 {
     public function index(Request $request): array
     {
-        return DB::table('conversations')->where('user_id', $request->user()->id)->orderByDesc('updated_at')->limit(50)->get(['id', 'title', 'updated_at'])->all();
+        return DB::table('conversations')->where('user_id', $request->user()->id)->orderByDesc('updated_at')->limit(config('demo.interface.conversations'))->get(['id', 'title', 'updated_at'])->all();
     }
 
     public function show(Request $request, int $id): array
@@ -41,7 +41,7 @@ class ChatController extends Controller
     /** Answers with a stream of events: the steps of the agent, then the checked answer. */
     public function ask(Request $request, AskQuestion $ask): StreamedResponse|JsonResponse
     {
-        $values = $request->validate(['question' => 'required|string|max:20000', 'conversation_id' => 'nullable|integer', 'filters' => 'array']);
+        $values = $request->validate(['question' => 'required|string', 'conversation_id' => 'nullable|integer', 'filters' => 'array']);
         $filterValues = array_intersect_key($values['filters'] ?? [], array_flip(['types', 'date_from', 'date_to', 'language', 'supplier_id', 'property_id']));
         $user = $request->user();
         try {
@@ -56,7 +56,7 @@ class ChatController extends Controller
             set_time_limit(0);
             $id = $ask->answer($user, $conversation, $question, Filters::make($filterValues), $filterValues, self::send(...));
             $message = self::message($id);
-            foreach (mb_str_split($message['content'], 60) as $part) {
+            foreach (mb_str_split($message['content'], config('demo.interface.stream_chars')) as $part) {
                 self::send(StreamEvent::Text, ['text' => $part]);
             }
             self::send(StreamEvent::Done, ['message' => $message]);
@@ -87,7 +87,7 @@ class ChatController extends Controller
             'citations' => DB::table('citations')->where('message_id', $id)->orderBy('number')->get(['id', 'number', 'document_path as path', 'quote', 'translation', 'record_table', 'record_id'])->all(),
             'steps' => $run ? DB::table('agent_steps')->where('agent_run_id', $run->id)->where('kind', '<>', StepKind::Model)->orderBy('number')->get(['kind as tool', 'input', 'summary', 'documents', 'error'])->map(fn ($s) => [
                 'tool' => $s->tool, 'state' => $s->error ? StepState::Error : StepState::Done, 'input' => json_decode($s->input ?? '[]'), 'summary' => $s->summary ?? $s->error,
-                'documents' => DB::table('docs.documents')->whereIn('id', array_slice(json_decode($s->documents ?? '[]'), 0, 10))->get(['id', 'path'])->all(),
+                'documents' => DB::table('docs.documents')->whereIn('id', array_slice(json_decode($s->documents ?? '[]'), 0, config('demo.interface.step_documents')))->get(['id', 'path'])->all(),
             ])->all() : [],
             'rejected' => $run->citations_rejected ?? 0, 'cost' => $run ? (float) $run->cost : null, 'milliseconds' => $run->milliseconds ?? null,
             'findings' => DB::table('findings')->where('message_id', $id)->get(['id', 'title', 'status'])->all(),

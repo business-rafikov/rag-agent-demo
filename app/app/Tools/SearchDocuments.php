@@ -33,7 +33,7 @@ class SearchDocuments extends BaseTool
     protected function rules(): array
     {
         return [
-            'query' => 'required|string|max:500', 'types' => 'array', 'types.*' => 'in:'.implode(',', array_keys(DocumentType::choices())),
+            'query' => 'required|string|max:'.config('demo.tools.search_chars'), 'types' => 'array', 'types.*' => 'in:'.implode(',', array_keys(DocumentType::choices())),
             'date_from' => 'date_format:Y-m-d', 'date_to' => 'date_format:Y-m-d', 'valid_on' => 'date_format:Y-m-d',
             'language' => 'in:'.implode(',', Language::codes()), 'supplier_id' => 'integer|min:1',
         ];

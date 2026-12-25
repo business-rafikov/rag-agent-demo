@@ -2,7 +2,7 @@
 
 /**
  * Settings of the demo. Meaning and defaults: claude/main/ai.md and claude/main/security.md.
- * Other settings: providers.php, agent.php, languages.php, documents.php, forms.php, company.php.
+ * Other settings: providers.php, agent.php, languages.php, documents.php, forms.php, reading.php, company.php.
  */
 return [
     'ai' => [
@@ -12,6 +12,12 @@ return [
         'base_url' => env('AI_BASE_URL'),
         'enabled' => env('AI_ENABLED', true),
         'timeout' => env('AI_TIMEOUT_SECONDS', 180),
+        // Seconds before a failed call is repeated
+        'retry_wait' => (int) env('AI_RETRY_WAIT_SECONDS', 2),
+        // A higher price or budget counts as a typing mistake, and no paid call is made.
+        'max_amount' => env('AI_MAX_AMOUNT_USD', 1000000),
+        // Bytes added to the estimated size of a call for what the AI library and the provider add themselves
+        'overhead' => ['call' => 1000, 'tool' => 3000, 'message' => 50, 'tool_call' => 100],
         'prices' => [
             'input' => env('AI_PRICE_INPUT', 4.00),
             'output' => env('AI_PRICE_OUTPUT', 20.00),
@@ -34,9 +40,23 @@ return [
         'user_day' => (int) env('AI_MAX_REQUESTS_PER_USER_DAY', 10),
         'ip_day' => (int) env('AI_MAX_REQUESTS_PER_IP_DAY', 20),
         'retries' => (int) env('AI_MAX_RETRIES', 1),
-        'sql_rows' => 100,
-        'sql_seconds' => 5,
-        'findings_per_question' => 5,
+        'findings_per_question' => (int) env('AI_MAX_FINDINGS_PER_QUESTION', 5),
+        'sql_rows' => (int) env('SQL_MAX_ROWS', 100),
+        'sql_seconds' => (int) env('SQL_MAX_SECONDS', 5),
+    ],
+
+    // Lengths in characters and numbers of passages in the results of the agent's tools
+    'tools' => [
+        'search_chars' => 500,
+        'sql_chars' => 4000, 'sql_value_chars' => 500, 'sql_error_chars' => 2000,
+        'calculation_chars' => 1000,
+        'document_passages' => 60,
+        // compare_documents: largest number of documents; passages looked through, shown, and their length
+        'compare_documents' => 6, 'compare_look' => 40, 'compare_show' => 4, 'compare_chars' => 700,
+        // Shorter quotes stand in many passages, so they count only with the right passage number.
+        'quote_chars' => 12,
+        // Differences up to these values come from rounding and are not reported.
+        'rounding' => ['quantity' => 0.0005, 'price' => 0.0005, 'sum' => 0.015, 'total' => 0.005],
     ],
 
     'embeddings' => [
@@ -46,35 +66,59 @@ return [
         'table' => 'docs.embeddings_bge_m3',
         'path' => env('EMBEDDINGS_PATH', base_path('../embeddings')),
         'part_bytes' => 40 * 1024 * 1024,
+        // Longest wait for the embedding model: for a question, for a group of passages during import, and for its download at the first start
+        'search_seconds' => (int) env('EMBEDDING_SEARCH_SECONDS', 20),
+        'import_seconds' => (int) env('EMBEDDING_IMPORT_SECONDS', 600),
+        'download_minutes' => (int) env('EMBEDDING_DOWNLOAD_MINUTES', 30),
+        // Passages sent to the model together
+        'group' => 8,
     ],
 
     'search' => [
         // Best passages taken from each index before the lists are merged
-        'candidates' => 30,
+        'candidates' => (int) env('SEARCH_CANDIDATES', 30),
         // Reduces the advantage of the first places when lists are merged; 60 is the usual value.
         'rank_constant' => 60,
         // Meaning counts twice as much as one keyword list, because it works across languages. Codes such as "PO-2024-4667" count most.
         'weights' => ['meaning' => 2.0, 'codes' => 3.0, 'words' => 1.0],
         // Drafts and documents not valid on the date in question move down by this factor.
         'doubtful' => 0.6,
-        'results' => 8,
+        'results' => (int) env('SEARCH_RESULTS', 8),
+        // Words of a question: shortest and largest number. Words from "cut_from" letters are searched by their first part, so that other endings match.
+        'words' => ['min' => 3, 'max' => 40, 'cut_from' => 6, 'cut_to' => 0.75],
+        // Largest number of pieces of a question without spaces, and of passages found with them before filters apply
+        'pieces' => 60, 'piece_results' => 200,
+        // Passages compared in detail after the lists are merged
+        'merged' => 60,
     ],
 
     'import' => [
         'dataset' => env('DATASET_PATH', base_path('../dataset')),
         'parallel' => (int) env('IMPORT_PARALLEL', 3),
         'pdfium' => env('PDFIUM_LIBRARY', '/usr/local/lib/libpdfium.so'),
-        'max_file_bytes' => 50 * 1024 * 1024,
-        'max_pages' => 200,
-        'seconds_per_file' => 300,
-        'ocr_dpi' => 200,
-        // Length of a passage in characters
-        'passage' => ['max' => 1600, 'min' => 60],
-        // Similarity from 0 to 1 from which two spellings count as the same
-        'similarity' => ['label' => 0.93, 'label_in_scan' => 0.72, 'supplier' => 0.82, 'product' => 0.8],
+        'max_file_bytes' => (int) env('IMPORT_MAX_FILE_MB', 50) * 1024 * 1024,
+        // Word and Excel files are compressed; this is their size after unpacking.
+        'max_unpacked_bytes' => (int) env('IMPORT_MAX_UNPACKED_MB', 300) * 1024 * 1024,
+        'max_table_rows' => (int) env('IMPORT_MAX_TABLE_ROWS', 20000),
+        'max_pages' => (int) env('IMPORT_MAX_PAGES', 200),
+        'seconds_per_file' => (int) env('IMPORT_MAX_SECONDS_PER_FILE', 300),
         // Increase after a change in how files are read; all documents are then imported again.
         'version' => 2,
     ],
+
+    'interface' => [
+        // Rows per page of the lists, and conversations in the menu
+        'rows' => 50, 'conversations' => 50,
+        // Documents shown under one step of the agent
+        'step_documents' => 10,
+        // An answer is sent in parts of this length after it was checked.
+        'stream_chars' => 60,
+        'file_cache_seconds' => 600,
+        'comment_chars' => 2000,
+    ],
+
+    // Excel files of the findings are deleted after this time.
+    'export_hours' => (int) env('EXPORT_KEEP_HOURS', 24),
 
     // Everything that exists only in this installation, in the order in which it can be restored. The rest is rebuilt from the repository.
     'backup_tables' => ['users', 'conversations', 'messages', 'citations', 'agent_runs', 'agent_steps', 'budget_periods', 'budget_reservations', 'usage_counters', 'findings', 'finding_evidence'],

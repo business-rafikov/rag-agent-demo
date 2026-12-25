@@ -3,6 +3,7 @@
 namespace App\Ai;
 
 use App\Languages\Language;
+use Illuminate\Support\Facades\File;
 use Laravel\Ai\Attributes\CacheInstructions;
 use Laravel\Ai\Attributes\CacheMessages;
 use Laravel\Ai\Attributes\CacheToolDefinitions;
@@ -26,7 +27,7 @@ class Auditor implements Agent, Conversational, HasMiddleware, HasProviderOption
 
     public function instructions(): string
     {
-        return strtr(file_get_contents(resource_path('prompts/agent.md')), [
+        return strtr(File::get(resource_path('prompts/agent.md')), [
             '{company}' => config('company.name'), '{language}' => Language::names()[$this->run->language], '{steps}' => (string) $this->maxSteps(),
         ]);
     }

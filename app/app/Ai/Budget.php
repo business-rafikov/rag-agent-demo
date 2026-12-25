@@ -13,6 +13,9 @@ use Laravel\Ai\Responses\Data\TextUsage;
  */
 final class Budget
 {
+    /** Prices are per million tokens. This is the unit of the prices, not a setting. */
+    private const PRICED_TOKENS = 1_000_000;
+
     public function __construct(private Connector $connector) {}
 
     public function cost(TextUsage $usage): float
@@ -20,7 +23,7 @@ final class Budget
         $prices = $this->connector->prices();
 
         return (max(0, $usage->uncachedInputTokens()) * $prices['input'] + $usage->outputTokens * $prices['output']
-            + ($usage->cacheReadInputTokens ?? 0) * $prices['cache_read'] + ($usage->cacheWriteInputTokens ?? 0) * $prices['cache_write']) / 1_000_000;
+            + ($usage->cacheReadInputTokens ?? 0) * $prices['cache_read'] + ($usage->cacheWriteInputTokens ?? 0) * $prices['cache_write']) / self::PRICED_TOKENS;
     }
 
     /** The highest possible price of input: all of it could be written to the cache. */
@@ -28,7 +31,7 @@ final class Budget
     {
         $prices = $this->connector->prices();
 
-        return $tokens * max($prices['input'], $prices['cache_write']) / 1_000_000;
+        return $tokens * max($prices['input'], $prices['cache_write']) / self::PRICED_TOKENS;
     }
 
     /** Reservations left open by a crash count as spent. */

@@ -90,7 +90,7 @@ final class Run
     /** @param list<int> $ids */
     private function documents(array $ids): array
     {
-        return DB::table('docs.documents')->whereIn('id', array_slice($ids, 0, 10))->get(['id', 'path'])->all();
+        return DB::table('docs.documents')->whereIn('id', array_slice($ids, 0, config('demo.interface.step_documents')))->get(['id', 'path'])->all();
     }
 
     private function short(array $input): array
