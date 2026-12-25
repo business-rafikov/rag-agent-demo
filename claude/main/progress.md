@@ -5,7 +5,7 @@
 **Finished:** environment check, version check, database comparison, architecture, schema, limits, cost estimate, hosting options.
 
 **Open problems**
-- Network access to Voyage, Hugging Face and Debian packages: see dev/environment.md
+- BGE-M3 model files are still blocked (needed in stage 4): see dev/environment.md
 - No Anthropic or Voyage API key configured (needed from stage 3)
 - OCR quality, BGE-M3 speed and real cost per question are not measured yet
 

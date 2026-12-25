@@ -7,9 +7,9 @@
 | Push to `main` | Allowed: branch unprotected, dry run succeeded |
 | Docker Hub, Packagist, npm, PyPI, GitHub | Reachable |
 | Claude API | Reachable; no API key configured |
-| Voyage API | Blocked by network settings; no API key |
-| Hugging Face (BGE-M3 download) | Blocked by network settings |
-| deb.debian.org (OCR and fonts in images) | Blocked by network settings, image build fails |
+| Voyage API | Reachable since the owner allowed it; no API key configured |
+| Debian packages | Reachable since the owner allowed it. Test image built with Tesseract 5.5.0 and all 7 languages |
+| Hugging Face (BGE-M3) | Site reachable, but the model files come from `us.aws.cdn.hf.co`, which is still blocked. Needed in stage 4 |
 | Storage | Temporary: only pushed work survives |
 
 - Image builds need `--network=host` plus the proxy address and CA certificate as build input. These must stay optional, so that `docker compose up` works unchanged on a normal machine.
