@@ -60,7 +60,7 @@ Exact dependency versions are fixed by lock files.
 3. Merge by reciprocal rank fusion, then prefer the version valid on the relevant date and flag conflicts.
 
 - Vector search uses exact comparison when any filter is set, and the vector index only without filters. Reason and measurements: [../decisions/001-database.md](../decisions/001-database.md).
-- Chinese and Khmer keyword search uses Mroonga, Amharic uses our own preparation: [../features/language-search.md](../features/language-search.md).
+- Keyword search in Asian spaceless languages (Chinese, Khmer) uses Mroonga, Amharic uses our own preparation: [../features/language-search.md](../features/language-search.md).
 
 ## Citations
 

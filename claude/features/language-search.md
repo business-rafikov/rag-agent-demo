@@ -4,15 +4,15 @@ Status: design, not built. Decision and test results: [../decisions/004-language
 
 | Text | Index | Table engine |
 |---|---|---|
-| Chinese, Khmer | Mroonga, tokenizer `TokenBigramSplitSymbolAlphaDigit` | Mroonga |
+| Asian spaceless: Chinese, Khmer | Mroonga, tokenizer `TokenBigramSplitSymbolAlphaDigit` | Mroonga |
 | Amharic | Our prepared columns, FULLTEXT | InnoDB |
 | All others | Plain FULLTEXT | InnoDB |
 
 A passage goes into every index whose script it contains, so mixed documents need no language detection. The original text is never changed; citations are checked against it.
 
-## Chinese and Khmer: Mroonga
+## Asian spaceless languages (Chinese, Khmer): Mroonga
 
-- The text is copied unchanged into the table `search_ngram` with its passage ID. The name describes the method, not the languages: others written without spaces, such as Japanese, Thai, Lao or Burmese, could use the same table after a test. Queries are sent as phrases, so characters must be adjacent.
+- The text is copied unchanged into the table `search_asian_spaceless` with its passage ID. "Asian spaceless" means Asian languages written without spaces between words. Others, such as Japanese, Thai, Lao or Burmese, could use the same table after a test. Queries are sent as phrases, so characters must be adjacent.
 - Mroonga does not roll back. Therefore the import commits the InnoDB data first and writes the Mroonga row afterwards. Searches join to the passages table, so leftover rows never appear.
 - A check after each import compares both tables; a command rebuilds the Mroonga table from the passages.
 - Known limit: 和服 (kimono) is also found inside 产品**和服**务 (products and services).
