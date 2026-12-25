@@ -2,6 +2,7 @@
 
 | Date | Approved by owner |
 |---|---|
+| 2026-12-25 | All coding rules are in [coding.md](coding.md) only; CLAUDE.md points to it. New rules: at most 3 nested levels, modern PHP and Vue standards |
 | 2026-12-25 | Two MUST rules added to CLAUDE.md: enums for fixed lists of values; Laravel's own classes instead of raw SQL |
 | 2026-12-25 | Lists such as languages and AI providers are kept once, in configuration files. Languages that need their own code have a separate folder |
 | 2026-12-25 | Limits and other numbers are settings: `.env` with a default in the PHP configuration. Ready-made Laravel functions are used instead of own code |

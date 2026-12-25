@@ -1,0 +1,46 @@
+# Coding rules
+
+The only place for coding rules. They come from the owner and apply to all code: app, frontend, generator, tests and evaluation scripts. Other documents may link here but must not repeat a rule.
+
+## Style
+
+- **MUST** follow modern coding standards.
+  - PHP: PER Coding Style (the successor of PSR-12), strict types in every file, typed parameters, results and constants, current PHP features.
+  - Vue: the official style guide, Composition API with `<script setup>`, props with type and `required` or a default, shared logic in composables.
+- **MUST** keep methods flat: at most 3 nested levels of `if`, `for`, `foreach`, `while`, `switch` or `try` in one method. Deeper levels become methods of their own.
+- **NEVER** pack unreadable text into one line or constant. Long definitions get one item per line, grouped.
+
+## Lists and settings
+
+- **MUST** use enums (`app/app/Enums/`) for fixed lists of values that the code decides on, such as statuses, types, roles and kinds.
+- **NEVER** use constants or repeated text values for such lists.
+- **MUST** keep everything that may change in `app/config/`: languages, scripts, AI providers, addresses (URLs), words on forms, and the structure of file formats such as XML.
+- **MUST** keep each list in one place only. Other code reads it from there.
+- **NEVER** hard-code such lists, addresses or codes in business logic.
+- **MUST** set limits, waiting times and other numbers in `.env`, with a default value in the PHP configuration. Exception: measured values for reading documents are only in `app/config/reading.php`, because changing one needs a new import and a new check.
+- **NEVER** leave magic numbers in the code.
+
+## Languages
+
+- **MUST** describe a language in `app/config/languages.php`.
+- **MUST** put code for one language, or for a group of similar languages, into a handler class in `app/app/Languages/`; a class for a single exceptional language goes into `app/app/Languages/Custom/`.
+- **NEVER** write language-specific code, letters or patterns in general code such as search, import or OCR.
+
+## Laravel
+
+- **MUST** use Laravel's own classes for standard database operations: the schema builder in migrations, the query builder elsewhere.
+- **NEVER** use raw SQL where Laravel has a method. Where it has none, a comment says why raw SQL is needed.
+- **MUST** use ready-made functions of Laravel, PHP or an installed library, such as `e()`, `Str::password()` and `File`.
+- **NEVER** write own code for what they already do.
+
+## How the rules are checked
+
+| Check | Rules |
+|---|---|
+| Pint (`app/pint.json`) | PHP style |
+| PHPStan with Larastan (`app/phpstan.neon`) | Types, unknown methods |
+| `CodeRulesTest` | Nested levels in PHP |
+| ESLint and Prettier (`app/frontend`) | Vue and JavaScript style, nested levels |
+| `ConfigurationTest` | Every language and provider works from its entry in the configuration; the browser uses the same enum values |
+
+Commands: [../dev/tests.md](../dev/tests.md). The other rules cannot be checked by a program and are checked by reading.

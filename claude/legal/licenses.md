@@ -13,6 +13,14 @@ Rule: see "Licensing and legal" in CLAUDE.md. Checked 2026-12-25 from package da
 | Nette packages (used by Laravel) | BSD-3-Clause or GPL; we use them under BSD-3-Clause |
 | All other PHP packages in `composer.lock` | MIT, BSD-2-Clause, BSD-3-Clause or Apache-2.0, checked by script |
 
+## Development only, not part of the app
+
+| Component | Licence |
+|---|---|
+| Pint, PHPStan, Larastan, iamcal/sql-parser | MIT |
+| PHPUnit | BSD-3-Clause |
+| ESLint, its Vue plugin, Prettier and their helper packages | MIT, ISC, BSD, Apache-2.0, BlueOak-1.0.0 |
+
 ## Separate programs, models and fonts
 
 | Component | Licence |

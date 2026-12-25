@@ -27,20 +27,22 @@ No Python anywhere: see [../decisions/005-php-only.md](../decisions/005-php-only
 
 ## Where lists and settings are kept
 
-Each list exists once. Values that somebody may want to change are in `app/config/`; fixed values that the code decides on are enums in `app/app/Enums/`.
+Rules for this: [coding.md](coding.md).
 
 | File in `app/config/` | Content |
 |---|---|
 | `providers.php` | AI systems: code, address and behaviour of each. How to add one: [ai.md](ai.md) |
-| `languages.php` | Languages: name, script, direction, OCR model, keyword index, fixed messages. How to add one: [../i18n/languages.md](../i18n/languages.md) |
+| `languages.php` | Languages: name, script, direction, OCR model, class for keyword search, own number and date marks, fixed messages. How to add one: [../i18n/languages.md](../i18n/languages.md) |
 | `forms.php` | Words on business forms, by which the import finds numbers, dates and totals |
-| `reading.php` | Thresholds for recognising text, tables and values. Measured on the sample, so not in `.env`: a change needs a new import and a new check |
+| `formats.php` | Structure of Word files and electronic invoices: names of XML elements and attributes |
+| `reading.php` | Thresholds for recognising text, tables and values. Measured on the sample |
 | `documents.php` | Which folder of `dataset/` contains which document type |
 | `company.php` | Company name, currency, prefixes of order and delivery note numbers |
 | `agent.php` | Tools of the agent, and the tables it may read |
-| `demo.php` | Limits, budgets, search weights, import settings. Limits, waiting times and budgets come from `.env`, with the default value here |
+| `demo.php` | Limits, budgets, search weights, import settings. |
 
-- **`app/app/Languages/`** reads the language list. **`app/app/Languages/Custom/`** contains languages that need their own code, now only Amharic. Laravel has no fixed place for this, so it is a folder of our own.
+- **`app/app/Languages/`** reads the language list. `Keywords/` contains one class per kind of keyword search, `Custom/` classes for a single language, now only Amharic. `LanguageServiceProvider` creates the classes named in the configuration, which is Laravel's usual way for exchangeable parts. Search and import only loop over them and know no language.
+- **`app/app/Import/Readers/`** contains one class per file format.
 - The browser receives all names and labels from the backend. Its short copy of the enum values (`app/frontend/src/enums.js`) is compared with the PHP enums by a test.
 
 ## Pinned versions (checked 2026-12-25)

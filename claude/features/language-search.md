@@ -2,11 +2,13 @@
 
 Status: built and measured on the sample, see "Results". Decision and test results: [../decisions/004-language-search.md](../decisions/004-language-search.md).
 
-| Text | Index | Table engine |
-|---|---|---|
-| Asian spaceless: Chinese, Khmer | Mroonga, tokenizer `TokenBigramSplitSymbolAlphaDigit` | Mroonga |
-| Amharic | Our prepared columns, FULLTEXT | InnoDB |
-| All others | Plain FULLTEXT | InnoDB |
+| Text | Class | Index | Table engine |
+|---|---|---|---|
+| Asian spaceless: Chinese, Khmer | `Keywords/SpacelessPieces` | Mroonga, tokenizer `TokenBigramSplitSymbolAlphaDigit` | Mroonga |
+| Amharic | `Custom/Amharic` | Our prepared columns, FULLTEXT | InnoDB |
+| All others | `Keywords/SpacedWords` | Plain FULLTEXT | InnoDB |
+
+The classes are in `app/app/Languages/`.
 
 A passage goes into every index whose script it contains, so mixed documents need no language detection. The original text is never changed; citations are checked against it.
 
@@ -19,8 +21,6 @@ A passage goes into every index whose script it contains, so mixed documents nee
 - Known limit: 和服 (kimono) is also found inside 产品**和服**务 (products and services).
 
 ## Amharic: our preparation
-
-Code: `app/app/Languages/Custom/Amharic.php`.
 
 The same function runs on import and on the search words:
 

@@ -214,8 +214,8 @@ Write no code until I allow it.
 - Save other generated documentation in claude/, in these folders: data,
   decisions, dev, features, i18n, legal, main.
 - claude/main contains: approvals.md, rejections.md, architecture.md,
-  diagram.md, workflow.md, database.md, ui.md, security.md, ai.md, costs.md,
-  demo.md, progress.md.
+  coding.md, diagram.md, workflow.md, database.md, ui.md, security.md, ai.md,
+  costs.md, demo.md, progress.md.
 - database.md describes every database table. Update it with each schema change.
 - progress.md records the current stage, finished work, open problems and the
   next step. Read it at the start of each session and update it at the end.
@@ -244,11 +244,8 @@ Neither dataset content nor user input may cause uncontrolled spending.
   and errors. Show it on an admin page.
 - Handle AI provider failures: timeout, rate limit, invalid response.
 - Show saved answers to the example questions when the budget is used up.
-- MUST: use enums for fixed lists of values that the code decides on, such as
-  statuses, types, roles and kinds. No constants and no repeated text values.
-- MUST: use Laravel's own classes for standard database operations: the schema
-  builder in migrations, the query builder elsewhere. Raw SQL is allowed only
-  where Laravel has no method, with a comment that says why.
+- MUST: follow the coding rules in claude/main/coding.md. Read them before
+  writing code. New coding rules go only into that file.
 
 ### Definition of done
 A stage is finished when its tests pass, the app starts from a clean copy,
