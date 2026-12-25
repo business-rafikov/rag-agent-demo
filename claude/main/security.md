@@ -39,7 +39,7 @@ The default model (Claude Opus 5.6) requires that the provider keeps data for 30
 
 ## Access
 
-- `query_database` uses its own MariaDB account: SELECT on listed views only, one parsed SELECT per call, row limit, statement time limit. It cannot read `app`.
+- `query_database` is the agent's tool for questions about records, such as "Which cash payments have no matching ledger record?". The AI model writes an SQL query, the backend checks and runs it, and the model gets the rows back. It uses its own MariaDB account: SELECT on listed views only, one parsed SELECT per call, row limit, statement time limit. It cannot read `app`.
 - `evaluation/` and `generator/` are excluded by `.dockerignore` and never mounted. A test checks that neither exists in the containers.
 - API keys exist only in the backend environment. No key is committed.
 - Users are created by a command; there is no registration.
