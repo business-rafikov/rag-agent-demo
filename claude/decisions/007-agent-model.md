@@ -1,8 +1,10 @@
-# 007: AI model for the agent
+# 007: AI connector and agent model
 
-**Proposal: Gemma 4 E4B (Google, Apache-2.0) as the free local test model, run in Ollama next to BGE-M3.** The agent does not depend on one provider; a paid API can replace the model through `.env`: [../main/ai.md](../main/ai.md).
+**Decided by the owner on 2026-12-25:** a generic connector that can switch between AI systems, with Claude as the default setting. Claude is not used in tests for now. How it works: [../main/ai.md](../main/ai.md).
 
-## Test (2026-12-25)
+If a free model is wanted, Gemma 4 E4B (Google, Apache-2.0) did best in the test below. It used about 5 GB of memory.
+
+## Test of free models (2026-12-25)
 
 Six short questions with invented documents and four simple tools: an overcharge in English, Khmer and Amharic, unpaid overtime in Russian, a question without an answer in French, and an email with a hidden instruction in Arabic. 4 CPUs, no GPU, compressed models (Q4_K_M). Second round: the system prompt also names the answer language and tells the model to always open the contract.
 
@@ -23,7 +25,7 @@ Six short questions with invented documents and four simple tools: an overcharge
 
 | Option | Licence | Assessment |
 |---|---|---|
-| **laravel/ai 1.7.0** | MIT | Made by Laravel, supports Ollama and Claude, has fake replies for tests and a hook before every model call for our budget check |
+| **laravel/ai 1.7.0** | MIT | Made by Laravel, supports many paid and local AI systems, has fake replies for tests and a hook before every model call for our budget check |
 | Neuron AI 4.1, Prism 0.103, LLPhant 1.10 | MIT | Usable alternatives, not needed |
 | Agent tools in Python, such as LangChain | | Excluded: PHP only |
 

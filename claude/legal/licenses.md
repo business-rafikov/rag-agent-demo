@@ -17,7 +17,7 @@ Rule: see "Licensing and legal" in CLAUDE.md. Checked 2026-12-25 from package da
 | Component | Licence |
 |---|---|
 | MariaDB server | GPL-2.0, exception approved by the owner |
-| Mroonga plugin | Reports itself as GPL. Runs inside MariaDB, so the MariaDB exception is applied to it; owner to confirm |
+| Mroonga plugin | Reports itself as GPL. Runs inside MariaDB, accepted by the owner under the same exception |
 | Tesseract and its language models | Apache-2.0 |
 | Ollama, with llama.cpp inside | MIT, confirmed from its source. The official Docker image also contains NVIDIA libraries under NVIDIA's own terms, so we build our own image without them |
 | BGE-M3 | MIT |
@@ -37,5 +37,5 @@ Rule: see "Licensing and legal" in CLAUDE.md. Checked 2026-12-25 from package da
 
 - The base Docker images contain standard Linux tools under GPL (for example the shell). They are separate programs and don't affect our code. If you ever pass on finished images instead of the Dockerfile, licence texts and source offers must go with them.
 - Docker Engine is open source. Docker Desktop is a commercial product that larger companies must pay for*.
-- A paid AI API such as Claude is an online service under its own terms, not code in the app.
+- A paid AI API is an online service under its own terms, not code in the app. This includes the default provider.
 - The dataset is invented by us. Names are checked for real namesakes before use.

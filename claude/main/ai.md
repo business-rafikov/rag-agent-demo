@@ -1,33 +1,53 @@
-# AI: agent and models
+# AI: connector, agent and models
 
-Status: specification, not built. Costs: [costs.md](costs.md). Limits: [security.md](security.md).
+Status: specification, not built. Costs: [costs.md](costs.md). Limits: [security.md](security.md). Tests and reasons: [../decisions/007-agent-model.md](../decisions/007-agent-model.md).
 
-## Models
+## Generic connector
 
-- **Agent:** any model that can use tools. Provider, model and key are set in `.env`; the code does not know which one is used.
-- **For testing: a free local model**, chosen in [../decisions/007-agent-model.md](../decisions/007-agent-model.md). A paid API such as Claude can replace it by changing `.env`.
-- **Embeddings:** BGE-M3, 1024 dimensions, local: [../decisions/006-embedding-models.md](../decisions/006-embedding-models.md). A change needs the owner's approval, because all vectors must be recomputed.
+The agent talks to one connector in the backend and does not know which AI system answers. Changing the system means changing `.env`, not code.
 
-| `.env` | Free local test | Claude later |
+| `.env` | Default | Meaning |
 |---|---|---|
-| `AI_PROVIDER` | `ollama` | `anthropic` |
-| `AI_MODEL` | name of the local model | name of the Claude model |
-| `AI_API_KEY` | empty | the key |
-| `AI_PRICE_INPUT`, `AI_PRICE_OUTPUT`, `AI_PRICE_CACHE_READ`, `AI_PRICE_CACHE_WRITE` | 0 | prices in $ per million tokens |
+| `AI_PROVIDER` | `anthropic` | Which AI system is used, see below |
+| `AI_MODEL` | `claude-opus-5-6` | Model name at that provider |
+| `AI_API_KEY` | empty | Key; not needed for local models |
+| `AI_BASE_URL` | empty | Address, only for local or compatible servers |
+| `AI_PRICE_INPUT` | 4.00 | $ per million tokens |
+| `AI_PRICE_OUTPUT` | 20.00 | $ per million tokens |
+| `AI_PRICE_CACHE_READ` | 0.20 | $ per million tokens |
+| `AI_PRICE_CACHE_WRITE` | 5.00 | $ per million tokens |
 
-If the provider is not local and a price is missing, the app refuses to make AI calls.
+| `AI_PROVIDER` | Connects to | Cost |
+|---|---|---|
+| `anthropic` (default) | Claude API | Paid |
+| `ollama` | Free models on the own computer | $0 |
+| `openai-compatible` | Any server or service with this common interface | Depends on the service |
+| `simulated` | Scripted replies, no AI | $0 |
+
+- Another system can be added as a new connector without touching the agent, tools or UI. The model must be able to use tools.
+- **A key is missing:** the app starts normally, makes no AI calls and shows saved answers to the example questions.
+- **A price is missing or invalid:** no calls to a paid provider. Prices must be changed together with the model.
+- There is no automatic switch to another provider, so nothing unexpected can cost money.
 
 ## Agent loop
 
-- Built on the Laravel AI SDK (`laravel/ai`, MIT). It supports Ollama, Anthropic and other providers, and replaces a separate Anthropic SDK.
-- Our own step in front of every model call checks the off switch, budget and repeated tool calls. The SDK's source has a hook for this; to be confirmed with a test when building.
-- The SDK's automatic switch to another provider stays off, so no unexpected provider can cost money.
+- Built on the Laravel AI SDK (`laravel/ai`, MIT), which already contains these connections.
+- Our own step before every model call checks the off switch, budget and repeated tool calls. The SDK's source has a hook for this; to be confirmed with a test when building.
+- The system prompt names the answer language and requires opening the contract before judging a price or payment. Both clearly improved the results of free models.
 - Handled outcomes: refusal (the topic is fraud, so false refusals are possible), output limit, invalid tool call, timeout, rate limit, provider down.
 - `save_finding` only creates a proposal. The record is saved when the user clicks approve; the model cannot do that.
 - Prompts and tool descriptions are kept in separate files, because each model may need changes.
 
-## Simulation mode
+## Embeddings
 
-- `AI_PROVIDER=simulated` replays scripted replies for the example questions. Used by automated tests and on computers too small for a local model.
-- Tools, search, database, citation checks, limits and cost accounting run for real.
-- Simulated answers are labelled in the UI and never counted in test results.
+- An embedding is a list of 1,024 numbers that describes the meaning of a text. Similar meanings give similar numbers, also across languages.
+- Model: BGE-M3, local and free: [../decisions/006-embedding-models.md](../decisions/006-embedding-models.md). It is independent of the agent's model.
+- Ollama is the program that runs BGE-M3, because PHP cannot run AI models itself. The same program can run a free agent model.
+- The computed embeddings are saved in `embeddings/`, compressed and in parts under 50 MB, with the model name and a hash of each passage. A new installation loads them and computes only what is missing.
+- Changing the embedding model needs the owner's approval, because everything must be recomputed.
+
+## Tests without a paid API
+
+- Automated tests use `simulated`. Tools, search, database, citation checks, limits and cost accounting run for real.
+- Real agent behaviour can be tried with a free local model through `ollama`.
+- Simulated answers are labelled in the UI and never counted in test results. Results always name the model used.

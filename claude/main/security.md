@@ -29,9 +29,13 @@ A local model costs $0, so the financial limits never trigger; the other limits 
 
 ## Limits to set in the providers' consoles
 
-Needed only when a paid provider is used:
+Needed only when a paid provider is used, whichever it is:
 
-- **Claude (Anthropic):** a separate workspace and key for this project with a monthly spend limit of $30 for the public demo ($150 during development), prepaid credits, auto-reload off.
+- a separate project or workspace and key for this app
+- a monthly spend limit: $30 for a public demo, $150 during development
+- prepaid credit, automatic top-up off
+
+The default model (Claude Opus 5.6) requires that the provider keeps data for 30 days. The documents are synthetic, but users' questions are included, so the UI says so.
 
 ## Access
 

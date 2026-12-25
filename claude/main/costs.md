@@ -6,36 +6,26 @@ All proposed costs are here; other documents link to this file. **Estimates; no 
 
 | Item | Cost |
 |---|---|
-| Development and tests with a local model | $0 |
-| The same with a paid API, one time | about $80 (range $50-150) with Claude Opus 5.6 |
+| Now: simulated replies, free local models, local embeddings | $0 |
+| Later: development and tests with the default paid model, one time | about $80 (range $50-150) |
 | Public demo (on hold), AI | at most $30 per month (hard limit) |
 | Public demo (on hold), server | about EUR 16-36 per month |
 | Databases and search engines | $0, all options are free to self-host |
 
-**Now: $0.** The agent is tested with a free local model, embeddings run locally, and there is no public server. The figures below apply only if a paid API replaces the local model; Claude is used as the example.
-
 ## AI prices, $ per million tokens
 
-| Model | Input | Cache write | Cache read | Output |
-|---|---|---|---|---|
-| Opus 5.6 | 4.00 | 5.00 | 0.20 | 20.00 |
-| Sonnet 5.6 | 2.00 | 2.50 | 0.10 | 10.00 |
-| Haiku 5.5 (prompt up to 100K) | 0.10 | 0.125 | 0.01 | 0.50 |
-| BGE-M3 (embeddings, local) | 0, but needs a larger server | | | |
+| Model | Input | Cache write | Cache read | Output | Typical cost per question |
+|---|---|---|---|---|---|
+| Default: Claude Opus 5.6 | 4.00 | 5.00 | 0.20 | 20.00 | $0.16 (0.10-0.30) |
+| Cheaper: Claude Sonnet 5.6 | 2.00 | 2.50 | 0.10 | 10.00 | $0.08 (0.05-0.15) |
+| Cheapest: Claude Haiku 5.5, prompt up to 100K | 0.10 | 0.125 | 0.01 | 0.50 | $0.004 (0.003-0.01) |
+| Any local model | 0 | 0 | 0 | 0 | $0 |
 
-## Per question
+Per question: 5 AI calls, 18K tokens written to cache, 37K read from cache, 3K output. Khmer, Hindi and Amharic usually need more tokens, so they fall in the upper part of the range.
 
-Assumes 5 AI calls, 18K tokens written to cache, 37K read from cache, 3K output.
+The default provider has no free tier. Its key is prepaid, with a minimum purchase of $5, and is not included in a Claude Pro subscription. Prices of other paid providers have not been checked.
 
-| Model | Typical | Expected range |
-|---|---|---|
-| Opus 5.6 | $0.16 | $0.10-0.30 |
-| Sonnet 5.6 | $0.08 | $0.05-0.15 |
-| Haiku 5.5 | $0.004 | $0.003-0.01 |
-
-Khmer, Hindi and Amharic usually need more tokens for the same text, so they fall in the upper part of the range. Token counts are measured in stage 3.
-
-## By stage, with Opus 5.6, once real runs start
+## By stage, once a paid model is used
 
 | Stage | Paid use | Estimate |
 |---|---|---|
@@ -46,15 +36,9 @@ Khmer, Hindi and Amharic usually need more tokens for the same text, so they fal
 | 6 | Manual checks | $3 |
 | 7 | 100 questions with and without RAG, grading, one development run | $27 |
 | 8 | Repeat of the tests; the index is built locally | $25 |
-| **Total** | | **about $80** |
+| **Total** | With the default model | **about $80** |
 
-Sonnet 5.6 would roughly halve this. Adding Amharic does not change the number of files or final questions, so the total stays within the range. Any run expected to exceed $5 needs approval first. The Claude API has no free tier; the minimum credit purchase is $5.
-
-## Claude subscription and API
-
-- If Claude is used, the app needs an API key from the Claude Console. It is billed separately; the Pro plan includes no API credit.
-- Development in Claude Code uses the Pro plan's own limits, not the API budget. Heavy stages may hit those limits and pause.
-- Max, Ultra and Team plans include monthly API credit ($100, $200, up to $500), which expires each billing cycle. It cannot be used for Claude Code.
+Any run expected to exceed $5 needs approval first.
 
 ## Hosting, per month
 
