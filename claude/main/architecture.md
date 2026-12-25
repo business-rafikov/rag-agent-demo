@@ -1,6 +1,6 @@
 # Architecture
 
-Status: specification, not built. Agent and models: [ai.md](ai.md). Costs: [costs.md](costs.md). Limits and access: [security.md](security.md). Database schema: [database.md](database.md). How the components work together: [workflow.md](workflow.md).
+Status: specification, not built. Agent and models: [ai.md](ai.md). Costs: [costs.md](costs.md). Limits and access: [security.md](security.md). Database schema: [database.md](database.md). How the components work together: [workflow.md](workflow.md). Diagram: [diagram.md](diagram.md).
 
 ## Components (Docker Compose)
 
@@ -13,12 +13,6 @@ Status: specification, not built. Agent and models: [ai.md](ai.md). Costs: [cost
 | models | Ollama (own CPU-only image) | Runs the embedding model, and a free agent model if one is chosen in `.env` |
 
 No Python anywhere: see [../decisions/005-php-only.md](../decisions/005-php-only.md). Everything runs inside Docker; nothing is installed on the computer itself. Chromium is only in a separate generator image, which is not needed to run the app. Licences: [../legal/licenses.md](../legal/licenses.md). AI connector and models: [ai.md](ai.md).
-
-## Diagram
-
-![Architecture diagram: browser, Docker services, AI system and repository folders](architecture.svg)
-
-Arrows show who talks to whom. The steps in order are in [workflow.md](workflow.md).
 
 ## Folders
 
