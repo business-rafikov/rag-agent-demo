@@ -13,6 +13,7 @@ docker compose -f compose.test.yaml down
 - `AgentTest`: answers, citations, invented sources, step limit, repeated calls, hidden instructions, findings.
 - `SpendingTest`: cost calculation, reservations, parallel requests, off switch, missing prices, provider failures.
 - `AccessTest`: login, rights of the database accounts, forbidden SQL, request limits, no access to the answer key.
+- `ConfigurationTest`: every language is complete and its OCR model installed; a new language or provider needs only configuration; the browser uses the same values as the enums.
 - `DocumentsTest`: import, search, highlighting, saved answers.
 
 Quality measurements are separate: [../../evaluation/README.md](../../evaluation/README.md).

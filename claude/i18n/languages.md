@@ -1,0 +1,15 @@
+# Adding a language
+
+The only list of languages is `app/config/languages.php`. Its first lines explain every setting.
+
+1. Add an entry there: name, script, direction, OCR model, keyword index and the two fixed messages ("not found", "refused").
+2. Choose the keyword index:
+   - `Words`: words are separated by spaces. This fits most languages.
+   - `Spaceless`: no spaces between words, as in Chinese, Khmer or Thai.
+   - `Custom`: the language needs its own code, as Amharic does. Write a class in `app/app/Languages/Custom/` that implements `CustomLanguage`, name it in the entry, and add its columns to the table `search_text` in a migration.
+3. Add the words used on forms to `app/config/forms.php`. Without them the documents can be searched, but numbers and totals are not read.
+4. Install the OCR model: add `tesseract-ocr-…` to `docker/app/Dockerfile`.
+5. Add the font to `app/frontend/src/main.js` and `style.css`, if Noto Sans does not contain the script.
+6. Increase `import.version` in `app/config/demo.php`, so that all documents are read again.
+
+The dataset generator is a separate program with its own list: `generator/data/languages.php`.

@@ -33,6 +33,8 @@ The agent talks to one connector in the backend and does not know which AI syste
 | `openai-compatible` | Any server or service with this common interface | Depends on the service |
 | `simulated` | Scripted replies, no AI | $0 |
 
+The list is in `app/config/providers.php`. **To add a provider,** add an entry there: its connection in the library laravel/ai, address, required settings, and whether it is free. No other code changes. A provider with an interface like OpenAI's needs no entry; use `openai-compatible` with `AI_BASE_URL`.
+
 **To use a free local model:** start the app, download a model that can use tools into the container `models`, set `AI_PROVIDER=ollama`, `AI_MODEL` and a longer `AI_TIMEOUT_SECONDS` in `.env`, then run `docker compose up -d` again. A 5 GB model needs about 8 GB of free memory. Model names are listed on ollama.com; check the licence of each model first.
 
 ```bash

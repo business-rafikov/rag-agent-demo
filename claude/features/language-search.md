@@ -20,6 +20,8 @@ A passage goes into every index whose script it contains, so mixed documents nee
 
 ## Amharic: our preparation
 
+Code: `app/app/Languages/Custom/Amharic.php`.
+
 The same function runs on import and on the search words:
 
 1. Normalise Unicode and remove invisible characters.
