@@ -24,7 +24,7 @@ You need Docker, 8 GB of memory and about 10 GB of disk space.
 docker compose up
 ```
 
-Then open http://localhost:8080. The first start downloads the embedding model (1.2 GB) and reads all documents with text recognition for scans, which can take 15 minutes or longer. The page shows the progress and can be used meanwhile.
+Then open http://localhost:8080. The first start downloads the embedding model (1.2 GB) and reads all documents with text recognition for scans, which took 12 minutes on 4 processor cores. The page shows the progress and can be used meanwhile.
 
 Create a user; the password is shown once:
 

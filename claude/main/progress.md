@@ -1,6 +1,6 @@
 # Progress
 
-**Current stage:** 7 and 8 in progress. The full dataset (3,063 files) is in the repository and its import is checked. Search embeddings are being computed; the 100 test questions have not been completed. README and `LICENSE` are drafted.
+**Current stage:** 7 and 8 in progress. The full dataset (3,063 files) is in the repository and its import is checked. Embeddings are saved and search is measured. The 100 test questions have not been completed. README and `LICENSE` are drafted.
 
 **Finished**
 - Stage 1: plan and all decisions
@@ -16,7 +16,7 @@
 |---|---|
 | Contracts, invoices (PDF), electronic invoices, delivery notes, price lists, rules, laws | all |
 | E-mails | 2,097 of 2,100 |
-| **Invoices as scans** | **2,037 of 2,288 (89%)**; one of the 154 files failed, corrected in the code but not yet imported again |
+| **Invoices as scans** | **2,046 of 2,288 (89%)** |
 
 **Open problems**
 - No paid AI model has been tried. The free model trial is in [../decisions/007-agent-model.md](../decisions/007-agent-model.md)
@@ -24,10 +24,10 @@
 - Scans: about one value in nine is wrong or missing. The page is always shown next to the answer, so it can be checked
 - No native speaker has checked any text, including the saved answers
 - Not tried on a computer other than the development environment, and the download of the embedding model at the first start (1.2 GB) could not be tried there
-- Search is not yet measured with the full dataset
+- Search finds a right document in the top 5 for 29 of 32 development questions: [../features/language-search.md](../features/language-search.md)
 
 **Asked for by the owner, to do at the very end**
 - `LICENSE` in the root: proprietary, all rights reserved, only for review (text given by the owner; adapted to this project)
 - README sections "Project status" (may be incomplete; legal status not verified) and "Licence", which links to `LICENSE`
 
-**Next step:** save the embeddings, measure search, run the 100 questions on the sample and on the full dataset, then add the results to the README.
+**Next step:** run the 100 questions on the sample and on the full dataset, then add the results to the README.
