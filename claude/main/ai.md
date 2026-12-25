@@ -6,7 +6,7 @@ Status: stage 1 proposal, waiting for approval. Costs: [costs.md](costs.md).
 
 - **Agent: Claude Opus 5.6** (`claude-opus-5-6`, set in .env), effort `medium`. In stage 5 it is compared with Sonnet 5.6 and Haiku 5.5 on development questions only.
 - Opus 5.6 requires 30-day data retention at Anthropic. The data is synthetic, but visitors' questions are included, so the UI will say so.
-- **Embeddings: BGE-M3** (1024 dimensions), run locally by Ollama: free, no key. First check in [../decisions/005-php-only.md](../decisions/005-php-only.md). The comparison with `voyage-4-large` waits for an API budget.
+- **Embeddings: BGE-M3** (1024 dimensions), run locally by Ollama: free, no key. Compared with five other open models in [../decisions/006-embedding-models.md](../decisions/006-embedding-models.md). `voyage-4-large` is not compared yet.
 
 ## Agent loop
 
