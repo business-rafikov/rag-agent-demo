@@ -15,7 +15,11 @@ docker run --rm --network rag-agent-demo_default -v "$PWD/evaluation:/evaluation
 
 ## Search
 
-`search_input.php` prints only the questions. They go to `php artisan demo:search --mode=all` (or `meaning`, `keywords`) in the worker, and `search.php` compares the results with the right documents. The app never receives the right answers.
+```bash
+sh evaluation/scripts/search.sh
+```
+
+It sends only the questions to the app and compares the results with the right documents afterwards. The app never receives the right answers.
 
 ## Embedding models
 
