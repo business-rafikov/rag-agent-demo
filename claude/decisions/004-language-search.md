@@ -57,4 +57,4 @@ How it will work: [../features/language-search.md](../features/language-search.m
 | Rollback | **Not supported:** the row stayed after a rollback |
 | Forced stop of the server | Data and index intact in one test |
 | Age | Bundled Mroonga 7.07 is an old release |
-| Processors | Tested on x86-64 only. MariaDB documents only x86-64, though Debian also ships ARM packages |
+| Processors | Tested on x86-64 only. MariaDB's repository also offers the package for ARM (not tested) |

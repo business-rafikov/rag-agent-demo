@@ -4,32 +4,31 @@ Status: stage 1 proposal, waiting for approval. Agent and models: [ai.md](ai.md)
 
 ## Components (Docker Compose)
 
-| Service | Image | Role | Runs on the public server |
-|---|---|---|---|
-| web | nginx | Static Vue build, proxy to app | yes |
-| app | php-fpm, Laravel | Login, API, agent loop, streamed answers (SSE) | yes |
-| worker | same image as app | Queue: import, embeddings, Excel export | yes, import disabled |
-| db | mariadb 12.3 plus Mroonga (own image) | All data, vectors, keyword index | yes |
-| extract | python | Text, tables, coordinates and OCR from files | no, import only |
-| embed | python, BGE-M3 | Only if BGE-M3 wins the comparison | only if chosen |
+| Service | Image | Role |
+|---|---|---|
+| web | nginx | Static Vue build, proxy to app |
+| app | php-fpm, Laravel | Login, API, agent loop, streamed answers (SSE) |
+| worker | same image as app, plus Poppler and Tesseract | Queue: file reading, OCR, embeddings, Excel export |
+| db | mariadb 12.3 plus Mroonga (own image) | All data, vectors, keyword index |
+| embed | ollama | Runs the BGE-M3 embedding model locally |
 
-Python is added to the stack because reading PDF coordinates, DOCX, XLSX and scans is far more reliable there than in PHP. It is never reachable from the browser.
+No Python anywhere: see [../decisions/005-php-only.md](../decisions/005-php-only.md). Without an AI key the app runs in simulation mode: [ai.md](ai.md).
 
 ```mermaid
 flowchart LR
   B[Browser: Vue] -->|HTTPS, SSE| W[nginx] --> A[Laravel app]
   A -->|budget check, then call| C[Claude API]
-  A -->|query embedding| E[Voyage API or local BGE-M3]
+  A -->|query embedding| E[Ollama: BGE-M3]
   A --> D[(MariaDB)]
-  F[dataset/ read-only] --> X[extract: parse + OCR] --> Q[worker: chunk, embed] --> D
+  F[dataset/ read-only] --> Q[worker: read, OCR, chunk, embed] --> D
   G[generator/] --> F
   G --> K[evaluation/ answer key: never mounted or copied into images]
 ```
 
 ## Folders
 
-- `app/` Laravel and Vue; `extract/` Python service; `docker/` images and config
-- `generator/` seeded dataset generator. It knows the planted errors, so it is kept out of every image, like `evaluation/`.
+- `app/` Laravel and Vue; `docker/` images and config
+- `generator/` seeded dataset generator, in PHP. It knows the planted errors, so it is kept out of every image, like `evaluation/`.
 - `dataset/`, `evaluation/`, `claude/` as defined in CLAUDE.md
 
 ## Pinned versions (checked 2026-12-25)
@@ -42,11 +41,13 @@ flowchart LR
 | MariaDB | 12.3.4 | Current LTS, supported until June 2029. 13.x is not LTS |
 | Node (build only) | 24.24.0 | |
 | nginx | 1.30.9 | Stable branch |
-| Python | 3.13.18 | |
+| Ollama | 0.40.26 | Embeddings only |
+| phpoffice/phpword, phpspreadsheet | 1.4.0, 5.13.0 | DOCX, XLSX |
+| zbateson/mail-mime-parser | 4.0.9 | .eml |
 | anthropic-ai/sdk (PHP) | 1.25.0 | |
 | pdfjs-dist | 6.5.438 | PDF view with highlights |
 
-Exact dependency versions are fixed by lock files. PyMuPDF is avoided because of its AGPL licence; Poppler and pdfplumber are used instead.
+Exact dependency versions are fixed by lock files.
 
 ## Database schema
 

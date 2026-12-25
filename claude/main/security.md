@@ -35,5 +35,5 @@ Status: stage 1 proposal, waiting for approval.
 ## Hostile documents
 
 - Document text goes to the model only as tool results, marked as untrusted data. No tool can change records, send anything or fetch a URL.
-- Files are parsed only in the import container, with size, page and time limits. HTML and Markdown are sanitised before display.
+- Files are parsed only in the worker container, with size, page and time limits. HTML and Markdown are sanitised before display.
 - Five planted documents with hidden instructions are part of the tests.
