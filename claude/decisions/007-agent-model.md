@@ -2,7 +2,7 @@
 
 **Decided by the owner on 2026-12-25:** a generic connector that can switch between AI systems, with Claude as the default setting. Claude is not used in tests for now. How it works: [../main/ai.md](../main/ai.md).
 
-If a free model is wanted, Gemma 4 E4B (Google, Apache-2.0) did best in the test below. It used about 5 GB of memory.
+**Conclusion on free models (2026-12-25):** a small free model on a computer without a graphics card is not good enough to answer the questions of an auditor. It is useful only to see how the app works. The free model for search, BGE-M3, works well and stays. Further tests with models were stopped by the owner. Of the small models, Gemma 4 E4B (Google, Apache-2.0) did best; it uses about 5 GB of memory.
 
 ## Test of free models (2026-12-25)
 
@@ -23,7 +23,7 @@ Six short questions with invented documents and four simple tools: an overcharge
 
 ## Trial in the finished app (2026-12-25)
 
-Gemma 4 E4B through `ollama`, 4 CPUs, no graphics card, 6 questions on the sample. Too few for a score; the measured test is stage 7.
+Gemma 4 E4B through `ollama`, 4 CPUs, no graphics card, 6 questions on the sample. Too few for a score.
 
 | Question | Result | Time |
 |---|---|---|
@@ -37,6 +37,30 @@ Gemma 4 E4B through `ollama`, 4 CPUs, no graphics card, 6 questions on the sampl
 - Usable to try the app for free, but slow and weak with the database. It is unlikely to reach the pass marks.
 - The trial found errors in the app that scripted replies had not shown. Corrected, with new tests: every database query failed; the context setting did not reach `ollama`, so answers were cut off; a short refusal looked like a failure; "not found" is now accepted only after a search that worked.
 - The prompt and these corrections were changed after the trial, and the questions were not repeated, except the first.
+
+## Part of the final test (2026-12-25)
+
+The run of the 100 test questions was stopped by the owner, because the first answers were too weak and too slow. All questions answered so far ask for a list of problems, which is the hardest kind. **Questions for one fact, and questions without an answer, were not tested.**
+
+| Gemma 4 E4B, 4 CPUs, no graphics card | Full dataset | Sample |
+|---|---|---|
+| Questions answered | 11 of 100 | 12 of 100 |
+| Correct and complete lists | 1 | 2 |
+| Planted problems found, each question counted | 8 of 100 | 3 of 22 |
+| Wrongly reported | 99 of 107 reported, nearly all in one answer | 0 of 3 |
+| Citations that are valid | 1 of 43 | 20 of 28 |
+| Average time per question | 142 s | 128 s, partly while other programs were running |
+
+Compared by code; the answers are in `evaluation/results/`. The system was not changed because of these questions.
+
+What went wrong:
+
+- **Database:** it invented names of tables and columns, and often did not recover from the error message.
+- **Too early an end:** it asked the user a question back, or explained what should be done instead of doing it.
+- **Long lists:** it took a list of 100 rows for a list of problems, without checking them.
+- **Sources:** it rarely gave any, or gave invented ones. The app removed these and marked the answers as "no source could be verified".
+
+What this does not show: larger free models on a computer with a graphics card, and paid models. Both can be used without a change of the code. The cheapest next step would be a small paid model: [../main/costs.md](../main/costs.md).
 
 ## Framework: Laravel AI SDK
 

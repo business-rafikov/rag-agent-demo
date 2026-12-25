@@ -1,6 +1,6 @@
 # Progress
 
-**Current stage:** 7 and 8 in progress. The full dataset (3,063 files) is in the repository and its import is checked. Embeddings are saved and search is measured. The 100 test questions have not been completed. README and `LICENSE` are drafted.
+**Current stage:** all stages are built, and the full dataset (3,063 files) is in use. The final test with AI models was stopped by the owner after 11 questions and is open.
 
 **Finished**
 - Stage 1: plan and all decisions
@@ -9,6 +9,9 @@
 - Stage 4: import, OCR and search, measured: [../features/language-search.md](../features/language-search.md), [../decisions/006-embedding-models.md](../decisions/006-embedding-models.md)
 - Stage 5: agent with six tools and a check of every citation: [ai.md](ai.md)
 - Stage 6: user interface: [ui.md](ui.md)
+- Stage 7: 100 test questions and the scoring are ready; the test itself is open
+- Stage 8: full dataset, imported and measured, without the repeat of the 100 questions
+- Stage 9: README, `LICENSE` and updated documents
 
 **Values read during import, compared with the correct ones (3,063 files)**
 
@@ -20,14 +23,10 @@
 
 **Open problems**
 - No paid AI model has been tried. The free model trial is in [../decisions/007-agent-model.md](../decisions/007-agent-model.md)
-- The pass marks are not measured yet; this is stage 7
+- **The pass marks are not measured.** The 100 test questions are ready and checked, but only 11 were answered, by a free model, with 1 correct
 - Scans: about one value in nine is wrong or missing. The page is always shown next to the answer, so it can be checked
 - No native speaker has checked any text, including the saved answers
 - Not tried on a computer other than the development environment, and the download of the embedding model at the first start (1.2 GB) could not be tried there
 - Search finds a right document in the top 5 for 29 of 32 development questions: [../features/language-search.md](../features/language-search.md)
 
-**Asked for by the owner, to do at the very end**
-- `LICENSE` in the root: proprietary, all rights reserved, only for review (text given by the owner; adapted to this project)
-- README sections "Project status" (may be incomplete; legal status not verified) and "Licence", which links to `LICENSE`
-
-**Next step:** run the 100 questions on the sample and on the full dataset, then add the results to the README.
+**Next step:** when there is a budget, run the 100 questions with a paid model, starting with a cheap one ([costs.md](costs.md)), and add the results to the README. Commands: [../../evaluation/README.md](../../evaluation/README.md).

@@ -2,6 +2,7 @@
 
 | Date | Approved by owner |
 |---|---|
+| 2026-12-25 | Conclusions on free models are documented; no further tests with AI models for now |
 | 2026-12-25 | `LICENSE` (proprietary, for review only) and the README sections "Project status" and "Licence" |
 | 2026-12-25 | Code and security audits are repeated until nothing is found, fixes without asking. After that stages 7, 8 (full dataset) and 9 may be completed without further confirmation |
 | 2026-12-25 | All coding rules are in [coding.md](coding.md) only; CLAUDE.md points to it. New rules: at most 3 nested levels, modern PHP and Vue standards |
