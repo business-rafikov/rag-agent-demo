@@ -35,11 +35,7 @@ The test is small: it separates "works" from "does not work", not good from very
 | Percona Server for MySQL | Vector index is only a technical preview |
 | BGE-M3 sparse vectors instead of keyword search | Possible later; depends on the embedding choice |
 
-## How our preparation works
-
-- **Chinese and Khmer:** index every character (Khmer: character cluster) and every neighbouring pair.
-- **Amharic:** index whole words, and additionally pairs of consonants with vowels and spelling variants removed. Word endings change the last letter (ደረሰኝ, ደረሰኙ), which defeats ordinary search. Whole-word matches rank above consonant matches.
-- About 100 lines of PHP, run on import and on each query, with its own tests. It works the same on PostgreSQL.
+How the preparation works: [../features/language-search.md](../features/language-search.md).
 
 ## Check on independent text (Universal Declaration of Human Rights, 300 words per language)
 
