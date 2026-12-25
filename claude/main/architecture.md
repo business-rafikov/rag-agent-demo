@@ -43,7 +43,7 @@ flowchart LR
 | PHP | 8.5.14 | 8.6.1 exists but is new; move when all packages support it |
 | Vue / Vite | 3.5.48 / 8.4.6 | |
 | MariaDB | 12.3.4 | Current LTS, supported until June 2029. 13.x is not LTS |
-| Node (build only) | 24.24.0 | |
+| Node (build only) | 24.24.0 | Runs Vite, which turns the Vue source code into the JavaScript and CSS files that nginx serves to the browser. Used only while the Docker image is built; not part of the running app |
 | nginx | 1.30.9 | Stable branch |
 | Ollama | 0.40.26 | Embeddings, optional local agent model |
 | phpoffice/phpword, phpspreadsheet | 1.4.0, 5.13.0 | DOCX, XLSX |
