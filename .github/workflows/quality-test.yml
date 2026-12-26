@@ -5,10 +5,20 @@ on:
   workflow_dispatch:
     inputs:
       questions:
-        description: Number of test questions
+        description: Highest number of questions
         type: choice
-        options: ["5", "100"]
-        default: "5"
+        options: ["5", "40", "100"]
+        default: "40"
+      question_set:
+        description: Development questions, or the final test
+        type: choice
+        options: [development, test]
+        default: development
+      model:
+        description: AI model of Claude
+        type: choice
+        options: [haiku, sonnet]
+        default: haiku
 
 permissions:
   contents: write
@@ -22,6 +32,9 @@ jobs:
     timeout-minutes: 300
     env:
       QUESTIONS: ${{ inputs.questions }}
+      QUESTION_SET: ${{ inputs.question_set }}
+      MODEL: ${{ inputs.model }}
+      RESULT: ${{ inputs.model }}_${{ inputs.question_set }}_${{ github.run_number }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -32,15 +45,20 @@ jobs:
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
         run: |
           if [ -z "$AI_API_KEY" ]; then echo "::error::The secret AI_API_KEY is missing"; exit 1; fi
+          # Prices in USD per million tokens: claude/main/costs.md
+          case $MODEL in
+            haiku) id=claude-haiku-5-5 input=0.10 output=0.50 read=0.01 write=0.125 ;;
+            sonnet) id=claude-sonnet-5-6 input=2.00 output=10.00 read=0.10 write=2.50 ;;
+          esac
           umask 077
           cat > .env <<END
           AI_PROVIDER=anthropic
-          AI_MODEL=claude-haiku-5-5
+          AI_MODEL=$id
           AI_API_KEY=$AI_API_KEY
-          AI_PRICE_INPUT=0.10
-          AI_PRICE_OUTPUT=0.50
-          AI_PRICE_CACHE_READ=0.01
-          AI_PRICE_CACHE_WRITE=0.125
+          AI_PRICE_INPUT=$input
+          AI_PRICE_OUTPUT=$output
+          AI_PRICE_CACHE_READ=$read
+          AI_PRICE_CACHE_WRITE=$write
           AI_DAILY_BUDGET_USD=4
           AI_MONTHLY_BUDGET_USD=4
           IMPORT_PARALLEL=2
@@ -58,20 +76,19 @@ jobs:
           until docker compose logs worker | grep -q "Import finished"; do sleep 15; done
           docker compose logs --tail 5 worker
 
-      - name: Ask with documents
-        run: sh evaluation/scripts/answers.sh haiku rag-agent-demo
-
-      - name: Ask without documents
-        run: sh evaluation/scripts/answers.sh haiku_without_documents rag-agent-demo --without-documents
+      - name: Ask the questions
+        run: sh evaluation/scripts/answers.sh "$RESULT" rag-agent-demo
 
       - name: Show the results
         if: always()
         run: |
-          docker run --rm --network rag-agent-demo_default -v "$PWD/evaluation:/evaluation:ro" --entrypoint php \
+          docker run --rm -e QUESTION_SET --network rag-agent-demo_default -v "$PWD/evaluation:/evaluation:ro" --entrypoint php \
             rag-agent-demo-worker /evaluation/scripts/results.php \
-            "With documents=/evaluation/results/haiku.jsonl" \
-            "Without documents=/evaluation/results/haiku_without_documents.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"
+            "$RESULT=/evaluation/results/$RESULT.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"
           docker compose logs --tail 40 app
+          # The tables that the AI model was told about
+          docker compose exec -T app php -r 'require "vendor/autoload.php"; (require "bootstrap/app.php")
+            ->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Company\AgentViews::description();'
 
       - name: Store the answers
         if: always()
@@ -79,7 +96,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           # Also in the log, in case they cannot be stored.
-          tail -n +1 evaluation/results/haiku*.jsonl
+          cat "evaluation/results/$RESULT.jsonl"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add evaluation/results

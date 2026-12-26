@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 require __DIR__ . '/answers.php';
 
-$questions = json_decode(file_get_contents(__DIR__ . '/../test_questions.json'), true)['questions'];
+$questions = questions()['questions'];
 $highest = (int) ($argv[2] ?? 0) ?: count($questions);
 $every = max(1, intdiv(count($questions), $highest));
 $chosen = array_filter($questions, fn($i) => $i % $every === 0, ARRAY_FILTER_USE_KEY);

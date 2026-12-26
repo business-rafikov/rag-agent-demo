@@ -6,6 +6,7 @@ Answer key, test questions and scripts that measure quality. The app has no acce
 - `documents.json`: the correct values of every document.
 - `search_questions.json`: 32 development questions for search, and single words for the keyword test. They are not the final test questions.
 - `test_questions.json`: the 100 final test questions. Never use them to improve the system.
+- `development_questions.json`: 34 separate questions for improving the agent. `QUESTION_SET=development` selects them. The final 100 are only for measuring
 - `results/`: `haiku_first_run.md` and `haiku_second_run.md` are the scoring of the two full runs; the other files are answers as the app gave them, two of them from stopped runs with a free model. Conclusions: [../claude/decisions/007-agent-model.md](../claude/decisions/007-agent-model.md).
 - `scripts/`: run in their own container, while the demo is running and all documents are imported.
 
@@ -63,11 +64,11 @@ Read the answers that are marked as a false alarm: a harmless case that is corre
 
 ## Test on GitHub
 
-`.github/workflows/quality-test.yml` starts the demo on a temporary computer of GitHub, asks the test questions with Claude Haiku 5.5, with and without documents, and stores the answers in `results/`. It runs only when somebody starts it by hand.
+`.github/workflows/quality-test.yml` starts the demo on a temporary computer of GitHub, asks questions with a Claude model and stores the answers in `results/`. It runs only when somebody starts it by hand.
 
 1. Create a key for this test only. Save it in the repository under **Settings → Secrets and variables → Actions → New repository secret**, with the name `AI_API_KEY`.
-2. Open **Actions → Quality test → Run workflow** and choose 5 questions. Check the cost in the summary of the run.
-3. Start it again with 100 questions. Questions that already have an answer are not asked again. If the code was changed in between, delete the result files first.
+2. Open **Actions → Quality test → Run workflow**. Choose the number of questions, the question set and the model. Start with 5 questions and check the cost in the summary of the run.
+3. Every run writes a new file, named after model, question set and number of the run.
 4. Delete the key at the provider and the secret in GitHub.
 
 The app stops AI calls at $4 per run. Every new run starts with an empty budget, so the credit bought at the provider is the final limit: keep automatic reload off. Anybody who can change this repository can use the secret.

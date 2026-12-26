@@ -178,7 +178,7 @@ final class AskQuestion
                 'No search succeeded, so it is not known whether the documents contain the answer. Please ask again or word the question differently.',
             );
         }
-        if ($notFound && !$citations->verified) {
+        if ($notFound) {
             return [trim(Language::message($run->language, 'not_found') . "\n\n" . $text), AnswerStatus::NotFound];
         }
         if ($refused && $text === '') {

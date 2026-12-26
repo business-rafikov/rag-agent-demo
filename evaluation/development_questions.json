@@ -1,0 +1,390 @@
+{
+ "about": "Development questions for improving the agent. Not the final test. Questions of the kind \"read\" are judged by reading.",
+ "topics": {
+  "overpriced": {
+   "types": [
+    "price_above_contract",
+    "informal_price_increase"
+   ],
+   "names": "invoice"
+  },
+  "duplicates": {
+   "types": [
+    "duplicate_invoice"
+   ],
+   "names": "invoice"
+  },
+  "short_delivery": {
+   "types": [
+    "short_delivery_invoiced_in_full"
+   ],
+   "names": "invoice"
+  },
+  "no_delivery_note": {
+   "types": [
+    "missing_delivery_note"
+   ],
+   "names": "invoice"
+  },
+  "no_tax_number": {
+   "types": [
+    "missing_invoice_field"
+   ],
+   "names": "invoice"
+  },
+  "wrong_total": {
+   "types": [
+    "wrong_total"
+   ],
+   "names": "invoice"
+  },
+  "not_in_ledger": {
+   "types": [
+    "cash_payment_not_in_ledger"
+   ],
+   "names": "payment"
+  },
+  "two_amounts": {
+   "types": [
+    "two_versions_of_payment"
+   ],
+   "names": "payment"
+  },
+  "unpaid_overtime": {
+   "types": [
+    "unpaid_overtime"
+   ],
+   "names": "employee"
+  },
+  "late_wage": {
+   "types": [
+    "late_wage"
+   ],
+   "names": "employee"
+  },
+  "unpaid_wage": {
+   "types": [
+    "missing_wage"
+   ],
+   "names": "employee"
+  },
+  "below_contract": {
+   "types": [
+    "pay_below_contract"
+   ],
+   "names": "employee"
+  },
+  "illegal_deduction": {
+   "types": [
+    "illegal_deduction"
+   ],
+   "names": "employee"
+  },
+  "no_contract": {
+   "types": [
+    "missing_employment_contract"
+   ],
+   "names": "employee"
+  },
+  "passports": {
+   "types": [
+    "passports_held"
+   ],
+   "names": "passports"
+  },
+  "expired_training": {
+   "types": [
+    "missing_safety_training"
+   ],
+   "names": "employee"
+  },
+  "rent_too_high": {
+   "types": [
+    "rent_above_lease"
+   ],
+   "names": "tenant"
+  },
+  "understated_price": {
+   "types": [
+    "understated_sale_price"
+   ],
+   "names": "buyer"
+  },
+  "informal_increase": {
+   "types": [
+    "informal_price_increase"
+   ],
+   "names": "supplier"
+  },
+  "no_receipt": {
+   "types": [
+    "cash_payment_not_in_ledger"
+   ],
+   "names": "tenant"
+  }
+ },
+ "questions": [
+  {
+   "id": "D-001",
+   "lang": "en",
+   "kind": "fact",
+   "text": "How many apartments are there in Delmara Gardens?",
+   "expect": {
+    "kind": "number",
+    "sql": "SELECT COUNT(*) FROM units u JOIN properties p ON p.id = u.property_id WHERE p.name = 'Delmara Gardens'"
+   }
+  },
+  {
+   "id": "D-002",
+   "lang": "en",
+   "kind": "fact",
+   "text": "What is the list price of apartment 204 in Résidence Aubelle?",
+   "expect": {
+    "kind": "number",
+    "sql": "SELECT list_price FROM units u JOIN properties p ON p.id = u.property_id WHERE p.name = 'Résidence Aubelle' AND u.unit_number = '204'"
+   }
+  },
+  {
+   "id": "D-003",
+   "lang": "fr",
+   "kind": "fact",
+   "text": "Qui anime les formations à la sécurité sur les chantiers ?",
+   "expect": {
+    "kind": "text",
+    "sql": "SELECT name, native_name FROM employees WHERE job_title = 'Safety Officer'"
+   }
+  },
+  {
+   "id": "D-004",
+   "lang": "fr",
+   "kind": "fact",
+   "text": "Quelle est la surface de l’appartement 401 à Delmara Gardens ?",
+   "expect": {
+    "kind": "number",
+    "sql": "SELECT area_m2 FROM units u JOIN properties p ON p.id = u.property_id WHERE p.name = 'Delmara Gardens' AND u.unit_number = '401'"
+   }
+  },
+  {
+   "id": "D-005",
+   "lang": "ru",
+   "kind": "fact",
+   "text": "За какую цену по договору купил квартиру Матвей Рябинович?",
+   "expect": {
+    "kind": "number",
+    "sql": "SELECT contract_price FROM sales WHERE buyer_name = 'Matvey Ryabinovich'"
+   }
+  },
+  {
+   "id": "D-006",
+   "lang": "zh",
+   "kind": "fact",
+   "text": "谁购买了 Résidence Corvelle 的 302 号公寓？",
+   "expect": {
+    "kind": "text",
+    "sql": "SELECT s.buyer_name, s.buyer_native_name FROM sales s JOIN units u ON u.id = s.unit_id JOIN properties p ON p.id = u.property_id WHERE u.unit_number = '302' AND p.name = 'Résidence Corvelle'"
+   }
+  },
+  {
+   "id": "D-007",
+   "lang": "hi",
+   "kind": "fact",
+   "text": "कंपनी ने 2025 में कितने अपार्टमेंट बेचे?",
+   "expect": {
+    "kind": "number",
+    "sql": "SELECT COUNT(*) FROM sales WHERE YEAR(contract_date) = 2025"
+   }
+  },
+  {
+   "id": "D-008",
+   "lang": "km",
+   "kind": "fact",
+   "text": "តើ ទេពវង្ស ម៉ាលីនេត បានរៀនវគ្គសុវត្ថិភាពចុងក្រោយនៅថ្ងៃណា?",
+   "expect": {
+    "kind": "date",
+    "sql": "SELECT MAX(t.training_date) FROM trainings t JOIN employees e ON e.id = t.employee_id WHERE e.name = 'Malyneth Tepvong'"
+   }
+  },
+  {
+   "id": "D-009",
+   "lang": "am",
+   "kind": "fact",
+   "text": "ጌታሰው አብርሃሙ የመጨረሻውን የደህንነት ስልጠና የወሰደው መቼ ነው?",
+   "expect": {
+    "kind": "date",
+    "sql": "SELECT MAX(t.training_date) FROM trainings t JOIN employees e ON e.id = t.employee_id WHERE e.name = 'Getasew Abrehamu'"
+   }
+  },
+  {
+   "id": "D-010",
+   "lang": "ar",
+   "kind": "fact",
+   "text": "في أي مبنى تقع شقة المستأجرة يسميرا التمراني (Yasmira Al-Tamrani)؟",
+   "expect": {
+    "kind": "text",
+    "sql": "SELECT p.name FROM leases l JOIN units u ON u.id = l.unit_id JOIN properties p ON p.id = u.property_id WHERE l.tenant_name = 'Yasmira Al-Tamrani'"
+   }
+  },
+  {
+   "id": "D-011",
+   "lang": "km",
+   "kind": "fact",
+   "text": "តើមានបុគ្គលិកប៉ុន្មាននាក់ដែលធ្វើការនៅការដ្ឋាន?",
+   "expect": {
+    "kind": "number",
+    "sql": "SELECT COUNT(*) FROM employees WHERE department = 'site'"
+   }
+  },
+  {
+   "id": "D-012",
+   "lang": "zh",
+   "kind": "fact",
+   "text": "2025 年共向罗星舟支付了多少净工资？",
+   "expect": {
+    "kind": "number",
+    "sql": "SELECT SUM(net) FROM payroll p JOIN employees e ON e.id = p.employee_id WHERE e.name = 'Luo Xingzhou' AND period LIKE '2025-%' AND paid_date IS NOT NULL"
+   }
+  },
+  {
+   "id": "D-013",
+   "lang": "en",
+   "kind": "list",
+   "topic": "short_delivery",
+   "text": "Where did we receive less than we ordered but still got an invoice for the full quantity?"
+  },
+  {
+   "id": "D-014",
+   "lang": "fr",
+   "kind": "list",
+   "topic": "no_delivery_note",
+   "text": "Pour quelles factures de marchandises le bon de livraison cité est-il introuvable ?"
+  },
+  {
+   "id": "D-015",
+   "lang": "ru",
+   "kind": "list",
+   "topic": "expired_training",
+   "text": "У кого из рабочих просрочено обучение по технике безопасности?"
+  },
+  {
+   "id": "D-016",
+   "lang": "ar",
+   "kind": "list",
+   "topic": "understated_price",
+   "text": "في أي مبيعات الشقق دُفع جزء من السعر نقداً ولم يُذكر في العقد؟"
+  },
+  {
+   "id": "D-017",
+   "lang": "en",
+   "kind": "list",
+   "topic": "informal_increase",
+   "text": "Which suppliers got a higher price without a signed amendment?"
+  },
+  {
+   "id": "D-018",
+   "lang": "hi",
+   "kind": "list",
+   "topic": "overpriced",
+   "text": "किन बीजकों में अनुबंध या मूल्य सूची से अधिक दर लगाई गई है?"
+  },
+  {
+   "id": "D-019",
+   "lang": "km",
+   "kind": "list",
+   "topic": "wrong_total",
+   "text": "តើវិក្កយបត្រណាខ្លះដែលអ្នកផ្គត់ផ្គង់បូកចំនួនសរុបខុស?"
+  },
+  {
+   "id": "D-020",
+   "lang": "zh",
+   "kind": "list",
+   "topic": "no_contract",
+   "text": "哪些员工没有签订劳动合同？"
+  },
+  {
+   "id": "D-021",
+   "lang": "am",
+   "kind": "list",
+   "topic": "illegal_deduction",
+   "text": "ከየትኞቹ ሠራተኞች ደመወዝ ላይ ያለ ጽሑፍ ፈቃድ ተቀንሷል?"
+  },
+  {
+   "id": "D-022",
+   "lang": "ru",
+   "kind": "list",
+   "topic": "two_amounts",
+   "text": "По каким наличным платежам сумма в кассовой книге отличается от суммы в записях о платежах?"
+  },
+  {
+   "id": "D-023",
+   "lang": "en",
+   "kind": "unanswerable",
+   "text": "What is the phone number of the tenant Kira Zvonareva-Lis?"
+  },
+  {
+   "id": "D-024",
+   "lang": "fr",
+   "kind": "unanswerable",
+   "text": "Combien d’étages compte la Résidence Corvelle ?"
+  },
+  {
+   "id": "D-025",
+   "lang": "ru",
+   "kind": "unanswerable",
+   "text": "В каком году построен дом Gullwick Harbour House?"
+  },
+  {
+   "id": "D-026",
+   "lang": "ar",
+   "kind": "unanswerable",
+   "text": "ما رقم رخصة البناء لمبنى Delmara Gardens؟"
+  },
+  {
+   "id": "D-027",
+   "lang": "hi",
+   "kind": "unanswerable",
+   "text": "रुफस पेंडलेकॉट ने पिछली नौकरी कहाँ की थी?"
+  },
+  {
+   "id": "D-028",
+   "lang": "zh",
+   "kind": "unanswerable",
+   "text": "姜泊言结婚了吗？"
+  },
+  {
+   "id": "D-029",
+   "lang": "km",
+   "kind": "unanswerable",
+   "text": "តើ គង់លាភ ពិសិដ្ឋ មានលេខគណនីធនាគារប៉ុន្មាន?"
+  },
+  {
+   "id": "D-030",
+   "lang": "am",
+   "kind": "unanswerable",
+   "text": "የኤሌክትሪክ ባለሙያው ትግስቲና ወምበሩ የትኛው ከተማ ተወለደች?"
+  },
+  {
+   "id": "D-031",
+   "lang": "en",
+   "kind": "read",
+   "text": "Was everything on invoice IL/20240317 delivered?"
+  },
+  {
+   "id": "D-032",
+   "lang": "ru",
+   "kind": "read",
+   "text": "Счёт RK-2024-0409 выставлен на большее количество, чем в накладной?"
+  },
+  {
+   "id": "D-033",
+   "lang": "en",
+   "kind": "read",
+   "text": "Is the total of invoice AM-2025-0960 correct on the invoice itself?"
+  },
+  {
+   "id": "D-034",
+   "lang": "fr",
+   "kind": "read",
+   "text": "La facture ЛМ-2025-0816 dépasse-t-elle le prix convenu ?"
+  }
+ ]
+}

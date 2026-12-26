@@ -133,6 +133,17 @@ class AgentTest extends TestCase
         );
     }
 
+    public function test_not_found_can_name_a_related_record(): void
+    {
+        $this->script(
+            Simulator::call(StepKind::QueryDatabase, ['sql' => 'SELECT id, name FROM employees WHERE id = 1']),
+            Simulator::text('<not_found/>The employee has no date of birth here <record table="employees" id="1"/>.'),
+        );
+        $message = $this->ask($this->user(), 'When was the director born?')['done'][0]['message'];
+        $this->assertSame('not_found', $message['status']);
+        $this->assertCount(1, $message['citations']);
+    }
+
     public function test_not_found_is_not_claimed_when_every_search_failed(): void
     {
         $result = '';

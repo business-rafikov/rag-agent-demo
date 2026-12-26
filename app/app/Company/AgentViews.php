@@ -39,7 +39,7 @@ final class AgentViews
         }
     }
 
-    /** Tables with their columns, as shown to the model. */
+    /** Tables with their columns and meaning, as shown to the model. The meaning: resources/prompts/tables.php. */
     public static function description(): string
     {
         return cache()->remember('agent-views', config('demo.database.agent_views_seconds'), function () {
@@ -50,15 +50,19 @@ final class AgentViews
                 ->orderBy('ordinal_position')
                 ->get(['table_name as t', 'column_name as c', 'column_type as y']);
 
-            return $columns
-                ->groupBy('t')
+            $tables = $columns->groupBy('t');
+
+            // In the order of the explanations, which keeps related tables together.
+            return collect(require resource_path('prompts/tables.php'))
+                ->intersectByKeys($tables)
                 ->map(
-                    fn($rows, $table) => $table .
+                    fn($meaning, $table) => $table .
                         '(' .
-                        $rows
+                        $tables[$table]
                             ->map(fn($r) => $r->c . (str_starts_with($r->y, 'enum') ? ' ' . $r->y : ''))
                             ->implode(', ') .
-                        ')',
+                        '): ' .
+                        $meaning,
                 )
                 ->implode("\n");
         });

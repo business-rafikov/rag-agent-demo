@@ -18,6 +18,9 @@ function judge(array $question, array $answer, array $topics): array
     if ($question['kind'] === 'unanswerable') {
         return ['correct' => $answer['status'] === 'not_found'] + $result;
     }
+    if ($question['kind'] === 'read') {
+        return $result;
+    }
     if ($question['kind'] === 'fact') {
         return ['correct' => $finished && has_fact($text, $question)] + $result;
     }
@@ -65,7 +68,7 @@ function share(int $part, int $all): string
     return $all ? "$part of $all (" . round((100 * $part) / $all) . '%)' : '-';
 }
 
-$data = test_questions();
+$data = questions();
 $questions = array_column($data['questions'], null, 'id');
 $languages = array_values(array_unique(array_column($data['questions'], 'lang')));
 $planted = array_column(array_filter(answer_key(), fn($e) => $e['class'] === 'problem'), 'id');
@@ -73,7 +76,7 @@ $columns = [];
 $details = [];
 foreach (array_slice($argv, 1) as $argument) {
     [$name, $file] = explode('=', $argument, 2);
-    $right = $all = array_fill_keys([...$languages, 'list', 'fact', 'unanswerable', 'total'], 0);
+    $right = $all = array_fill_keys([...$languages, 'list', 'fact', 'unanswerable', 'read', 'total'], 0);
     $found = $false = $statuses = [];
     $mentioned = $verified = $rejected = $withSource = $answered = 0;
     $time = $cost = 0.0;

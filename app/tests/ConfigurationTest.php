@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Ai\Connector;
+use App\Company\AgentViews;
 use App\Enums\FormLabel;
 use App\Enums\TableColumn;
 use App\Languages\Keywords\KeywordSearch;
@@ -61,6 +62,15 @@ class ConfigurationTest extends TestCase
         $search = new SpacelessPieces(['th' => config('languages.th')]);
         $this->assertNotEmpty($search->pieces('ราคาเท่าไหร่'));
         $this->assertSame('Thai', $this->actingAs($this->user())->getJson('/api/state')->json('labels.languages.th'));
+    }
+
+    public function test_the_model_sees_every_table_with_its_meaning(): void
+    {
+        $description = AgentViews::description();
+        $this->assertCount(count(AgentViews::names()), explode("\n", $description));
+        foreach (AgentViews::names() as $table) {
+            $this->assertMatchesRegularExpression("/^$table\([a-z].*\): \w/m", $description);
+        }
     }
 
     public function test_a_provider_needs_only_an_entry_in_the_configuration(): void

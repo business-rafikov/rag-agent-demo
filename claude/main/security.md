@@ -14,7 +14,7 @@ Status: built and covered by automated tests (`app/tests`), except the settings 
 | `AI_MONTHLY_BUDGET_USD` | 30 | Financial limit, whole system |
 | `AI_MAX_QUESTION_CHARS` | 1000 | |
 | `AI_MAX_OUTPUT_TOKENS` | 8000 | Per AI call, thinking included |
-| `AI_MAX_STEPS` | 8 | AI calls per question |
+| `AI_MAX_STEPS` | 12 | AI calls per question |
 | `AI_MAX_TOOL_RESULT_CHARS` | 12000 | |
 | `AI_MAX_CONVERSATION_QUESTIONS` | 10 | |
 | `AI_MAX_REQUESTS_PER_USER_MINUTE` | 3 | Questions sent by one user |
