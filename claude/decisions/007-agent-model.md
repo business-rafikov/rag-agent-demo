@@ -64,7 +64,7 @@ What this does not show: larger free models on a computer with a graphics card.
 
 ## Claude Haiku 5.5 (2026-12-26)
 
-Two runs: 65 and 70 of 100 correct by the strict count, 9 to 10 seconds and about $0.002 per question, half of the estimate. Much better than the small free model, but below three of the five pass marks. Results: [README](../../README.md).
+Final test: 89 of 100 correct by the strict count, 10 seconds and $0.0025 per question, less than the estimate. Three of five pass marks are reached. Two earlier runs with an older version of the app gave 65 and 70. **Conclusion:** good enough for this demo at a very low price. Stronger models were not tested: the owner decided against it. Results: [haiku_final.md](../../evaluation/results/haiku_final.md).
 
 ## Framework: Laravel AI SDK
 

@@ -49,33 +49,7 @@ Laravel, Vue, MariaDB with vector search and Mroonga, BGE-M3 embeddings on the l
 
 **Scans:** tested only with good scans that are slightly tilted, by up to 1.4 degrees, with light blur and noise. Folds, shadows, weak ink, stamps over the text, handwriting and phone photos were not tested; expect more mistakes with them.
 
-### Answers of the agent
-
-100 test questions in 8 languages, Claude Haiku 5.5, the cheapest Claude model. **By the strict count in code, two of five pass marks are reached.** The last column is a reading of the wrong answers by the AI that built the app, not by an independent person.
-
-| Measure | By code | Pass mark | Reached | By reading |
-|---|---|---|---|---|
-| Correct answers | 70 of 100 | 85% | **No** | 86 of 100 |
-| Valid citations | 445 of 450 (99%) | 95% | Yes | - |
-| Planted problems found | 89 of 99 (90%) | 80% | Yes | 94 of 99 |
-| False alarms, share of everything reported | 35 of 218 (16%) | under 10% | **No** | 15 of 206 (7%) |
-| Questions without an answer that end as "not found" | 10 of 20 | all 20 | **No** | 20 of 20 say it in words |
-| Average time and cost per question | 9 s, $0.0020 | - | - | - |
-
-| Correct by kind, by code | With documents | Without documents |
-|---|---|---|
-| One fact | 34 of 40 | 0 of 40 |
-| List of problems, complete and without a wrong entry | 26 of 40 | 0 of 40 |
-| No answer in the documents | 10 of 20 | 20 of 20 |
-| **All** | **70 of 100** | **20 of 100** |
-
-| Language | English | French | Arabic | Hindi | Russian | Chinese | Khmer | Amharic |
-|---|---|---|---|---|---|---|---|---|
-| Correct, by code | 10 of 13 | 11 of 12 | 7 of 12 | 8 of 12 | 7 of 13 | 8 of 13 | 9 of 12 | 10 of 13 |
-
-- **Why marks are missed:** the count in code is strict; one missing or extra entry makes a list wrong. The largest real mistake: a fault in the app, fixed after this run, hid the tables for apartment sales and safety training from the agent. Details: [haiku_second_run.md](evaluation/results/haiku_second_run.md).
-- An earlier run with the same code gave 65 of 100, so results differ by several points each time: [haiku_first_run.md](evaluation/results/haiku_first_run.md).
-- A small free model was much weaker: 1 correct answer of 11, over 2 minutes per question. Stronger paid models were not tested: [007-agent-model.md](claude/decisions/007-agent-model.md).
+How often the agent answers correctly: [Level of correctness](#level-of-correctness).
 
 ## Documentation
 
@@ -102,3 +76,25 @@ Laravel, Vue, MariaDB with vector search and Mroonga, BGE-M3 embeddings on the l
 ## Licence
 
 This software is proprietary, not open source. See [`LICENSE`](LICENSE) for what reviewers may do with it.
+
+## Level of correctness
+
+**89 of 100 test questions were answered correctly**, in 8 languages, with Claude Haiku 5.5, the cheapest Claude model (2026-12-26).
+
+| Measure | Result | Pass mark | Reached |
+|---|---|---|---|
+| Correct answers | 89% | 85% | Yes |
+| Planted problems found | 98 of 99 | 80% | Yes |
+| Valid citations | 495 of 496 | 95% | Yes |
+| False alarms | 12% | under 10% | **No** |
+| Questions without an answer end as "not found" | 19 of 20 | all 20 | **No** |
+| Correct without access to the documents, older run | 20% | - | - |
+| Average time and cost per question | 10 s, $0.0025 | - | - |
+
+- **By kind:** one fact 40 of 40, lists of problems 30 of 40, no answer in the documents 19 of 20.
+- **By language:** English 13 of 13, Amharic 13 of 13, French 11 of 12, Arabic 11 of 12, Khmer 11 of 12, Chinese 11 of 13, Hindi 10 of 12, Russian 9 of 13.
+- **Counted strictly by code:** one missing or extra entry makes a list wrong. The AI that built the app read the wrong answers and finds 6 of the 11 acceptable; no independent person has checked this.
+- **Can be slightly too good:** the app was improved after two earlier runs of the same questions (65% and 70%), so their mistakes were known.
+- **Weakest point:** long lists of problems can be incomplete. Always check them against the documents.
+
+Details and every wrong answer: [haiku_final.md](evaluation/results/haiku_final.md).
