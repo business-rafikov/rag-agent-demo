@@ -52,7 +52,7 @@ sh evaluation/scripts/answers.sh with_documents rag-agent-demo
 sh evaluation/scripts/answers.sh without_documents rag-agent-demo --without-documents
 ```
 
-Both runs can also be done on a computer of GitHub, without Docker on your own computer: see "Test on GitHub" below.
+Both runs can also be done on a computer of GitHub, without Docker on your own computer: see "Test on GitHub" below. **Stopped by the owner on 2026-12-26; do not start it there:** [qa.md](../claude/main/qa.md#quality-test).
 
 3. Print the table of results:
 
