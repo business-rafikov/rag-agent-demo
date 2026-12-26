@@ -23,14 +23,14 @@ class ConfigurationTest extends TestCase
         $installed = explode("\n", Process::fromShellCommandline('tesseract --list-langs')->mustRun()->getOutput());
         foreach (config('languages') as $code => $language) {
             $this->assertContains($language['ocr'], $installed, "Text recognition for $code");
+            $this->assertNotFalse(preg_match("/{$language['text_for_ai']['names']}/iu", 'a'));
+            $this->assertNotFalse(preg_match("/{$language['text_for_ai']['orders']}/iu", 'a'));
             $this->assertContains($language['direction'], ['ltr', 'rtl']);
             $this->assertNotFalse(
                 $language['script'] ? preg_match("/\\p{{$language['script']}}/u", 'a') : isset($language['words']),
             );
             $this->assertNotEmpty($language['messages']['not_found']);
             $this->assertNotEmpty($language['messages']['refused']);
-            $this->assertNotFalse(preg_match("/{$language['text_for_ai']['names']}/iu", 'a'));
-            $this->assertNotFalse(preg_match("/{$language['text_for_ai']['orders']}/iu", 'a'));
             foreach ($language['digits'] ?? [] as $digits) {
                 $this->assertSame(10, mb_strlen($digits));
             }
