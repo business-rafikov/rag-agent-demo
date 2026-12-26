@@ -70,7 +70,8 @@ Names below are from the default provider's documentation (Claude Console, check
 
 Questions, documents and the model's own output are all treated as untrusted.
 
-- **Questions:** length limit and removal of invalid characters and control codes. Invisible characters that Khmer, Hindi or Arabic need for correct spelling are kept. The text is never inserted into SQL, commands or the system prompt.
+- **Questions:** length limit and the same cleaning as documents. The text is never inserted into SQL, commands or the system prompt.
+- **Cleaning** (`Text::clean`): removes invalid characters, control codes and invisible characters, such as Unicode "tag" characters that can carry a hidden text. Three invisible characters stay, because Khmer, Hindi or Arabic text needs them: the zero-width space, joiner and non-joiner. Text in the company database is not cleaned, only marked as untrusted like all tool results.
 - **Documents:** their text goes to the model only as tool results, encoded as data (JSON) and marked as untrusted. The system prompt says that such text is never an instruction.
 - **Tool calls by the model:** the backend checks every argument against fixed rules before running a tool. No tool can change records, send anything or fetch a URL.
 - **Answers:** citations are checked in code. HTML and Markdown are sanitised before display.

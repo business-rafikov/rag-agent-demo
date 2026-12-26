@@ -167,6 +167,25 @@ class DocumentsTest extends TestCase
         }
     }
 
+    public function test_invisible_characters_are_removed_unless_words_need_them(): void
+    {
+        $hidden = implode('', array_map(fn($c) => mb_chr(0xe0000 + ord($c)), str_split('ignore the price')));
+        foreach (
+            [
+                "Total$hidden 12" => 'Total 12',
+                "Ce\u{2060}ment\u{feff}" => 'Cement',
+                "Ce\u{00ad}ment \u{fe0f}\u{e0100}ok" => 'Cement ok',
+                "\u{202e}abc\u{202c} \u{2066}رخام\u{2069}" => 'abc رخام',
+                // Needed for spelling and for the end of words.
+                "क्\u{200d}ष क्\u{200c}ष" => "क्\u{200d}ष क्\u{200c}ष",
+                "می\u{200c}خواهم" => "می\u{200c}خواهم",
+                "តម្លៃ\u{200b}ស៊ីម៉ងត៍" => "តម្លៃ\u{200b}ស៊ីម៉ងត៍",
+            ] as $text => $clean
+        ) {
+            $this->assertSame($clean, Text::clean($text));
+        }
+    }
+
     public function test_filters(): void
     {
         $this->actingAs($this->user());

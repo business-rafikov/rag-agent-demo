@@ -10,14 +10,18 @@ use Normalizer;
 /** Small helpers for text in all languages of config/languages.php. */
 final class Text
 {
-    /** Marks that only control the writing direction. */
-    private const DIRECTION = '/[\x{200e}\x{200f}\x{202a}-\x{202e}\x{2066}-\x{2069}\x{feff}]/u';
+    /**
+     * Invisible characters by the Unicode property "Default_Ignorable_Code_Point": direction marks, word joiners, variation
+     * selectors and "tag" characters, which can carry a hidden text. Three stay, because words are written with them: the
+     * zero-width space, the non-joiner and the joiner.
+     */
+    private const INVISIBLE = '/(?![\x{200b}-\x{200d}])\p{Default_Ignorable_Code_Point}/u';
 
     public static function clean(string $text): string
     {
         $text = mb_scrub($text, 'UTF-8');
         $text = Normalizer::normalize($text, Normalizer::NFC) ?: $text;
-        $text = preg_replace(self::DIRECTION, '', $text);
+        $text = preg_replace(self::INVISIBLE, '', $text);
 
         return preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', '', str_replace(["\r\n", "\r"], "\n", $text));
     }
