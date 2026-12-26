@@ -64,7 +64,7 @@ What this does not show: larger free models on a computer with a graphics card.
 
 ## Claude Haiku 5.5 (2026-12-26)
 
-65 of 100 correct, 10 seconds and $0.0022 per question, about half of the estimate. Much better than the small free model, but below three of the five pass marks. Results: [README](../../README.md).
+Two runs: 65 and 70 of 100 correct by the strict count, 9 to 10 seconds and about $0.002 per question, half of the estimate. Much better than the small free model, but below three of the five pass marks. Results: [README](../../README.md).
 
 ## Framework: Laravel AI SDK
 

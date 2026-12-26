@@ -51,32 +51,31 @@ Laravel, Vue, MariaDB with vector search and Mroonga, BGE-M3 embeddings on the l
 
 ### Answers of the agent
 
-100 test questions in 8 languages, Claude Haiku 5.5, the cheapest Claude model. **Two of five pass marks are reached.**
+100 test questions in 8 languages, Claude Haiku 5.5, the cheapest Claude model. **By the strict count in code, two of five pass marks are reached.** The last column is a reading of the wrong answers by the AI that built the app, not by an independent person.
 
-| Measure | Result | Pass mark | Reached |
-|---|---|---|---|
-| Correct answers | 65 of 100 | 85% | **No** |
-| Valid citations | 466 of 470 (99%) | 95% | Yes |
-| Planted problems found | 89 of 99 (90%) | 80% | Yes |
-| False alarms, share of everything reported | 44 of 224 (20%) | under 10% | **No** |
-| Questions without an answer that end as "not found" | 8 of 20 | all 20 | **No** |
-| Average time and cost per question | 10 s, $0.0022 | - | - |
+| Measure | By code | Pass mark | Reached | By reading |
+|---|---|---|---|---|
+| Correct answers | 70 of 100 | 85% | **No** | 86 of 100 |
+| Valid citations | 445 of 450 (99%) | 95% | Yes | - |
+| Planted problems found | 89 of 99 (90%) | 80% | Yes | 94 of 99 |
+| False alarms, share of everything reported | 35 of 218 (16%) | under 10% | **No** | 15 of 206 (7%) |
+| Questions without an answer that end as "not found" | 10 of 20 | all 20 | **No** | 20 of 20 say it in words |
+| Average time and cost per question | 9 s, $0.0020 | - | - | - |
 
-| Correct by kind | With documents | Without documents |
+| Correct by kind, by code | With documents | Without documents |
 |---|---|---|
 | One fact | 34 of 40 | 0 of 40 |
-| List of problems, complete and without a wrong entry | 23 of 40 | 0 of 40 |
-| No answer in the documents | 8 of 20 | 20 of 20 |
-| **All** | **65 of 100** | **20 of 100** |
+| List of problems, complete and without a wrong entry | 26 of 40 | 0 of 40 |
+| No answer in the documents | 10 of 20 | 20 of 20 |
+| **All** | **70 of 100** | **20 of 100** |
 
 | Language | English | French | Arabic | Hindi | Russian | Chinese | Khmer | Amharic |
 |---|---|---|---|---|---|---|---|---|
-| Correct | 9 of 13 | 10 of 12 | 8 of 12 | 6 of 12 | 6 of 13 | 7 of 13 | 9 of 12 | 10 of 13 |
+| Correct, by code | 10 of 13 | 11 of 12 | 7 of 12 | 8 of 12 | 7 of 13 | 8 of 13 | 9 of 12 | 10 of 13 |
 
-- **Judged by code only.** Nobody has read the answers yet. The rules are strict: one missing or extra entry makes a list wrong, and an answer that says a fact is missing but cites a related document does not count as "not found".
-- One run, one model. Results differ a little each time, and the numbers per language are small.
+- **Why marks are missed:** the count in code is strict; one missing or extra entry makes a list wrong. The largest real mistake: the agent did not use the tables for apartment sales and safety training. Details: [haiku_second_run.md](evaluation/results/haiku_second_run.md).
+- An earlier run with the same code gave 65 of 100, so results differ by several points each time: [haiku_first_run.md](evaluation/results/haiku_first_run.md).
 - A small free model was much weaker: 1 correct answer of 11, over 2 minutes per question. Stronger paid models were not tested: [007-agent-model.md](claude/decisions/007-agent-model.md).
-- Every question in detail: [haiku_first_run.md](evaluation/results/haiku_first_run.md).
 
 ## Documentation
 
