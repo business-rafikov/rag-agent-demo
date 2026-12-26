@@ -8,6 +8,7 @@ use App\Enums\AnswerStatus;
 use App\Enums\StepKind;
 use App\Enums\StepState;
 use App\Enums\StreamEvent;
+use App\Languages\Language;
 use App\Search\Filters;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -103,7 +104,12 @@ final class Run
             'documents' => $this->documents($result->documents),
         ]);
 
-        return $result->text((int) config('demo.limits.tool_result_chars'));
+        return $result->text(
+            (int) config('demo.limits.tool_result_chars'),
+            Language::names()[$this->language] .
+                ', the language of this question: ' .
+                mb_substr($this->question, 0, config('demo.lengths.question_start')),
+        );
     }
 
     public function log(

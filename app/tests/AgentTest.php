@@ -79,6 +79,7 @@ class AgentTest extends TestCase
         $message = $this->ask($this->user(), 'How much was PAY-00215?')['done'][0]['message'];
         $this->assertArrayNotHasKey('error', $results['query_database']);
         $this->assertSame(1, $results['query_database']['row_count']);
+        $this->assertStringStartsWith('English, the language of this question: How much', end($results['query_database']));
         $this->assertSame(
             ['payments', 215],
             [$message['citations'][0]['record_table'], $message['citations'][0]['record_id']],

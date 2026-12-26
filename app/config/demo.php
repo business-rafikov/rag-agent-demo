@@ -67,6 +67,7 @@ return [
     // Longer texts are cut before they are stored; the columns of the database have the same or a greater length.
     'lengths' => [
         'conversation_title' => 120,
+        'question_start' => 80,
         'error' => 1000,
         'step_summary' => 200,
         'step_input' => 600,
