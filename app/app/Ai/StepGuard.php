@@ -68,7 +68,7 @@ final class StepGuard
                     2 * $highest +
                     $this->budget->inputCost((int) config('demo.limits.tool_result_chars')) >
                     $limit);
-        if ($isLast) {
+        if ($isLast && $step->tools) {
             $step = $step->withMessages([
                 ...$step->messages,
                 new UserMessage(

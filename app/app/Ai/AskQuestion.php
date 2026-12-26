@@ -148,14 +148,10 @@ final class AskQuestion
     /** @return array{string, AnswerStatus} text and status */
     private function run(Run $run, array $history, Citations $citations): array
     {
-        $agent = new Auditor(
-            $run,
-            $history,
-            new StepGuard($run, $this->connector, $this->budget, $this->simulator),
-            $this->connector,
-        );
+        $guard = new StepGuard($run, $this->connector, $this->budget, $this->simulator);
+        $agent = new Auditor($run, $history, $guard, $this->connector);
         $response = $agent->prompt(
-            $run->question . "\n\n" . trim(file_get_contents(resource_path('prompts/reminder.md'))),
+            $agent->question(),
             provider: $this->connector->register(),
             model: $this->connector->model(),
         );
@@ -168,9 +164,11 @@ final class AskQuestion
         }
         // Some models write their thoughts into the answer.
         $raw = preg_replace('#<think(?:ing)?>.*?</think(?:ing)?>#su', '', $response->text);
-        $notFound = (bool) preg_match('#<not_found\s*/?>#u', $raw);
         $refused = (bool) preg_match('#<refused\s*/?>#u', $raw);
-        $text = $citations->check(preg_replace('#</?(?:not_found|refused)\s*/?>#u', '', $raw));
+        $text = $citations->check(AnswerCheck::withoutTags(preg_replace('#</?refused\s*/?>#u', '', $raw)));
+        $notFound =
+            !$refused
+            && new AnswerCheck($run, $guard, $this->connector)->isNotFound($raw, $citations->verified !== []);
         if ($notFound && !$run->searched && config('agent.tools')) {
             // "Not found" is only true if something was searched. Small models also say it after failed queries.
             throw new RunStopped(
@@ -178,8 +176,7 @@ final class AskQuestion
                 'No search succeeded, so it is not known whether the documents contain the answer. Please ask again or word the question differently.',
             );
         }
-        // Some models add the tag to an answer because one detail is missing. It counts at the end, or without sources.
-        if ($notFound && (!$citations->verified || preg_match('#<not_found\s*/?>\s*$#u', $raw))) {
+        if ($notFound) {
             return [trim(Language::message($run->language, 'not_found') . "\n\n" . $text), AnswerStatus::NotFound];
         }
         if ($refused && $text === '') {

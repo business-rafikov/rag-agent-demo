@@ -41,6 +41,16 @@ class Auditor implements Agent, Conversational, HasMiddleware, HasProviderOption
         ]);
     }
 
+    /** The question with a reminder of the rules that models forget most often in long runs. */
+    public function question(): string
+    {
+        $reminder = strtr(File::get(resource_path('prompts/reminder.md')), [
+            '{language}' => Language::names()[$this->run->language],
+        ]);
+
+        return $this->run->question . "\n\n" . trim($reminder);
+    }
+
     public function messages(): iterable
     {
         return $this->history;

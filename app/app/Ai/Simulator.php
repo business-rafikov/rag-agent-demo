@@ -83,10 +83,11 @@ class Simulator
         );
     }
 
+    /** An answer. Like a real model, it ends with a tag: see AnswerCheck. */
     public static function text(string $text, int $input = 1000, int $output = 100): StepResponse
     {
         return new StepResponse(
-            $text,
+            str_contains($text, 'not_found') ? $text : "$text\n<answered/>",
             [],
             FinishReason::Stop,
             new TextUsage($input, $output),

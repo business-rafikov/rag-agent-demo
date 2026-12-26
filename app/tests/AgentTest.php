@@ -10,6 +10,7 @@ use App\Enums\StepKind;
 use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Messages\ToolResultMessage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AgentTest extends TestCase
@@ -134,15 +135,38 @@ class AgentTest extends TestCase
         );
     }
 
-    public function test_not_found_can_name_a_related_record(): void
+    public function test_a_mark_that_does_not_fit_the_sources_is_checked(): void
+    {
+        $user = $this->user();
+        foreach (['not_found' => 'not_found', 'answered' => 'complete'] as $reply => $status) {
+            $checked = '';
+            $this->script(
+                Simulator::call(StepKind::QueryDatabase, ['sql' => 'SELECT id, name FROM employees WHERE id = 1']),
+                Simulator::text('The record of the director: <record table="employees" id="1"/>.<not_found/>'),
+                function ($step) use (&$checked, $reply) {
+                    $checked = $step->messages[0]->content;
+
+                    return Simulator::text($reply);
+                },
+            );
+            $message = $this->ask($user, 'When was the director born?')['done'][0]['message'];
+            $this->assertSame($status, $message['status']);
+            $this->assertCount(1, $message['citations']);
+            $this->assertStringContainsString('When was the director born?', $checked);
+            $this->assertStringNotContainsString('<not_found/>', $checked);
+        }
+    }
+
+    public function test_an_answer_is_kept_when_its_check_fails(): void
     {
         $this->script(
             Simulator::call(StepKind::QueryDatabase, ['sql' => 'SELECT id, name FROM employees WHERE id = 1']),
-            Simulator::text('The employee has no date of birth here <record table="employees" id="1"/>.<not_found/>'),
+            Simulator::text('No date of birth: <record table="employees" id="1"/>.<not_found/>'),
+            ...array_fill(0, config('demo.limits.retries') + 1, fn() => throw new RuntimeException('Broken')),
         );
         $message = $this->ask($this->user(), 'When was the director born?')['done'][0]['message'];
         $this->assertSame('not_found', $message['status']);
-        $this->assertCount(1, $message['citations']);
+        $this->assertStringContainsString('No date of birth', $message['content']);
     }
 
     public function test_a_query_does_not_cut_the_list_of_tables(): void
@@ -352,7 +376,7 @@ class AgentTest extends TestCase
             return Simulator::text('Second answer.');
         });
         $this->ask($user, 'Second question', ['conversation_id' => $conversation]);
-        $this->assertSame(['First question', 'First answer.', "Second question\n\n" . trim(file_get_contents(resource_path('prompts/reminder.md')))], $texts);
+        $this->assertSame(['First question', 'First answer.', "Second question\n\n" . trim(str_replace('{language}', 'English', file_get_contents(resource_path('prompts/reminder.md'))))], $texts);
         $this->actingAs($this->user())
             ->postJson('/api/ask', ['question' => 'Mine?', 'conversation_id' => $conversation])
             ->assertStatus(429);
