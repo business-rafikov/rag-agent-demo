@@ -15,6 +15,12 @@ final class Language
         return array_column(self::rows(), 'name', 'code');
     }
 
+    /** The names in one line, for the instructions of the AI model */
+    public static function list(): string
+    {
+        return implode(', ', self::names());
+    }
+
     /** @return list<string> */
     public static function codes(): array
     {

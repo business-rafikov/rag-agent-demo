@@ -1,6 +1,6 @@
 # Adding a language
 
-The only list of languages is `app/config/languages.php`. Its first lines explain every setting. `messages` also contains the question behind the button "Record as finding" (`record`).
+The only list of languages is `app/config/languages.php`. Its first lines explain every setting. The AI model is told to ignore all languages that are not in this list, so a new entry also allows the language there. `messages` also contains the question behind the button "Record as finding" (`record`).
 
 1. Add an entry there: name, script, direction, OCR model, class for keyword search and the three fixed messages ("not found", "refused", "unrelated").
 2. Choose the class for keyword search (`keywords`):
