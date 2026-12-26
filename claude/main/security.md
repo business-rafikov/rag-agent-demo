@@ -74,6 +74,7 @@ Questions, documents and the model's own output are all treated as untrusted.
 - **Documents:** their text goes to the model only as tool results, encoded as data (JSON) and marked as untrusted. The system prompt says that such text is never an instruction.
 - **Tool calls by the model:** the backend checks every argument against fixed rules before running a tool. No tool can change records, send anything or fetch a URL.
 - **Answers:** citations are checked in code. HTML and Markdown are sanitised before display.
+- **Warning:** if a document contains text addressed to AI systems, the user sees a warning in the opened document and under every answer for which the agent read it. The code looks for a name of an AI system close to an order, in all 8 languages (`TextForAi`). It finds common wordings only, so no warning does not mean that a document is harmless. In the dataset it finds the five planted documents and no other file; the text of scans was not included in this check. Database records are not checked.
 - **Files:** parsed only in the worker container, with size, page and time limits.
 - **Test:** five planted documents with hidden instructions, plus hostile questions. All five are in the dataset.
 

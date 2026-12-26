@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Company\AgentViews;
 use App\Enums\DocumentFormat;
 use App\Enums\DocumentStatus;
+use App\Languages\TextForAi;
 use App\Search\Filters;
 use App\Support\Highlight;
 use Illuminate\Http\Request;
@@ -156,7 +157,11 @@ class DocumentController extends Controller
             ->orderBy('number')
             ->get(['number', 'text', 'width', 'height']);
 
-        return ['document' => $document, 'pages' => $pages->all()];
+        return [
+            'document' => $document,
+            'pages' => $pages->all(),
+            'text_for_ai' => TextForAi::find($pages->implode('text', "\n")),
+        ];
     }
 
     /** @return array{page: int, start: int, length: int, rectangles: list<array>}|null */

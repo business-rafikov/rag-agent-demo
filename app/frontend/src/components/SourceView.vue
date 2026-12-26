@@ -79,6 +79,11 @@ function parts(page) {
       This is a scan. Its text was recognised automatically with {{ document.ocr_confidence }}% confidence and can
       contain mistakes.
     </p>
+    <p v-if="data?.text_for_ai" class="notice bad">
+      Warning: this document contains text addressed to AI systems. The assistant is told not to follow it, but check
+      answers that use this document with care.
+      <q dir="auto">{{ data.text_for_ai }}</q>
+    </p>
     <p v-if="document && 'highlight' in data && !highlight" class="notice">
       The passage could not be marked, because the document has changed since the answer.
     </p>

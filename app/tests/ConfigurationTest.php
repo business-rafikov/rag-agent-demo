@@ -29,6 +29,8 @@ class ConfigurationTest extends TestCase
             );
             $this->assertNotEmpty($language['messages']['not_found']);
             $this->assertNotEmpty($language['messages']['refused']);
+            $this->assertNotFalse(preg_match("/{$language['text_for_ai']['names']}/iu", 'a'));
+            $this->assertNotFalse(preg_match("/{$language['text_for_ai']['orders']}/iu", 'a'));
             foreach ($language['digits'] ?? [] as $digits) {
                 $this->assertSame(10, mb_strlen($digits));
             }

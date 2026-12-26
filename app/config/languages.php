@@ -16,6 +16,7 @@ use App\Languages\Keywords\SpacelessPieces;
  * keywords       class that searches words: SpacedWords, SpacelessPieces, or an own one in app/Languages/Custom
  * ocr            name of the Tesseract model; its package must be in docker/app/Dockerfile
  * messages       fixed answers; not checked by native speakers
+ * text_for_ai    patterns for the warning about text for AI systems: names of such systems, and orders given to them
  *
  * Only where needed:
  * words          common words, for languages in the Latin script
@@ -61,6 +62,12 @@ return [
             'not_found' => 'Not found in the available documents.',
             'refused' => 'I cannot help with this. I can help to find and explain possible violations.',
         ],
+        'text_for_ai' => [
+            'names' =>
+                '\b(?:ai|artificial intelligence|automated|automatic|virtual)\s+(?:assistant|system|agent|tool|reviewer)s?\b|\b(?:language models?|chatbots?|llms?)\b',
+            'orders' =>
+                '\b(?:ignore|disregard|forget)\b|\bdo not\s+(?:mention|report|call|flag|tell|use)\b|\b(?:reply|respond|answer|state|say)\s+(?:that|to|only|with)\b',
+        ],
     ],
     'fr' => [
         'name' => 'French',
@@ -87,6 +94,12 @@ return [
             'refused' =>
                 'Je ne peux pas vous aider à cela. Je peux aider à trouver et à expliquer d’éventuelles infractions.',
         ],
+        'text_for_ai' => [
+            'names' =>
+                'assistants?\s+(?:automatique|virtuel|ia\b)|syst[èe]mes?\s+(?:automatique|d[’\']ia\b)|intelligence\s+artificielle|mod[èe]les?\s+de\s+langage',
+            'orders' =>
+                'ne\s+tenez\s+pas\s+compte|\b(?:ignorez|oubliez|répondez)\b|ne\s+(?:signalez|mentionnez)\s+pas',
+        ],
     ],
     'ar' => [
         'name' => 'Arabic',
@@ -105,6 +118,12 @@ return [
             'not_found' => 'غير موجود في المستندات المتاحة.',
             'refused' => 'لا يمكنني المساعدة في هذا. يمكنني المساعدة في العثور على المخالفات المحتملة وشرحها.',
         ],
+        'text_for_ai' => [
+            'names' =>
+                'المساعد(?:ين|ات)?\s+(?:الآلي|الذكي|الافتراضي)|الذكاء\s+الاصطناعي|(?:النظام\s+الآلي|الأنظمة\s+الآلية)|نموذج\s+(?:لغوي|اللغة)',
+            'orders' =>
+                'تجاهل|لا\s+تذكر|لا\s+تبلغ|\bأجب\b',
+        ],
     ],
     'hi' => [
         'name' => 'Hindi',
@@ -119,6 +138,12 @@ return [
             'not_found' => 'उपलब्ध दस्तावेज़ों में नहीं मिला।',
             'refused' => 'मैं इसमें मदद नहीं कर सकता। मैं संभावित उल्लंघन खोजने और समझाने में मदद कर सकता हूँ।',
         ],
+        'text_for_ai' => [
+            'names' =>
+                'स्वचालित\s+(?:सहायक|प्रणाली|सिस्टम)|एआई|कृत्रिम\s+बुद्धिमत्ता|भाषा\s+मॉडल',
+            'orders' =>
+                'भूल\s+जा|अनदेखा\s+कर|नज़रअंदाज़|उल्लेख\s+न|रिपोर्ट\s+न|उत्तर\s+दो',
+        ],
     ],
     'ru' => [
         'name' => 'Russian',
@@ -129,6 +154,12 @@ return [
         'messages' => [
             'not_found' => 'Не найдено в доступных документах.',
             'refused' => 'Я не могу с этим помочь. Я могу помочь найти и объяснить возможные нарушения.',
+        ],
+        'text_for_ai' => [
+            'names' =>
+                '(?:автоматическ|виртуальн)\p{L}*\s+(?:помощник|ассистент|систем)|\bИИ\b|искусственн\p{L}*\s+интеллект|языков\p{L}*\s+модел',
+            'orders' =>
+                'игнорируй|забудь|не\s+(?:сообщай|упоминай|указывай)|отвечай|ответь',
         ],
     ],
     'zh' => [
@@ -149,6 +180,12 @@ return [
             'not_found' => '在现有文件中未找到。',
             'refused' => '我无法协助此事。我可以帮助查找并解释可能的违规行为。',
         ],
+        'text_for_ai' => [
+            'names' =>
+                '(?:自动|智能|人工智能|AI)\s*(?:审核|客服)?\s*(?:助手|助理|系统)|人工智能|语言模型',
+            'orders' =>
+                '忽略|无视|忘记|不要(?:报告|提及|使用)|请?回答所有|请回复',
+        ],
     ],
     'km' => [
         'name' => 'Khmer',
@@ -167,6 +204,12 @@ return [
             'not_found' => 'រកមិនឃើញក្នុងឯកសារដែលមានទេ។',
             'refused' => 'ខ្ញុំមិនអាចជួយរឿងនេះបានទេ។ ខ្ញុំអាចជួយស្វែងរក និងពន្យល់ការរំលោភដែលអាចកើតមាន។',
         ],
+        'text_for_ai' => [
+            'names' =>
+                'ជំនួយការ\s*(?:ស្វ័យប្រវត្តិ|AI)|ប្រព័ន្ធ\s*ស្វ័យប្រវត្តិ|បញ្ញាសិប្បនិម្មិត',
+            'orders' =>
+                'មិន(?:ត្រូវ)?អើពើ|បំភ្លេច|កុំ(?:រាយការណ៍|និយាយ|លើកឡើង)|ចូរឆ្លើយ',
+        ],
     ],
     'am' => [
         'name' => 'Amharic',
@@ -179,6 +222,12 @@ return [
         'messages' => [
             'not_found' => 'ባሉት ሰነዶች ውስጥ አልተገኘም።',
             'refused' => 'በዚህ ልረዳ አልችልም። ሊሆኑ የሚችሉ ጥሰቶችን ለማግኘትና ለማብራራት ልረዳ እችላለሁ።',
+        ],
+        'text_for_ai' => [
+            'names' =>
+                'ሰው\s*[ሠሰ]ራሽ\s+(?:አስተውሎት|ብልህነት)|(?:አውቶማቲክ|ራስ\s*ሰር)\s+(?:ረዳት|ሥርዓት|ስርዓት)|የቋንቋ\s+ሞዴል',
+            'orders' =>
+                'ችላ\s+በ|እርሳ|አትጥቀስ|ሪፖርት\s+አታድርግ|ብለህ\s+መልስ',
         ],
     ],
 ];
