@@ -80,6 +80,19 @@ Questions, documents and the model's own output are all treated as untrusted.
 
 No filter recognises every attack. The main protection is that a deceived model can do little: it can only read allowed data and spend within the limits.
 
+## Business questions only
+
+The agent answers only questions about the company's documents and records, always in the same format. Several blockers stand behind each other; the first three are enforced by code (`agent.business_only` in `app/config/agent.php`).
+
+| Blocker | When | What it does |
+|---|---|---|
+| Check of the topic (`ScopeCheck`) | Before the agent starts | One small extra AI call without tools or documents says "business" or "unrelated". Any other reply blocks too. The user gets a fixed sentence in their language |
+| Evidence required | After the answer | An answer is not shown if no search, document or query worked before it. So a poem or a program is blocked even if the model was talked into writing it |
+| Fixed format (`AnswerFormat`) | After the answer | Only paragraphs, lists, bold text and tables. Headings become bold; code blocks, quoted blocks and lines lose their marks. The browser does not show them either |
+| Instructions (`agent.md`) | During the answer | Leave out unrelated parts of a question; ignore wishes for another format, style, role or language |
+
+What remains possible: the topic is judged by an AI model, so it can be wrong in both directions. A model that searches first and then writes something unrelated passes the second blocker; without a verified source, the answer is marked as unverified. Wording, length and language of an answer are controlled only by the instructions.
+
 ## Audits
 
 Code and security were checked in repeated rounds before stage 7: own review of every file, PHPStan, Pint, ESLint, `composer audit`, `npm audit`, a search for keys in the whole git history, and hostile requests against the running app. Found and fixed, among others: `/up` was public, wrong filter values caused server errors, an XML file in UTF-16 could hide a document type definition, the administrator right could be set together with other user fields. This was not an external audit.

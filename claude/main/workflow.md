@@ -65,6 +65,8 @@ A damaged file is marked as failed with its error, and the import continues with
 2. `app` checks login, question length, conversation length and the number of requests per minute and per day. If a limit is reached, the user sees a message and nothing else happens.
 3. `app` cleans the text and starts a record of the run.
 
+Then one small AI call decides whether the question concerns the company. If not, the user gets a fixed sentence and the agent does not start.
+
 **Agent steps, repeated until the answer is ready**
 
 4. `app` checks the off switch and the budget, and reserves the highest possible cost of the next call in `db`.
@@ -83,7 +85,7 @@ The AI system never reaches the database or the files. It can only ask `app` to 
 
 **Finishing**
 
-9. `app` checks that every cited passage was really found in this run and that every quote matches the stored text. Wrong citations are removed.
+9. `app` checks that every cited passage was really found in this run and that every quote matches the stored text. Wrong citations are removed. An answer for which nothing was read is not shown, and Markdown that is not permitted is removed.
 10. The checked answer is streamed to the browser. Until then the user sees the agent's steps.
 11. `app` stores the answer, citations, tokens, cost and time.
 

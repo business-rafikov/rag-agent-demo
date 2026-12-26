@@ -29,6 +29,7 @@ class ConfigurationTest extends TestCase
             );
             $this->assertNotEmpty($language['messages']['not_found']);
             $this->assertNotEmpty($language['messages']['refused']);
+            $this->assertNotEmpty($language['messages']['unrelated']);
             foreach ($language['digits'] ?? [] as $digits) {
                 $this->assertSame(10, mb_strlen($digits));
             }
@@ -54,7 +55,7 @@ class ConfigurationTest extends TestCase
                 'ocr' => 'tha',
                 'piece' => '/\X/u',
                 'piece_length' => 3,
-                'messages' => ['not_found' => '-', 'refused' => '-'],
+                'messages' => ['not_found' => '-', 'refused' => '-', 'unrelated' => '-'],
             ],
         ]);
         $this->assertSame('th', Language::ofQuestion('ราคาเท่าไหร่'));

@@ -6,6 +6,7 @@ namespace App\Ai;
 
 use App\Enums\DocumentType;
 use App\Enums\FindingType;
+use App\Enums\QuestionScope;
 use App\Enums\StepKind;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,9 @@ class Simulator
     /** @var list<Closure|StepResponse> replies prepared by a test */
     private array $script = [];
 
+    /** The reply to ScopeCheck, which is not part of the script. Fixed rules cannot judge a question. */
+    public QuestionScope $scope = QuestionScope::Business;
+
     public function script(Closure|StepResponse ...$replies): void
     {
         $this->script = $replies;
@@ -34,6 +38,9 @@ class Simulator
 
     public function reply(PendingStep $step, Run $run): StepResponse
     {
+        if ($step->instructions === ScopeCheck::rules()) {
+            return self::text($this->scope->value);
+        }
         if ($this->script) {
             $reply = array_shift($this->script);
 

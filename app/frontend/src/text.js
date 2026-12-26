@@ -1,6 +1,7 @@
 import MarkdownIt from 'markdown-it'
 
-// HTML in an answer is shown as text. Links and pictures are switched off, so an answer cannot load anything.
+// HTML in an answer is shown as text. Links and pictures are switched off, so an answer cannot load anything. An answer has
+// only paragraphs, lists, bold text and tables; the backend removes everything else (AnswerFormat).
 const markdown = new MarkdownIt({ html: false, linkify: false, breaks: true }).disable([
   'link',
   'image',
@@ -8,6 +9,13 @@ const markdown = new MarkdownIt({ html: false, linkify: false, breaks: true }).d
   'reference',
   'html_inline',
   'html_block',
+  'code',
+  'fence',
+  'backticks',
+  'heading',
+  'lheading',
+  'hr',
+  'blockquote',
 ])
 
 // Markers such as [[1]] become buttons that open the source. This is done only in plain text, never inside a tag or code.
