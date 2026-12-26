@@ -1,5 +1,7 @@
 # Security and spending limits
 
+What a production system would need in addition: [security-desired.md](security-desired.md).
+
 Status: built and covered by automated tests (`app/tests`), except the settings in the provider's account and a test with a real paid provider.
 
 ## Limits
