@@ -28,5 +28,6 @@
 - No native speaker has checked any text, including the saved answers
 - Tried on Linux only: here and on an empty computer of GitHub, including the download of the embedding model. Not tried on Windows or Mac
 - Search finds a right document in the top 5 for 29 of 32 development questions: [../features/language-search.md](../features/language-search.md)
+- `quality-test.yml` pushes its answers directly to `main`, against the rule for pull requests. It must not be started: [qa.md](qa.md#quality-test)
 
-**Left for the owner:** read about 10 answers, then delete the AI key at the provider and the secret `AI_API_KEY` in GitHub.
+**Left for the owner:** read about 10 answers. The keys were removed by the owner on 2026-12-26.

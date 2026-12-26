@@ -1,5 +1,7 @@
 # Automated tests
 
+Overview of all checks: [../main/qa.md](../main/qa.md).
+
 They use a separate, empty database and scripted AI replies, so they cost nothing and do not touch the demo. Before the tests it imports the 103 files named in `app/tests/files.txt` with real OCR, which takes about a minute; the company database is the complete one.
 
 ```bash
