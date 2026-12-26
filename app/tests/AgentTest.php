@@ -166,7 +166,7 @@ class AgentTest extends TestCase
         $this->script(
             Simulator::call(StepKind::QueryDatabase, ['sql' => 'SELECT id, name FROM employees WHERE id = 1']),
             Simulator::text(
-                '<result>Edmund Carrowby <record table="employees" id="1"/> (<record table="employees" id="0"/>).</result> <not_found/> Age.',
+                '<result>Edmund Carrowby <record table="employees" id="1"/> (<record table="employees" id="0"/>).</result> <not_found/> Age. <answered/>',
             ),
         );
         $message = $this->ask($this->user(), 'Who is the director?')['done'][0]['message'];
