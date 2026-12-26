@@ -47,7 +47,10 @@ final class Citations
         // Whatever is left of the tags is damaged.
         $answer = preg_replace('#<t>(?:(?!<t>).)*?</t>#su', '', $answer);
 
-        return trim(preg_replace('#</?(?:cite|record|q|t)\b[^>]*>#u', '', $answer));
+        $answer = preg_replace('#</?(?:cite|record|q|t)\b[^>]*>#u', '', $answer);
+
+        // Answers are Markdown. Some models put the text into tags of their own, and removed sources leave empty brackets.
+        return trim(preg_replace('#</?[a-z_]+\s*/?>|\h*\(\s*\)#u', '', $answer));
     }
 
     /** @return array{chunk_id: int, document_id: int, document_path: string, quote: string}|null */

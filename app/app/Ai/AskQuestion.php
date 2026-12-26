@@ -178,7 +178,8 @@ final class AskQuestion
                 'No search succeeded, so it is not known whether the documents contain the answer. Please ask again or word the question differently.',
             );
         }
-        if ($notFound) {
+        // Some models add the tag to an answer because one detail is missing. It counts at the beginning, or without sources.
+        if ($notFound && (!$citations->verified || preg_match('#^\s*<not_found\s*/?>#u', $raw))) {
             return [trim(Language::message($run->language, 'not_found') . "\n\n" . $text), AnswerStatus::NotFound];
         }
         if ($refused && $text === '') {

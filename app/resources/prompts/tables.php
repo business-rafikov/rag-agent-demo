@@ -20,7 +20,7 @@ return [
     'suppliers' => 'one supplier can be recorded twice with the same tax_number',
     'supplier_aliases' => 'other spellings of supplier names',
     'products' => 'goods and services',
-    'orders' => 'orders to suppliers',
+    'orders' => 'orders to suppliers; order_date decides which contract or price list applies',
     'order_lines' => 'ordered quantities and prices',
     'invoices' =>
         'recorded invoices. Typing errors happen here: before you call a total wrong, compare it with doc_totals of the invoice document. Invoices for services have no delivery_note_number',
@@ -33,7 +33,7 @@ return [
         'all files; id is the document ID for get_document; is_draft = 1 is an unsigned draft; type tells invoice (PDF) from einvoice (XML); doc_number is the number of the invoice or delivery note itself',
     'doc_parties' => 'names and tax numbers written in the documents',
     'doc_lines' =>
-        'lines in the documents. In contracts and price lists unit_price is the agreed price; in delivery notes quantity is the delivered quantity',
+        'lines in the documents. In contracts and price lists unit_price is the agreed price. The version valid on orders.order_date counts, not on the date of the invoice; in delivery notes quantity is the delivered quantity',
     'doc_totals' =>
         'numbers and sums written in the documents. order_number links delivery notes and invoices to orders. One order can be delivered in several parts, so add up all delivery notes of the order before you compare',
 ];

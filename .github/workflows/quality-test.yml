@@ -17,7 +17,7 @@ on:
       model:
         description: AI model of Claude
         type: choice
-        options: [haiku, sonnet]
+        options: [haiku]
         default: haiku
 
 permissions:
@@ -48,7 +48,6 @@ jobs:
           # Prices in USD per million tokens: claude/main/costs.md
           case $MODEL in
             haiku) id=claude-haiku-5-5 input=0.10 output=0.50 read=0.01 write=0.125 ;;
-            sonnet) id=claude-sonnet-5-6 input=2.00 output=10.00 read=0.10 write=2.50 ;;
           esac
           umask 077
           cat > .env <<END
@@ -86,6 +85,10 @@ jobs:
             rag-agent-demo-worker /evaluation/scripts/results.php \
             "$RESULT=/evaluation/results/$RESULT.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"
           docker compose logs --tail 40 app
+          echo "Failed steps:"
+          docker compose exec -T app php -r 'require "vendor/autoload.php"; (require "bootstrap/app.php")
+            ->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo Illuminate\Support\Facades\DB::table("agent_steps")
+            ->where("kind", "model")->whereNotNull("error")->get(["agent_run_id", "error"])->toJson(JSON_PRETTY_PRINT);'
           # The tables that the AI model was told about
           docker compose exec -T app php -r 'require "vendor/autoload.php"; (require "bootstrap/app.php")
             ->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Company\AgentViews::description();'

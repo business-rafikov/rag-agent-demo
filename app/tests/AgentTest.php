@@ -144,6 +144,21 @@ class AgentTest extends TestCase
         $this->assertCount(1, $message['citations']);
     }
 
+    public function test_an_answer_with_a_missing_detail_is_not_called_not_found(): void
+    {
+        $this->script(
+            Simulator::call(StepKind::QueryDatabase, ['sql' => 'SELECT id, name FROM employees WHERE id = 1']),
+            Simulator::text(
+                '<result>Edmund Carrowby <record table="employees" id="1"/> (<record table="employees" id="0"/>).</result> <not_found/> Age.',
+            ),
+        );
+        $message = $this->ask($this->user(), 'Who is the director?')['done'][0]['message'];
+        $this->assertSame(['complete', 'Edmund Carrowby [[1]]. Age.'], [
+            $message['status'],
+            preg_replace('/\s+/', ' ', $message['content']),
+        ]);
+    }
+
     public function test_not_found_is_not_claimed_when_every_search_failed(): void
     {
         $result = '';
