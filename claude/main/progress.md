@@ -29,4 +29,4 @@
 - Not tried on a computer other than the development environment, and the download of the embedding model at the first start (1.2 GB) could not be tried there
 - Search finds a right document in the top 5 for 29 of 32 development questions: [../features/language-search.md](../features/language-search.md)
 
-**Next step:** when there is a budget, run the 100 questions with a paid model, starting with a cheap one ([costs.md](costs.md)), and add the results to the README. Commands: [../../evaluation/README.md](../../evaluation/README.md).
+**Next step:** the owner starts the quality test on GitHub with Claude Haiku 5.5, first with 5 questions, then with 100: [../../evaluation/README.md](../../evaluation/README.md). Then the results go into the README. The test file has not been tried on GitHub yet.

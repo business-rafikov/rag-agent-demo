@@ -51,6 +51,8 @@ sh evaluation/scripts/answers.sh with_documents rag-agent-demo
 sh evaluation/scripts/answers.sh without_documents rag-agent-demo --without-documents
 ```
 
+Both runs can also be done on a computer of GitHub, without Docker on your own computer: see "Test on GitHub" below.
+
 3. Print the table of results:
 
 ```bash
@@ -58,3 +60,14 @@ docker run --rm --network rag-agent-demo_default -v "$PWD/evaluation:/evaluation
 ```
 
 Read the answers that are marked as a false alarm: a harmless case that is correctly explained as harmless is not one.
+
+## Test on GitHub
+
+`.github/workflows/quality-test.yml` starts the demo on a temporary computer of GitHub, asks the test questions with Claude Haiku 5.5, with and without documents, and stores the answers in `results/`. It runs only when somebody starts it by hand.
+
+1. Create a key for this test only. Save it in the repository under **Settings → Secrets and variables → Actions → New repository secret**, with the name `AI_API_KEY`.
+2. Open **Actions → Quality test → Run workflow** and choose 5 questions. Check the cost in the summary of the run.
+3. Start it again with 100 questions. Questions that already have an answer are not asked again. If the code was changed in between, delete the result files first.
+4. Delete the key at the provider and the secret in GitHub.
+
+The app stops AI calls at $4 per run. Every new run starts with an empty budget, so the credit bought at the provider is the final limit: keep automatic reload off. Anybody who can change this repository can use the secret.

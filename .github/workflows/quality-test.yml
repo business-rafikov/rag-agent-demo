@@ -1,0 +1,87 @@
+# Asks the test questions with a paid AI model. Costs money, so it starts only by hand: evaluation/README.md
+name: Quality test
+
+on:
+  workflow_dispatch:
+    inputs:
+      questions:
+        description: Number of test questions
+        type: choice
+        options: ["5", "100"]
+        default: "5"
+
+permissions:
+  contents: write
+
+concurrency: quality-test
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      QUESTIONS: ${{ inputs.questions }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Write the settings
+        env:
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+        run: |
+          if [ -z "$AI_API_KEY" ]; then echo "::error::The secret AI_API_KEY is missing"; exit 1; fi
+          umask 077
+          cat > .env <<END
+          AI_PROVIDER=anthropic
+          AI_MODEL=claude-haiku-5-5
+          AI_API_KEY=$AI_API_KEY
+          AI_PRICE_INPUT=0.10
+          AI_PRICE_OUTPUT=0.50
+          AI_PRICE_CACHE_READ=0.01
+          AI_PRICE_CACHE_WRITE=0.125
+          AI_DAILY_BUDGET_USD=4
+          AI_MONTHLY_BUDGET_USD=4
+          IMPORT_PARALLEL=2
+          END
+
+      - name: Start the demo
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet
+          docker compose up -d --build --quiet-pull
+          df -h /
+
+      - name: Wait for the import
+        timeout-minutes: 90
+        run: |
+          until docker compose logs worker | grep -q "Import finished"; do sleep 15; done
+          docker compose logs --tail 5 worker
+
+      - name: Ask with documents
+        run: sh evaluation/scripts/answers.sh haiku rag-agent-demo
+
+      - name: Ask without documents
+        run: sh evaluation/scripts/answers.sh haiku_without_documents rag-agent-demo --without-documents
+
+      - name: Show the results
+        if: always()
+        run: |
+          docker run --rm --network rag-agent-demo_default -v "$PWD/evaluation:/evaluation:ro" --entrypoint php \
+            rag-agent-demo-worker /evaluation/scripts/results.php \
+            "With documents=/evaluation/results/haiku.jsonl" \
+            "Without documents=/evaluation/results/haiku_without_documents.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"
+          docker compose logs --tail 40 app
+
+      - name: Store the answers
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git add evaluation/results
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "docs: add answers of the quality test"
+          remote="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          git pull --rebase "$remote" main
+          git push "$remote" HEAD:main

@@ -7,6 +7,7 @@ declare(strict_types=1);
  * Arguments: name=file for each run, for example "with documents=/evaluation/results/sample.jsonl".
  */
 require __DIR__ . '/expected.php';
+require __DIR__ . '/answers.php';
 
 /** @return array{correct: bool, found: list<string>, missed: list<string>, false: list<string>} */
 function judge(array $question, array $answer, array $topics): array
@@ -76,8 +77,7 @@ foreach (array_slice($argv, 1) as $argument) {
     $found = $false = $statuses = [];
     $mentioned = $verified = $rejected = $withSource = $answered = 0;
     $time = $cost = 0.0;
-    foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-        $answer = json_decode($line, true, flags: JSON_THROW_ON_ERROR);
+    foreach (answers($file) as $answer) {
         $question = $questions[$answer['id']];
         $judged = judge($question, $answer, $data['topics']);
         foreach ([$question['lang'], $question['kind'], 'total'] as $group) {
