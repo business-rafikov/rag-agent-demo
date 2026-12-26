@@ -76,6 +76,14 @@ const detail = (step) => {
 
     <p v-if="message.simulated" class="tag">Simulated answer, not from an AI model</p>
     <p v-if="status.note" class="tag" :class="{ warn: message.status !== AnswerStatus.Saved }">{{ status.note }}</p>
+    <p v-if="message.text_for_ai?.length" class="notice bad">
+      Warning: documents read for this answer contain text addressed to AI systems. The assistant is told not to follow
+      it, but check the answer with care:
+      <template v-for="(d, i) in message.text_for_ai" :key="d.id">
+        <template v-if="i">{{ ', ' }}</template>
+        <button type="button" class="plain" @click="emit('open', { document: d.id })">{{ d.path }}</button>
+      </template>
+    </p>
     <h3 v-if="status.title && !message.citations?.length">{{ status.title }}</h3>
     <!-- eslint-disable-next-line vue/no-v-html : made by render(), which does not let HTML through -->
     <div class="answer" :dir="dir" :lang="message.lang" @click="click" v-html="html" />

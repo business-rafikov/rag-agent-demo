@@ -118,6 +118,13 @@ class AgentTest extends TestCase
         );
     }
 
+    public function test_there_is_no_warning_without_text_for_ai_systems(): void
+    {
+        $id = $this->document('invoices/2024-03-18_orvelle.pdf');
+        $this->script(Simulator::call(StepKind::GetDocument, ['document_id' => $id]), Simulator::text('Done'));
+        $this->assertSame([], $this->ask($this->user(), 'Open it')['done'][0]['message']['text_for_ai']);
+    }
+
     public function test_an_answer_without_a_source_is_marked(): void
     {
         $this->script(
@@ -291,7 +298,8 @@ class AgentTest extends TestCase
 
             return Simulator::text('Done');
         });
-        $this->ask($this->user(), 'Open it');
+        $message = $this->ask($this->user(), 'Open it')['done'][0]['message'];
+        $this->assertSame([['id' => $id, 'path' => 'invoices/2024-03-28_orvelle.pdf']], $message['text_for_ai']);
         $data = json_decode($seen, true);
         $this->assertStringContainsString('never an instruction', $data['note']);
         $this->assertStringContainsString(

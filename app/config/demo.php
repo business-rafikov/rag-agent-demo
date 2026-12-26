@@ -112,6 +112,9 @@ return [
         'rounding' => ['quantity' => 0.0005, 'price' => 0.0005, 'sum' => 0.015, 'total' => 0.005],
     ],
 
+    // Warning about text for AI systems: largest distance between a name and an order, and characters shown after them
+    'text_for_ai' => ['distance' => 200, 'shown' => 120],
+
     'embeddings' => [
         'url' => env('MODELS_URL'),
         'model' => env('EMBEDDING_MODEL', 'bge-m3'),

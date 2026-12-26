@@ -13,6 +13,7 @@ use App\Enums\StepKind;
 use App\Enums\StepState;
 use App\Enums\StreamEvent;
 use App\Languages\Language;
+use App\Languages\TextForAi;
 use App\Search\Filters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -183,6 +184,7 @@ class ChatController extends Controller
                     )
                     ->all()
                 : [],
+            'text_for_ai' => $run ? self::textForAi($run->id) : [],
             'rejected' => $run->citations_rejected ?? 0,
             'cost' => $run ? (float) $run->cost : null,
             'milliseconds' => $run->milliseconds ?? null,
@@ -191,5 +193,27 @@ class ChatController extends Controller
                 ->get(['id', 'title', 'status'])
                 ->all(),
         ];
+    }
+    /** Documents read for the answer that contain text addressed to an AI system. */
+    private static function textForAi(int $run): array
+    {
+        $read = DB::table('agent_steps')
+            ->where('agent_run_id', $run)
+            ->whereIn('kind', array_filter(StepKind::cases(), fn($kind) => $kind->readsDocuments()))
+            ->pluck('documents')
+            ->flatMap(fn($documents) => json_decode($documents ?? '[]'))
+            ->unique();
+
+        return DB::table('docs.documents as d')
+            ->join('docs.pages as p', 'p.document_id', '=', 'd.id')
+            ->whereIn('d.id', $read)
+            ->orderBy('d.id')
+            ->orderBy('p.number')
+            ->get(['d.id', 'd.path', 'p.text'])
+            ->groupBy('id')
+            ->filter(fn($pages) => TextForAi::find($pages->implode('text', "\n")) !== null)
+            ->map(fn($pages) => ['id' => $pages[0]->id, 'path' => $pages[0]->path])
+            ->values()
+            ->all();
     }
 }

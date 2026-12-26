@@ -35,4 +35,10 @@ enum StepKind: string
     {
         return !in_array($this, [self::Model, self::Calculate, self::SaveFinding], true);
     }
+
+    /** True for tools that give the text of documents to the AI model. */
+    public function readsDocuments(): bool
+    {
+        return in_array($this, [self::SearchDocuments, self::GetDocument, self::CompareDocuments], true);
+    }
 }
