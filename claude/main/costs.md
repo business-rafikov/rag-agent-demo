@@ -21,6 +21,8 @@ All proposed costs are here; other documents link to this file. **Estimates,** e
 | Cheapest: Claude Haiku 5.5, prompt up to 100K | 0.10 | 0.125 | 0.01 | 0.50 | $0.004 (0.003-0.01) |
 | Any local model | 0 | 0 | 0 | 0 | $0 |
 
+Since 2026-12-26 every question starts with one more small call, which checks the topic (about 500 tokens of input, one word of output). Its cost has not been measured.
+
 Per question: 5 AI calls, 18K tokens written to cache, 37K read from cache, 3K output. Khmer, Hindi and Amharic usually need more tokens, so they fall in the upper part of the range.
 
 The default provider has no free tier. Its key is prepaid, with a minimum purchase of $5, and is not included in a Claude Pro subscription. Prices of other paid providers have not been checked.

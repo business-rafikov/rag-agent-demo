@@ -15,6 +15,9 @@ return [
     // File in resources/prompts with the instructions
     'prompt' => 'agent',
 
+    // Blocks questions that do not concern the company, and answers for which nothing was read: claude/main/security.md
+    'business_only' => true,
+
     'tools' => [
         SearchDocuments::class,
         GetDocument::class,

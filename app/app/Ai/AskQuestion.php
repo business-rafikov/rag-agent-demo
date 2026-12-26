@@ -6,6 +6,7 @@ namespace App\Ai;
 
 use App\Enums\AnswerStatus;
 use App\Enums\MessageRole;
+use App\Enums\QuestionScope;
 use App\Enums\StepKind;
 use App\Enums\StreamEvent;
 use App\Languages\Language;
@@ -149,6 +150,14 @@ final class AskQuestion
     private function run(Run $run, array $history, Citations $citations): array
     {
         $guard = new StepGuard($run, $this->connector, $this->budget, $this->simulator);
+        $businessOnly = config('agent.business_only') && config('agent.tools');
+        $unrelated = [Language::message($run->language, 'unrelated'), AnswerStatus::Refused];
+        if (
+            $businessOnly
+            && new ScopeCheck($run, $guard, $this->connector)->decide($history) === QuestionScope::Unrelated
+        ) {
+            return $unrelated;
+        }
         $agent = new Auditor($run, $history, $guard, $this->connector);
         $response = $agent->prompt(
             $agent->question(),
@@ -165,7 +174,9 @@ final class AskQuestion
         // Some models write their thoughts into the answer.
         $raw = preg_replace('#<think(?:ing)?>.*?</think(?:ing)?>#su', '', $response->text);
         $refused = (bool) preg_match('#<refused\s*/?>#u', $raw);
-        $text = $citations->check(AnswerCheck::withoutTags(preg_replace('#</?refused\s*/?>#u', '', $raw)));
+        $text = AnswerFormat::fix(
+            $citations->check(AnswerCheck::withoutTags(preg_replace('#</?refused\s*/?>#u', '', $raw))),
+        );
         $notFound =
             !$refused
             && new AnswerCheck($run, $guard, $this->connector)->isNotFound($raw, $citations->verified !== []);
@@ -181,6 +192,10 @@ final class AskQuestion
         }
         if ($refused && $text === '') {
             $text = Language::message($run->language, 'refused');
+        }
+        if ($businessOnly && !$refused && !$run->searched) {
+            // Nothing was read from the company's data, so the answer cannot be about it. The model may have been talked into it.
+            return $unrelated;
         }
         if ($text === '') {
             throw new RunStopped(AnswerStatus::Failed, 'The AI system gave an empty answer. Please try again.');

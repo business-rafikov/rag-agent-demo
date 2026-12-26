@@ -54,6 +54,7 @@ docker compose exec models ollama pull MODEL_NAME
 - Our own step before every model call checks the off switch, budget and repeated tool calls. Confirmed with tests: no call can go around it.
 - The system prompt names the answer language and requires opening the contract before judging a price or payment. Both clearly improved the results of free models.
 - Handled outcomes: refusal (the topic is fraud, so false refusals are possible), output limit, invalid tool call, timeout, rate limit, provider down.
+- Before the first step, one small extra call decides whether the question concerns the company: [security.md](security.md#business-questions-only). It counts towards the same limits. If it fails, the question is not answered.
 - "Not found" is accepted only if at least one search or query worked. Otherwise the user is told that the search failed.
 - `save_finding` only creates a proposal. The record is saved when the user clicks approve; the model cannot do that.
 - Prompts and tool descriptions are in `app/resources/prompts/`, because each model may need changes.

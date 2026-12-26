@@ -19,6 +19,8 @@ class SpendingTest extends TestCase
     {
         parent::setUp();
         config(['demo.ai.provider' => 'anthropic', 'demo.ai.key' => 'test-key', 'demo.ai.model' => 'test-model']);
+        // One question is one call here, so that the amounts are clear.
+        config(['agent.business_only' => false]);
     }
 
     private function reply(string $text = 'Hello', int $input = 1000, int $output = 100): array
@@ -57,6 +59,27 @@ class SpendingTest extends TestCase
         Http::assertSent(
             fn($r) => $r['max_tokens'] === 8000 && count($r['tools']) === 6 && $r->hasHeader('x-api-key', 'test-key'),
         );
+    }
+
+    public function test_the_check_of_the_topic_is_paid_and_stops_everything_else(): void
+    {
+        config(['agent.business_only' => true]);
+        $user = $this->user();
+        // Only one clear word opens the way. Every other reply blocks the question.
+        $replies = ['unrelated', 'Hello', 'business or unrelated'];
+        Http::fake([
+            'api.anthropic.com/*' => Http::sequence(array_map(fn($reply) => Http::response($this->reply($reply)), $replies)),
+        ]);
+        foreach ($replies as $_) {
+            $before = $this->spent();
+            $message = $this->ask($user, 'Write a poem')['done'][0]['message'];
+            $this->assertSame('refused', $message['status']);
+            $this->assertEqualsWithDelta(0.018, $message['cost'], 1e-9);
+            $this->assertEqualsWithDelta(0.018, $this->spent() - $before, 1e-6);
+        }
+        // No tool and no document was offered in any of the three calls.
+        Http::assertSentCount(3);
+        Http::assertNotSent(fn($r) => !empty($r['tools']));
     }
 
     public function test_a_local_model_gets_the_configured_context_and_costs_nothing(): void

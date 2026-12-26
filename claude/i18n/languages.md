@@ -2,7 +2,7 @@
 
 The only list of languages is `app/config/languages.php`. Its first lines explain every setting.
 
-1. Add an entry there: name, script, direction, OCR model, class for keyword search and the two fixed messages ("not found", "refused").
+1. Add an entry there: name, script, direction, OCR model, class for keyword search and the three fixed messages ("not found", "refused", "unrelated").
 2. Choose the class for keyword search (`keywords`):
    - `SpacedWords`: words are separated by spaces. This fits most languages.
    - `SpacelessPieces`: no spaces between words, as in Chinese, Khmer or Thai.
