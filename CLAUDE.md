@@ -189,8 +189,10 @@ Write no code until I allow it.
 - All work is done by Claude Code in the cloud. In stage 1, check what that
   environment allows (Docker, network access, memory, pushing to main branch) and
   report any limits before relying on them.
-- Develop in main branch. If direct pushes are blocked, use one branch and pull
-  request per stage.
+- MUST: make every change, including documentation, in a separate branch and open
+  a pull request to main. Never push directly to main.
+- MUST: the owner reviews and merges every pull request manually. Claude Code and
+  automated workflows never approve or merge one and never turn on auto-merge.
 - Commit messages follow Conventional Commits, using only: feat, fix, config,
   docs, refactor.
 - Store the raw dataset in dataset/ and the answer key and test questions in

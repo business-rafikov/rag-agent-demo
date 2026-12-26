@@ -22,6 +22,7 @@
 | **Invoices as scans** | **2,046 of 2,288 (89%)** |
 
 **Open problems**
+- The workflow `quality-test.yml` still pushes its answers directly to `main`, against the rule in CLAUDE.md. Do not start it before this is changed
 - Only Claude Haiku 5.5 and a small free model were tried, not the default model: [../decisions/007-agent-model.md](../decisions/007-agent-model.md)
 - **Two of five pass marks are missed** with Claude Haiku 5.5, counted by code: 12% false alarms (mark under 10%) and 19 of 20 "not found" (mark 20). Reasons and weak points: [haiku_final.md](../../evaluation/results/haiku_final.md)
 - Scans: about one value in nine is wrong or missing, although only good, slightly tilted scans were tested (details: [dataset.md](../data/dataset.md)). The page is always shown next to the answer, so it can be checked
