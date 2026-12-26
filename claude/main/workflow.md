@@ -78,7 +78,7 @@ Then one small AI call decides whether the question concerns the company. If not
    - `query_database`: `db` runs one checked read-only query.
    - `compare_documents`: `app` compares extracted values, for example of an invoice and a contract.
    - `calculate`: `app` does the arithmetic.
-   - `save_finding`: `app` stores a proposal for the user to approve.
+   - `save_finding`: `app` stores a proposal for the user to approve. Offered only after the button "Record as finding".
 8. The browser shows which tool was used and what was found. The result goes back to the AI system as data, and the next step begins at 4.
 
 The AI system never reaches the database or the files. It can only ask `app` to run a tool.
@@ -99,7 +99,7 @@ If the evidence is missing, the answer is "not found in the available documents"
 
 ## 7. Findings
 
-1. The agent proposes a possible violation with its evidence.
+1. The user presses "Record as finding" below the last answer. `app` sends a fixed question, and only now the agent can use `save_finding`. It searches the evidence again and proposes the possible violations.
 2. The user approves, rejects or comments on it. Only then does `app` save it as a finding.
 3. For an Excel export, `app` gives the task to `worker`. The browser offers the file when it is ready.
 

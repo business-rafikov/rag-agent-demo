@@ -1,6 +1,6 @@
 # Adding a language
 
-The only list of languages is `app/config/languages.php`. Its first lines explain every setting.
+The only list of languages is `app/config/languages.php`. Its first lines explain every setting. `messages` also contains the question behind the button "Record as finding" (`record`).
 
 1. Add an entry there: name, script, direction, OCR model, class for keyword search and the three fixed messages ("not found", "refused", "unrelated").
 2. Choose the class for keyword search (`keywords`):

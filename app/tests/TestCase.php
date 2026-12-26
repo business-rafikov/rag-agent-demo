@@ -70,6 +70,16 @@ abstract class TestCase extends BaseTestCase
         );
     }
 
+    /** Presses the button "Record as finding" for the last answer of a conversation. */
+    protected function record(User $user, int $conversation): array
+    {
+        return self::events(
+            $this->actingAs($user)
+                ->postJson('/api/ask', ['record' => true, 'conversation_id' => $conversation])
+                ->assertOk(),
+        );
+    }
+
     protected static function events(TestResponse $response): array
     {
         $events = [];

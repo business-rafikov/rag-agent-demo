@@ -57,7 +57,7 @@ class SpendingTest extends TestCase
         $this->assertSame(0, DB::table('budget_reservations')->where('status', 'open')->count());
         Http::assertSentCount(1);
         Http::assertSent(
-            fn($r) => $r['max_tokens'] === 8000 && count($r['tools']) === 6 && $r->hasHeader('x-api-key', 'test-key'),
+            fn($r) => $r['max_tokens'] === 8000 && count($r['tools']) === 5 && $r->hasHeader('x-api-key', 'test-key'),
         );
     }
 

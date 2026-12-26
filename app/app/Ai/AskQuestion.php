@@ -78,9 +78,32 @@ final class AskQuestion
     }
 
     /**
+     * The fixed question behind the button "Record as finding". It belongs to the last answer of a conversation.
+     * The user cannot add words to it, and a question that the user writes never permits the agent to record anything.
+     */
+    public function recordQuestion(User $user, int $conversationId): string
+    {
+        $last = DB::table('messages as m')
+            ->join('conversations as c', 'c.id', '=', 'm.conversation_id')
+            ->where('c.id', $conversationId)
+            ->where('c.user_id', $user->id)
+            ->orderByDesc('m.id')
+            ->first(['m.role', 'm.status', 'm.lang']);
+        if (
+            $last?->role !== MessageRole::Assistant->value
+            || !AnswerStatus::tryFrom((string) $last->status)?->canBeRecorded()
+        ) {
+            throw new RunStopped(AnswerStatus::Limit, 'There is no answer that can be recorded as a finding.');
+        }
+
+        return Language::message($last->lang, 'record');
+    }
+
+    /**
      * Runs the agent and stores the answer.
      *
      * @param  Closure(StreamEvent, array): void  $emit
+     * @param  bool  $mayRecord  the question comes from recordQuestion()
      * @return int number of the answer
      */
     public function answer(
@@ -90,6 +113,7 @@ final class AskQuestion
         Filters $filters,
         array $filterValues,
         Closure $emit,
+        bool $mayRecord = false,
     ): int {
         $start = microtime(true);
         $language = Language::ofQuestion($question);
@@ -123,8 +147,12 @@ final class AskQuestion
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        $run = new Run($runId, $user->id, $question, $language, $filters, $emit);
-        $emit(StreamEvent::Start, ['conversation_id' => $conversationId, 'lang' => $language]);
+        $run = new Run($runId, $user->id, $question, $language, $filters, $emit, $mayRecord);
+        $emit(StreamEvent::Start, [
+            'conversation_id' => $conversationId,
+            'lang' => $language,
+            'question' => $question,
+        ]);
 
         $error = null;
         $citations = new Citations($run);

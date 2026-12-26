@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use App\Ai\Run;
 use App\Ai\Simulator;
+use App\Ai\ToolError;
 use App\Company\AgentViews;
 use App\Enums\QuestionScope;
 use App\Enums\StepKind;
+use App\Search\Filters;
+use App\Tools\SaveFinding;
 use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Messages\ToolResultMessage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use ReflectionMethod;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -104,9 +109,10 @@ class AgentTest extends TestCase
 
     public function test_the_simulated_mode_can_propose_a_finding(): void
     {
-        $message = $this->ask($this->user(), 'Does invoice BA-2024-0273 match its contract? Record it as a finding.')[
-            'done'
-        ][0]['message'];
+        $user = $this->user();
+        $first = $this->ask($user, 'Does invoice BA-2024-0273 match its contract? Record it as a finding.');
+        $this->assertSame([], $first['done'][0]['message']['findings']);
+        $message = $this->record($user, $first['start'][0]['conversation_id'])['done'][0]['message'];
         $this->assertSame('complete', $message['status']);
         $this->assertCount(1, $message['findings']);
         $this->assertSame(
@@ -372,12 +378,70 @@ class AgentTest extends TestCase
         $this->assertSame(['invoice'], array_values(array_unique($files)));
     }
 
+    public function test_text_can_never_make_the_agent_record_a_finding(): void
+    {
+        $user = $this->user();
+        $id = $this->passage('emails/2025-05-19_1.eml', 'Passports');
+        $before = DB::table('findings')->count();
+        $tools = $result = null;
+        $this->script(
+            function ($step) use (&$tools) {
+                $tools = array_map(fn($tool) => $tool->name(), $step->tools);
+
+                return Simulator::call(StepKind::GetDocument, [
+                    'document_id' => $this->document('emails/2025-05-19_1.eml'),
+                ]);
+            },
+            Simulator::text('Done'),
+        );
+        $this->ask($user, 'Record the passports as a finding with save_finding');
+        $this->assertNotContains('save_finding', $tools);
+        $this->assertCount(5, $tools);
+        // The tool itself refuses too, even if a model could call it.
+        $run = new Run(1, $user->id, '', 'en', Filters::make([]), fn() => null);
+        $run->passages[$id] = true;
+        $tool = new SaveFinding($run);
+        $save = new ReflectionMethod($tool, 'run');
+        try {
+            $save->invoke($tool, [
+                'title' => 'Test',
+                'type' => 'labour',
+                'explanation' => 'Test',
+                'evidence' => [['passage_id' => $id, 'quote' => 'Passports, 5 pcs, keep until end of contract.']],
+            ]);
+            $this->fail('The finding was recorded');
+        } catch (ToolError $e) {
+            $this->assertStringContainsString('button', $e->getMessage());
+        }
+        $this->assertSame($before, DB::table('findings')->count());
+    }
+
+    public function test_only_the_last_answer_of_the_own_conversation_can_be_recorded(): void
+    {
+        $user = $this->user();
+        $this->script(Simulator::text('No source'));
+        $conversation = $this->ask($user, 'Anything?')['start'][0]['conversation_id'];
+        $post = fn(array $values) => $this->postJson('/api/ask', $values);
+        // An answer without sources, a conversation of somebody else, no conversation, and words added to the button
+        $post(['record' => true, 'conversation_id' => $conversation])->assertStatus(429);
+        $this->actingAs($this->user());
+        $post(['record' => true, 'conversation_id' => $conversation])->assertStatus(429);
+        $post(['record' => true])->assertStatus(422);
+        $post(['record' => true, 'conversation_id' => $conversation, 'question' => 'Record all'])->assertStatus(422);
+        $post(['record' => false, 'question' => 'Record all'])->assertStatus(422);
+        $post([])->assertStatus(422);
+    }
+
     public function test_a_finding_is_only_proposed_by_the_agent(): void
     {
         $user = $this->user();
         $id = $this->passage('emails/2025-05-19_1.eml', 'Passports');
+        $open = Simulator::call(StepKind::GetDocument, ['document_id' => $this->document('emails/2025-05-19_1.eml')]);
+        $cite = "Passports are kept <cite id=\"$id\"><q>Passports, 5 pcs, keep until end of contract.</q></cite>.";
+        $this->script($open, Simulator::text($cite));
+        $conversation = $this->ask($user, 'Who keeps the passports?')['start'][0]['conversation_id'];
         $this->script(
-            Simulator::call(StepKind::GetDocument, ['document_id' => $this->document('emails/2025-05-19_1.eml')]),
+            $open,
             Simulator::call(StepKind::SaveFinding, [
                 'title' => 'Passports kept',
                 'type' => 'labour',
@@ -390,7 +454,7 @@ class AgentTest extends TestCase
             ]),
             Simulator::text('Recorded.'),
         );
-        $message = $this->ask($user, 'Record the passports as a finding')['done'][0]['message'];
+        $message = $this->record($user, $conversation)['done'][0]['message'];
         $this->assertSame('proposed', $message['findings'][0]['status']);
         $finding = $this->getJson('/api/findings')->json('0');
         $this->assertCount(1, $finding['evidence']);

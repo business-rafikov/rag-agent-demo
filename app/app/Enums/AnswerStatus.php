@@ -47,4 +47,10 @@ enum AnswerStatus: string
             default => null,
         };
     }
+
+    /** True if the button "Record as finding" makes sense below such an answer. */
+    public function canBeRecorded(): bool
+    {
+        return in_array($this, [self::Complete, self::Saved], true);
+    }
 }

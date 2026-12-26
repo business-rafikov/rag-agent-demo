@@ -7,8 +7,9 @@ import { render } from '../text'
 const props = defineProps({
   message: { type: Object, required: true },
   source: { type: Object, default: null },
+  recordable: { type: Boolean, default: false },
 })
-const emit = defineEmits(['open'])
+const emit = defineEmits(['open', 'record'])
 
 const html = computed(() => render(props.message.content))
 const dir = computed(() => labels.directions[props.message.lang] ?? 'auto')
@@ -109,6 +110,7 @@ const detail = (step) => {
       Proposed for the findings list: {{ message.findings.map((f) => f.title).join('; ') }}. Approve or reject it on the
       page “Findings”.
     </p>
+    <button v-if="recordable" type="button" @click="emit('record')">Record as finding</button>
     <p v-if="message.milliseconds" class="soft small">
       {{ (message.milliseconds / 1000).toFixed(1) }} s · ${{ message.cost.toFixed(4) }}
     </p>
