@@ -5,6 +5,7 @@ Requirements are in CLAUDE.md. Built in stage 6 in `app/frontend/`:
 - Three areas: conversations and filters, chat with agent steps, document view with the highlighted passage. On narrow screens the document opens over the chat.
 - Interface language: English. Questions and answers in any dataset language; text direction is set per message and per quote.
 - A permanent "synthetic data" label, and a "possible violation" label on every finding.
+- A button "Record as finding" below the last answer, if it has verified sources. It asks the agent once more, so it costs about as much as a question.
 - Separate pages: findings, admin (agent runs, cost, budget).
 - Labels on answers: simulated, saved, incomplete, or "no source could be verified". Removed sources are counted under the answer.
 - PDF files are shown as they are, with the passage marked on the page. Word, Excel, e-mail and XML files are shown as text; the original can be downloaded.

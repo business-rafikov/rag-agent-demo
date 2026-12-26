@@ -55,7 +55,7 @@ docker compose exec models ollama pull MODEL_NAME
 - The system prompt names the answer language and requires opening the contract before judging a price or payment. Both clearly improved the results of free models.
 - Handled outcomes: refusal (the topic is fraud, so false refusals are possible), output limit, invalid tool call, timeout, rate limit, provider down.
 - "Not found" is accepted only if at least one search or query worked. Otherwise the user is told that the search failed.
-- `save_finding` only creates a proposal. The record is saved when the user clicks approve; the model cannot do that.
+- `save_finding` is offered to the model only after the user presses "Record as finding": [security.md](security.md#hostile-input). It only creates a proposal. The record is saved when the user clicks approve; the model cannot do that.
 - Prompts and tool descriptions are in `app/resources/prompts/`, because each model may need changes.
 - The last permitted step, or the last one that the money allows, is announced to the model, and it cannot use tools in it. So a long search still ends with an answer.
 - The model ends every answer with the mark "answered" or "not found". If the mark is missing, or an answer marked "not found" has sources, one small extra call decides. It counts towards the same limits, and the answer is kept if this call fails.
@@ -71,7 +71,7 @@ docker compose exec models ollama pull MODEL_NAME
 
 ## Tests without a paid API
 
-- `simulated` understands one kind of question: an invoice against its contract, for example "Does invoice BA-2024-0273 charge more than the contract price?" Add "Record it as a finding" to try the findings page. Other questions show the best passages.
+- `simulated` understands one kind of question: an invoice against its contract, for example "Does invoice BA-2024-0273 charge more than the contract price?" Press "Record as finding" below the answer to try the findings page. Other questions show the best passages.
 - Automated tests use `simulated`. Tools, search, database, citation checks, limits and cost accounting run for real.
 - Real agent behaviour can be tried with a free local model through `ollama`.
 - Simulated answers are labelled in the UI and never counted in test results. Results always name the model used.

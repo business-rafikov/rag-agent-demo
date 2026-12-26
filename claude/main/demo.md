@@ -21,7 +21,7 @@ A plan for the person who presents the app: what to click and what to say.
 | 0:50 | Click a citation in the answer | "Every claim has a source. One click opens the document with the passage highlighted." |
 | 1:05 | Open question 2, asked in Arabic: "Which workers were paid less than their contracts promise?" | "The question is in Arabic, and so is the answer. The quotes stay in their original language, with a translation." |
 | 1:20 | Open question 3: a question the documents cannot answer | "If there is no evidence, it says so instead of guessing." |
-| 1:30 | Open question 4: "Was the price increase from this supplier ever approved, and by whom?" and approve the finding | "It reports a possible violation, never guilt. I decide what becomes a finding." |
+| 1:30 | Open question 4: "Was the price increase from this supplier ever approved, and by whom?" press "Record as finding" and approve the finding | "It reports a possible violation, never guilt. I decide what becomes a finding." |
 | 1:45 | Export the findings to Excel | "The result is a list I can work with." |
 | 1:55 | Show the admin page | "Every step and its cost is recorded, within a fixed budget." |
 

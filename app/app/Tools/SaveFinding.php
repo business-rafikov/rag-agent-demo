@@ -64,6 +64,9 @@ class SaveFinding extends BaseTool
 
     protected function run(array $input): ToolResult
     {
+        if (!$this->run->mayRecord) {
+            throw new ToolError('Findings can be recorded only after the user presses the button "Record as finding".');
+        }
         if (count($this->run->findings) >= config('demo.limits.findings_per_question')) {
             throw new ToolError('No more proposals are possible for this question.');
         }

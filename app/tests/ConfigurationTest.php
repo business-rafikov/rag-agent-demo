@@ -27,6 +27,8 @@ class ConfigurationTest extends TestCase
             $this->assertNotFalse(
                 $language['script'] ? preg_match("/\\p{{$language['script']}}/u", 'a') : isset($language['words']),
             );
+            // The answer must stay in the language of the conversation.
+            $this->assertSame($code, Language::ofQuestion($language['messages']['record']));
             $this->assertNotEmpty($language['messages']['not_found']);
             $this->assertNotEmpty($language['messages']['refused']);
             foreach ($language['digits'] ?? [] as $digits) {

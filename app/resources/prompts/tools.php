@@ -15,5 +15,5 @@ return [
     'calculate' =>
         'Calculates an arithmetic expression, for example "(22.53 - 21) * 40" or "round(sum(12.5, 3.75) * 1.1, 2)". Functions: sum, min, max, avg, abs, round.',
     'save_finding' =>
-        'Stores a proposal for a finding, with its evidence. Only when the user asks to record it. The user approves or rejects it afterwards.',
+        'Stores a proposal for a finding, with its evidence. Use it for each possible violation of your last answer, and only for those. Search the evidence again first. The user approves or rejects it afterwards.',
 ];

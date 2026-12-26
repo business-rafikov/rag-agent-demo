@@ -66,8 +66,10 @@ class ChatController extends Controller
     public function ask(Request $request, AskQuestion $ask): StreamedResponse|JsonResponse
     {
         $values = $request->validate([
-            'question' => 'required|string',
-            'conversation_id' => 'nullable|integer',
+            'question' => 'required_without:record|missing_with:record|string',
+            // Sent by the button "Record as finding" instead of a question
+            'record' => 'sometimes|accepted',
+            'conversation_id' => 'required_with:record|nullable|integer',
             'filters' => 'array:types,date_from,date_to,language,supplier_id,property_id',
             'filters.types' => 'array',
             'filters.types.*' => Rule::enum(DocumentType::class),
@@ -79,12 +81,13 @@ class ChatController extends Controller
         ]);
         $filterValues = $values['filters'] ?? [];
         $user = $request->user();
+        $mayRecord = isset($values['record']);
         try {
             [$question, $conversation] = $ask->accept(
                 $user,
                 (string) $request->ip(),
                 $values['conversation_id'] ?? null,
-                $values['question'],
+                $mayRecord ? $ask->recordQuestion($user, (int) $values['conversation_id']) : $values['question'],
             );
         } catch (RunStopped $e) {
             return response()->json(
@@ -94,7 +97,7 @@ class ChatController extends Controller
         }
 
         return response()->stream(
-            function () use ($ask, $user, $conversation, $question, $filterValues): void {
+            function () use ($ask, $user, $conversation, $question, $filterValues, $mayRecord): void {
                 // The end of the connection is checked before every AI call, so a cancelled question is stored correctly.
                 ignore_user_abort(true);
                 set_time_limit(0);
@@ -105,6 +108,7 @@ class ChatController extends Controller
                     Filters::make($filterValues),
                     $filterValues,
                     self::send(...),
+                    $mayRecord,
                 );
                 $message = self::message($id);
                 foreach (mb_str_split($message['content'], config('demo.interface.stream_chars')) as $part) {

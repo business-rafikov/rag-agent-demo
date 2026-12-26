@@ -41,7 +41,10 @@ final class Run
 
     private int $stepNumber = 0;
 
-    /** @param Closure(StreamEvent, array): void $emit sends an event to the browser */
+    /**
+     * @param Closure(StreamEvent, array): void $emit sends an event to the browser
+     * @param bool $mayRecord the user pressed the button "Record as finding". Text can never set this
+     */
     public function __construct(
         public readonly int $id,
         public readonly int $user,
@@ -49,6 +52,7 @@ final class Run
         public readonly string $language,
         public readonly Filters $filters,
         private Closure $emit,
+        public readonly bool $mayRecord = false,
     ) {}
 
     public function emit(StreamEvent $event, array $data): void

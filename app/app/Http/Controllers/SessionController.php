@@ -68,7 +68,7 @@ class SessionController extends Controller
             'finding_statuses' => $labels(FindingStatus::cases()),
             'answers' => array_combine(
                 AnswerStatus::values(),
-                array_map(fn($s) => ['title' => $s->title(), 'note' => $s->note()], AnswerStatus::cases()),
+                array_map(fn($s) => ['title' => $s->title(), 'note' => $s->note(), 'can_be_recorded' => $s->canBeRecorded()], AnswerStatus::cases()),
             ),
         ];
     }

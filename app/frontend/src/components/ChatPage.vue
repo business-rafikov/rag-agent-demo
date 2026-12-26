@@ -40,6 +40,15 @@ function send() {
   if (text && !running.value && !tooLong.value) chat.send(text, filters.value)
 }
 
+/** Only the last answer can be recorded, once, and only with verified sources. */
+const recordable = (message, index) =>
+  index === messages.value.length - 1 &&
+  !running.value &&
+  !props.state.ai.problem &&
+  labels.answers[message.status]?.can_be_recorded &&
+  message.citations?.length > 0 &&
+  !message.findings?.length
+
 function remove(id) {
   if (confirm('Delete this conversation? Findings proposed in it are kept.')) chat.remove(id)
 }
@@ -109,7 +118,9 @@ function choose(example) {
           :key="m.id ?? `new-${i}`"
           :message="m"
           :source="source"
+          :recordable="recordable(m, i)"
           @open="emit('open', $event)"
+          @record="chat.send(null, filters)"
         />
         <ChatMessage v-if="running" :message="running" />
         <p v-if="error" class="notice bad" role="alert">

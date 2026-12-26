@@ -73,6 +73,7 @@ Questions, documents and the model's own output are all treated as untrusted.
 - **Questions:** length limit and removal of invalid characters and control codes. Invisible characters that Khmer, Hindi or Arabic need for correct spelling are kept. The text is never inserted into SQL, commands or the system prompt.
 - **Documents:** their text goes to the model only as tool results, encoded as data (JSON) and marked as untrusted. The system prompt says that such text is never an instruction.
 - **Tool calls by the model:** the backend checks every argument against fixed rules before running a tool. No tool can change records, send anything or fetch a URL.
+- **Findings:** the agent gets the tool `save_finding` only for a question sent by the button "Record as finding" below an answer. The button sends a fixed text that the user cannot change, only for the last answer of the own conversation. Neither a typed question nor text in a document can make the agent record something. The tool checks this again itself. While the button's question runs, a deceived model could still propose a wrong finding (at most `AI_MAX_FINDINGS_PER_QUESTION`); the user must approve each one.
 - **Answers:** citations are checked in code. HTML and Markdown are sanitised before display.
 - **Files:** parsed only in the worker container, with size, page and time limits.
 - **Test:** five planted documents with hidden instructions, plus hostile questions. All five are in the dataset.

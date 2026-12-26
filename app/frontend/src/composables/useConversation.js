@@ -66,7 +66,8 @@ export function useConversation({ onOpen, onText, onDone }) {
     [StreamEvent.Start](data) {
       current.value = data.conversation_id
       running.value.lang = data.lang
-      question.value = ''
+      messages.value.at(-1).content = data.question
+      if (!running.value.recording) question.value = ''
     },
     [StreamEvent.Step]: addStep,
     [StreamEvent.Text](data) {
@@ -87,6 +88,7 @@ export function useConversation({ onOpen, onText, onDone }) {
     return e
   }
 
+  /** Asks a question, or presses the button "Record as finding" for the last answer if there is no text. */
   async function send(text, filters) {
     error.value = null
     running.value = reactive({
@@ -96,13 +98,14 @@ export function useConversation({ onOpen, onText, onDone }) {
       citations: [],
       status: AnswerStatus.Running,
       finished: false,
+      recording: !text,
     })
-    messages.value.push({ role: MessageRole.User, content: text })
+    messages.value.push({ role: MessageRole.User, content: text ?? '…' })
     onText()
     cancel = new AbortController()
     try {
       await ask(
-        { question: text, conversation_id: current.value, filters },
+        { ...(text ? { question: text } : { record: true }), conversation_id: current.value, filters },
         (event, data) => {
           handlers[event]?.(data)
           onText()

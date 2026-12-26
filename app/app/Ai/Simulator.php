@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Ai\Gateway\StepResponse;
 use Laravel\Ai\Messages\ToolResultMessage;
+use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\PendingStep;
 use Laravel\Ai\Responses\Data\FinishReason;
 use Laravel\Ai\Responses\Data\Meta;
@@ -39,6 +40,7 @@ class Simulator
 
             return $reply instanceof Closure ? $reply($step, $run) : $reply;
         }
+        $question = $this->question($step, $run);
         $results = [];
         foreach ($step->messages as $message) {
             foreach ($message instanceof ToolResultMessage ? $message->toolResults : [] as $result) {
@@ -46,7 +48,7 @@ class Simulator
             }
         }
         if (!$results) {
-            return self::call(StepKind::SearchDocuments, ['query' => $run->question]);
+            return self::call(StepKind::SearchDocuments, ['query' => $question]);
         }
         $passages = $results[StepKind::SearchDocuments->value]['passages'] ?? [];
         if (!isset($results[StepKind::CompareDocuments->value])) {
@@ -55,7 +57,7 @@ class Simulator
                 if (
                     DocumentType::from($passage['type'])->isInvoice()
                     && $number
-                    && str_contains($run->question, $number)
+                    && str_contains($question, $number)
                 ) {
                     return self::call(StepKind::CompareDocuments, ['document_ids' => [$passage['document_id']]]);
                 }
@@ -64,7 +66,7 @@ class Simulator
 
         $comparison = $results[StepKind::CompareDocuments->value] ?? [];
         if (
-            str_contains(mb_strtolower($run->question), 'finding')
+            $run->mayRecord
             && !empty($comparison['differences'])
             && !isset($results[StepKind::SaveFinding->value])
         ) {
@@ -81,6 +83,14 @@ class Simulator
                 ? $this->comparison($results[StepKind::CompareDocuments->value])
                 : $this->passages($passages),
         );
+    }
+
+    /** The question of the user, or the one before it if the button "Record as finding" was pressed. */
+    private function question(PendingStep $step, Run $run): string
+    {
+        $questions = array_values(array_filter($step->messages, fn($message) => $message instanceof UserMessage));
+
+        return $run->mayRecord ? (string) ($questions[count($questions) - 2]->content ?? '') : $run->question;
     }
 
     /** An answer. Like a real model, it ends with a tag: see AnswerCheck. */

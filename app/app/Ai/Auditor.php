@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ai;
 
 use App\Languages\Language;
+use App\Tools\SaveFinding;
 use Illuminate\Support\Facades\File;
 use Laravel\Ai\Attributes\CacheInstructions;
 use Laravel\Ai\Attributes\CacheMessages;
@@ -58,7 +59,13 @@ class Auditor implements Agent, Conversational, HasMiddleware, HasProviderOption
 
     public function tools(): iterable
     {
-        return array_map(fn($class) => new $class($this->run), config('agent.tools'));
+        // The tool for findings exists for the model only after the user pressed the button.
+        $tools = array_filter(
+            config('agent.tools'),
+            fn($class) => $class !== SaveFinding::class || $this->run->mayRecord,
+        );
+
+        return array_map(fn($class) => new $class($this->run), array_values($tools));
     }
 
     public function middleware(): array
