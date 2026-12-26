@@ -1,6 +1,6 @@
 # Progress
 
-**Current stage:** all stages are built, and the full dataset (3,063 files) is in use. The final test reached 89 of 100 with Claude Haiku 5.5.
+**Current stage:** closed by the owner on 2026-12-26. All stages are built, and the full dataset (3,063 files) is in use. The final test reached 89 of 100 with Claude Haiku 5.5.
 
 **Finished**
 - Stage 1: plan and all decisions
@@ -29,4 +29,4 @@
 - Tried on Linux only: here and on an empty computer of GitHub, including the download of the embedding model. Not tried on Windows or Mac
 - Search finds a right document in the top 5 for 29 of 32 development questions: [../features/language-search.md](../features/language-search.md)
 
-**Next step:** the owner reads about 10 answers, then deletes the AI key at the provider and the secret `AI_API_KEY` in GitHub.
+**Left for the owner:** read about 10 answers, then delete the AI key at the provider and the secret `AI_API_KEY` in GitHub.

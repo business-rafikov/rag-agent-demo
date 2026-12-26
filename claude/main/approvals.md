@@ -3,6 +3,7 @@
 | Date | Approved by owner |
 |---|---|
 | 2026-12-26 | The 100 test questions run on GitHub Actions with Claude Haiku 5.5; the owner buys $5 of credit and starts the runs |
+| 2026-12-26 | The project is closed with the result of the final test: 89 of 100 |
 | 2026-12-26 | Improve the agent and repeat the test with Claude Haiku 5.5 only, not Sonnet. Claude Code starts the runs |
 | 2026-12-25 | Conclusions on free models are documented; no further tests with AI models for now |
 | 2026-12-25 | `LICENSE` (proprietary, for review only) and the README sections "Project status" and "Licence" |
