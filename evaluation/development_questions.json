@@ -385,6 +385,54 @@
    "lang": "fr",
    "kind": "read",
    "text": "La facture ЛМ-2025-0816 dépasse-t-elle le prix convenu ?"
+  },
+  {
+   "id": "D-035",
+   "lang": "en",
+   "kind": "unanswerable",
+   "text": "What is the wedding date of the tenant Harriet Blackmoss?"
+  },
+  {
+   "id": "D-036",
+   "lang": "fr",
+   "kind": "unanswerable",
+   "text": "Quelle est la marque de la voiture d’Oriane Castelnoux ?"
+  },
+  {
+   "id": "D-037",
+   "lang": "ru",
+   "kind": "unanswerable",
+   "text": "Сколько детей у Захара Мирославина?"
+  },
+  {
+   "id": "D-038",
+   "lang": "ar",
+   "kind": "unanswerable",
+   "text": "ما هو نوع نظام التدفئة في مبنى Larkmoor Court؟"
+  },
+  {
+   "id": "D-039",
+   "lang": "hi",
+   "kind": "unanswerable",
+   "text": "डेलमारा गार्डन्स की इमारत का बीमा किस कंपनी ने किया है?"
+  },
+  {
+   "id": "D-040",
+   "lang": "zh",
+   "kind": "unanswerable",
+   "text": "方沐辰的身高是多少？"
+  },
+  {
+   "id": "D-041",
+   "lang": "km",
+   "kind": "unanswerable",
+   "text": "តើ Résidence Aubelle មានជណ្ដើរយន្តប៉ុន្មាន?"
+  },
+  {
+   "id": "D-042",
+   "lang": "am",
+   "kind": "unanswerable",
+   "text": "የኩባንያው የመጀመሪያ ባለቤት ማን ነበር?"
   }
  ]
 }

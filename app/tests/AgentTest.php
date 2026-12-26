@@ -352,7 +352,7 @@ class AgentTest extends TestCase
             return Simulator::text('Second answer.');
         });
         $this->ask($user, 'Second question', ['conversation_id' => $conversation]);
-        $this->assertSame(['First question', 'First answer.', 'Second question'], $texts);
+        $this->assertSame(['First question', 'First answer.', "Second question\n\n" . trim(file_get_contents(resource_path('prompts/reminder.md')))], $texts);
         $this->actingAs($this->user())
             ->postJson('/api/ask', ['question' => 'Mine?', 'conversation_id' => $conversation])
             ->assertStatus(429);

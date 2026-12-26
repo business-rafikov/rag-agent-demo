@@ -155,7 +155,7 @@ final class AskQuestion
             $this->connector,
         );
         $response = $agent->prompt(
-            $run->question,
+            $run->question . "\n\n" . trim(file_get_contents(resource_path('prompts/reminder.md'))),
             provider: $this->connector->register(),
             model: $this->connector->model(),
         );

@@ -88,7 +88,10 @@ jobs:
           echo "Failed steps:"
           docker compose exec -T app php -r 'require "vendor/autoload.php"; (require "bootstrap/app.php")
             ->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo Illuminate\Support\Facades\DB::table("agent_steps")
-            ->where("kind", "model")->whereNotNull("error")->get(["agent_run_id", "error"])->toJson(JSON_PRETTY_PRINT);'
+            ->where("kind", "model")->whereNotNull("error")->get(["agent_run_id", "error"])->toJson(JSON_PRETTY_PRINT);
+            echo "\nEnd of the answers:\n"; foreach (Illuminate\Support\Facades\DB::table("agent_steps")->where("summary", "Answer")
+            ->orderBy("id")->get(["agent_run_id", "input"]) as $s) { echo $s->agent_run_id, " ",
+            json_encode(mb_substr(json_decode($s->input)->reply ?? "", -40), JSON_UNESCAPED_UNICODE), "\n"; } echo "\n";'
           # The tables that the AI model was told about
           docker compose exec -T app php -r 'require "vendor/autoload.php"; (require "bootstrap/app.php")
             ->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Company\AgentViews::description();'
