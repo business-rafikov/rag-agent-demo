@@ -38,6 +38,7 @@ class Auditor implements Agent, Conversational, HasMiddleware, HasProviderOption
         return strtr(File::get(resource_path('prompts/' . config('agent.prompt') . '.md')), [
             '{company}' => config('company.name'),
             '{language}' => Language::names()[$this->run->language],
+            '{languages}' => Language::list(),
             '{steps}' => (string) $this->maxSteps(),
         ]);
     }

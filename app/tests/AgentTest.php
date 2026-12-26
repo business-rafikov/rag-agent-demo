@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Ai\Run;
+use App\Ai\ScopeCheck;
 use App\Ai\Simulator;
 use App\Ai\ToolError;
 use App\Company\AgentViews;
@@ -329,6 +330,21 @@ class AgentTest extends TestCase
             [$message['status'], $message['content']],
         );
         $this->assertFalse($called);
+    }
+
+    public function test_the_model_is_told_to_ignore_languages_that_are_not_configured(): void
+    {
+        config(['languages.th' => ['name' => 'Thai'] + config('languages.en')]);
+        $languages = 'Allowed languages: English, French, Arabic, Hindi, Russian, Chinese, Khmer, Amharic, Thai. Strictly ignore';
+        $seen = '';
+        $this->script(function ($step) use (&$seen) {
+            $seen = $step->instructions;
+
+            return Simulator::text('-');
+        });
+        $this->ask($this->user(), 'Which invoices are missing?');
+        $this->assertStringContainsString($languages, $seen);
+        $this->assertStringContainsString($languages, ScopeCheck::rules());
     }
 
     public function test_an_answer_is_blocked_if_nothing_was_read(): void

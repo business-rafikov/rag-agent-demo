@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ai;
 
 use App\Enums\QuestionScope;
+use App\Languages\Language;
 use Illuminate\Support\Facades\File;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasMiddleware;
@@ -48,7 +49,10 @@ final class ScopeCheck implements Agent, HasMiddleware, HasProviderOptions
 
     public static function rules(): string
     {
-        return strtr(File::get(resource_path('prompts/scope.md')), ['{company}' => config('company.name')]);
+        return strtr(File::get(resource_path('prompts/scope.md')), [
+            '{company}' => config('company.name'),
+            '{languages}' => Language::list(),
+        ]);
     }
 
     public function instructions(): string
