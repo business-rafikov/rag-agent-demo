@@ -20,7 +20,7 @@ Rule: see "Licensing and legal" in CLAUDE.md. Checked 2026-12-25 from package da
 | Pint, PHPStan, Larastan, iamcal/sql-parser | MIT |
 | PHPUnit | BSD-3-Clause |
 | ESLint, its Vue plugin, Prettier and their helper packages | MIT, ISC, BSD, Apache-2.0, BlueOak-1.0.0 |
-| GitHub action `actions/checkout`, used only in the quality test on GitHub | MIT |
+| GitHub actions `actions/checkout` and `actions/upload-artifact`, used only in the quality test on GitHub | MIT |
 
 ## Separate programs, models and fonts
 
