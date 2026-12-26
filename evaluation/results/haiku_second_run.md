@@ -23,7 +23,7 @@ The 30 answers that the code counted as wrong were read by Claude Code, the AI t
 
 Real mistakes:
 
-- **Apartments, sales and safety training (Q-031, 032, 042, 058, 063, 070, 077):** the agent never read the tables `sales`, `units`, `properties` and `trainings` and says that they do not exist. They exist. The app sends their names to the model; checked here, not on GitHub.
+- **Apartments, sales and safety training (Q-031, 032, 042, 058, 063, 070, 077):** the agent never read the tables `sales`, `units`, `properties` and `trainings` and says that they do not exist. They exist. Cause, found and fixed later: a fault in the app. After the first query, the row limit of 100 also cut the list of tables that the model gets.
 - **Delivery notes (Q-006, 008):** deliveries in several parts were counted as short, and 799 invoices were reported as having no delivery note, mostly services that need none.
 - **Incomplete lists (Q-001, 002, 036, 037):** one overcharged cleaning invoice, two apartment sales and one price increase are missing.
 - **Q-012:** five typing errors in the database are listed as wrong invoices, without checking the documents.

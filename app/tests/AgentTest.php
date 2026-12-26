@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Ai\Simulator;
+use App\Company\AgentViews;
 use App\Enums\StepKind;
 use Illuminate\Support\Facades\DB;
 use Laravel\Ai\Messages\ToolResultMessage;
@@ -137,11 +138,27 @@ class AgentTest extends TestCase
     {
         $this->script(
             Simulator::call(StepKind::QueryDatabase, ['sql' => 'SELECT id, name FROM employees WHERE id = 1']),
-            Simulator::text('<not_found/>The employee has no date of birth here <record table="employees" id="1"/>.'),
+            Simulator::text('The employee has no date of birth here <record table="employees" id="1"/>.<not_found/>'),
         );
         $message = $this->ask($this->user(), 'When was the director born?')['done'][0]['message'];
         $this->assertSame('not_found', $message['status']);
         $this->assertCount(1, $message['citations']);
+    }
+
+    public function test_a_query_does_not_cut_the_list_of_tables(): void
+    {
+        $tables = '';
+        $this->script(Simulator::call(StepKind::QueryDatabase, ['sql' => 'SELECT id FROM employees']), function () use (
+            &$tables,
+        ) {
+            cache()->flush();
+            $tables = AgentViews::description();
+
+            return Simulator::text('Done.');
+        });
+        $this->ask($this->user(), 'List the employees');
+        $this->assertStringContainsString('trainings(id, employee_id, training_date', $tables);
+        $this->assertStringContainsString('order_lines(id, order_id, product_id, quantity, unit_price)', $tables);
     }
 
     public function test_an_answer_with_a_missing_detail_is_not_called_not_found(): void

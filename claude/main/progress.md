@@ -24,7 +24,7 @@
 **Open problems**
 - Only Claude Haiku 5.5 and a small free model were tried, not the default model: [../decisions/007-agent-model.md](../decisions/007-agent-model.md)
 - **Three of five pass marks are missed** with Claude Haiku 5.5, counted by code: 70 of 100 correct (mark 85), 16% false alarms (mark under 10%), 10 of 20 "not found" (mark 20). Read by hand the first two are about 86 and 7%: [haiku_second_run.md](../../evaluation/results/haiku_second_run.md)
-- The agent does not use the tables for apartment sales, buildings and safety training, although they exist. The cause is not known
+- In both runs the agent did not know the tables for apartment sales, buildings, wages and safety training: a fault in the app cut the list of tables. Fixed, being measured again
 - Scans: about one value in nine is wrong or missing, although only good, slightly tilted scans were tested (details: [dataset.md](../data/dataset.md)). The page is always shown next to the answer, so it can be checked
 - No native speaker has checked any text, including the saved answers
 - Tried on Linux only: here and on an empty computer of GitHub, including the download of the embedding model. Not tried on Windows or Mac

@@ -73,7 +73,7 @@ Laravel, Vue, MariaDB with vector search and Mroonga, BGE-M3 embeddings on the l
 |---|---|---|---|---|---|---|---|---|
 | Correct, by code | 10 of 13 | 11 of 12 | 7 of 12 | 8 of 12 | 7 of 13 | 8 of 13 | 9 of 12 | 10 of 13 |
 
-- **Why marks are missed:** the count in code is strict; one missing or extra entry makes a list wrong. The largest real mistake: the agent did not use the tables for apartment sales and safety training. Details: [haiku_second_run.md](evaluation/results/haiku_second_run.md).
+- **Why marks are missed:** the count in code is strict; one missing or extra entry makes a list wrong. The largest real mistake: a fault in the app, fixed after this run, hid the tables for apartment sales and safety training from the agent. Details: [haiku_second_run.md](evaluation/results/haiku_second_run.md).
 - An earlier run with the same code gave 65 of 100, so results differ by several points each time: [haiku_first_run.md](evaluation/results/haiku_first_run.md).
 - A small free model was much weaker: 1 correct answer of 11, over 2 minutes per question. Stronger paid models were not tested: [007-agent-model.md](claude/decisions/007-agent-model.md).
 

@@ -70,7 +70,6 @@ class QueryDatabase extends BaseTool
             }
             $statement->closeCursor();
         } catch (PDOException $e) {
-            DB::purge('agent');
             $message = str_contains($e->getMessage(), 'max_statement_time')
                 ? "The query took longer than $seconds seconds."
                 : $e->errorInfo[2] ?? 'The query failed.';
@@ -87,6 +86,9 @@ class QueryDatabase extends BaseTool
                     );
             }
             throw new ToolError(mb_substr($message, 0, config('demo.tools.sql_error_chars')));
+        } finally {
+            // The limits belong to this query only. On an open connection they would also cut the list of tables.
+            DB::purge('agent');
         }
         $documents = [];
         preg_match_all('/\b(?:from|join)\s+`?(?:agent`?\.`?)?([a-z_]+)/i', $sql, $tables);
