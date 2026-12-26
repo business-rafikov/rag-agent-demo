@@ -44,9 +44,11 @@ Laravel, Vue, MariaDB with vector search and Mroonga, BGE-M3 embeddings on the l
 |---|---|
 | Values read from contracts, PDF and electronic invoices, delivery notes, price lists, rules, laws | all correct |
 | Values read from e-mails | 2,097 of 2,100 |
-| Values read from scanned invoices | 2,046 of 2,288 (89%) |
+| Values read from scanned invoices, good quality | 2,046 of 2,288 (89%) |
 | Search: a right document in the top 5 | 29 of 32 development questions |
 | **Answers of the agent** | **Not fully tested, see below** |
+
+**Scans:** tested only with good scans that are slightly tilted, by up to 1.4 degrees, with light blur and noise. Folds, shadows, weak ink, stamps over the text, handwriting and phone photos were not tested; expect more mistakes with them.
 
 **The quality of the answers is not proven.** 100 test questions with known answers are ready, but the test was stopped after 11 of them. It used a small free AI model, which gave 1 correct answer out of 11 and needed over 2 minutes per question. No paid model has been tried. So the pass marks of the project (85% correct answers, 95% valid citations, 80% of the planted problems found) are neither reached nor disproved. Not measured either: results by language, and results without documents. Details: [007-agent-model.md](claude/decisions/007-agent-model.md).
 

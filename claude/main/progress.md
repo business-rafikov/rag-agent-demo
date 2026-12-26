@@ -24,9 +24,9 @@
 **Open problems**
 - No paid AI model has been tried. The free model trial is in [../decisions/007-agent-model.md](../decisions/007-agent-model.md)
 - **The pass marks are not measured.** The 100 test questions are ready and checked, but only 11 were answered, by a free model, with 1 correct
-- Scans: about one value in nine is wrong or missing. The page is always shown next to the answer, so it can be checked
+- Scans: about one value in nine is wrong or missing, although only good, slightly tilted scans were tested (details: [dataset.md](../data/dataset.md)). The page is always shown next to the answer, so it can be checked
 - No native speaker has checked any text, including the saved answers
-- Not tried on a computer other than the development environment, and the download of the embedding model at the first start (1.2 GB) could not be tried there
+- Tried on Linux only: here and on an empty computer of GitHub, including the download of the embedding model. Not tried on Windows or Mac
 - Search finds a right document in the top 5 for 29 of 32 development questions: [../features/language-search.md](../features/language-search.md)
 
-**Next step:** the owner starts the quality test on GitHub with Claude Haiku 5.5, first with 5 questions, then with 100: [../../evaluation/README.md](../../evaluation/README.md). Then the results go into the README. The test file has not been tried on GitHub yet.
+**Next step:** the owner starts the quality test on GitHub with Claude Haiku 5.5, first with 5 questions, then with 100: [../../evaluation/README.md](../../evaluation/README.md). Then the results go into the README. The trial with 5 questions worked.
