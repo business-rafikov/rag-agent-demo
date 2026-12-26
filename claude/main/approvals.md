@@ -2,7 +2,7 @@
 
 | Date | Approved by owner |
 |---|---|
-| 2026-12-26 | MUST rule in CLAUDE.md: branch names are readable and explain the purpose of the change |
+| 2026-12-26 | MUST rule in CLAUDE.md: branch names are readable, explain the purpose of the change and have the format `yyyymmdd-type-description` |
 | 2026-12-26 | MUST rule in CLAUDE.md: every change in a separate branch with a pull request, which the owner reviews and merges manually. Replaces "All work goes to `main`" of 2026-12-25 |
 | 2026-12-26 | The 100 test questions run on GitHub Actions with Claude Haiku 5.5; the owner buys $5 of credit and starts the runs |
 | 2026-12-26 | The project is closed with the result of the final test: 89 of 100 |
