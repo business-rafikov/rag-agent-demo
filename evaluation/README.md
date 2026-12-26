@@ -6,7 +6,7 @@ Answer key, test questions and scripts that measure quality. The app has no acce
 - `documents.json`: the correct values of every document.
 - `search_questions.json`: 32 development questions for search, and single words for the keyword test. They are not the final test questions.
 - `test_questions.json`: the 100 final test questions. Never use them to improve the system.
-- `results/`: the answers of two stopped test runs, as the app gave them. Conclusions: [../claude/decisions/007-agent-model.md](../claude/decisions/007-agent-model.md).
+- `results/`: `haiku_first_run.md` is the scoring of the first full run; the other files are answers as the app gave them, two of them from stopped runs with a free model. Conclusions: [../claude/decisions/007-agent-model.md](../claude/decisions/007-agent-model.md).
 - `scripts/`: run in their own container, while the demo is running and all documents are imported.
 
 ## Values read during import

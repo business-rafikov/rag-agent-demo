@@ -78,10 +78,14 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: |
+          # Also in the log, in case they cannot be stored.
+          tail -n +1 evaluation/results/haiku*.jsonl
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add evaluation/results
           git diff --cached --quiet && exit 0
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "docs: add answers of the quality test"
+          git commit -m "docs: add answers of the quality test"
           remote="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          # Somebody may have changed the repository during the run.
           git pull --rebase "$remote" main
           git push "$remote" HEAD:main

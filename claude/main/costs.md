@@ -1,6 +1,6 @@
 # Costs
 
-All proposed costs are here; other documents link to this file. **Estimates; no paid call has been made.** Prices checked 2026-12-25, without VAT. Spending limits: [security.md](security.md).
+All proposed costs are here; other documents link to this file. **Estimates,** except for Claude Haiku 5.5: measured on 2026-12-26 at $0.0022 per question, about $0.23 for 100 questions with and without documents. Prices checked 2026-12-25, without VAT. Spending limits: [security.md](security.md).
 
 ## Summary
 

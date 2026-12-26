@@ -1,6 +1,6 @@
 # AI: connector, agent and models
 
-Status: built. Tested with `simulated` and with a free model through `ollama`; never with a paid provider. Costs: [costs.md](costs.md). Limits: [security.md](security.md). Tests and reasons: [../decisions/007-agent-model.md](../decisions/007-agent-model.md).
+Status: built. Tested with `simulated` and with a free model through `ollama`; since 2026-12-26 also with Claude Haiku 5.5. Costs: [costs.md](costs.md). Limits: [security.md](security.md). Tests and reasons: [../decisions/007-agent-model.md](../decisions/007-agent-model.md).
 
 ## Generic connector
 

@@ -1,6 +1,6 @@
 # 007: AI connector and agent model
 
-**Decided by the owner on 2026-12-25:** a generic connector that can switch between AI systems, with Claude as the default setting. Claude is not used in tests for now. How it works: [../main/ai.md](../main/ai.md).
+**Decided by the owner on 2026-12-25:** a generic connector that can switch between AI systems, with Claude as the default setting. Claude was first used in the final test of 2026-12-26. How it works: [../main/ai.md](../main/ai.md).
 
 **Conclusion on free models (2026-12-25):** a small free model on a computer without a graphics card is not good enough to answer the questions of an auditor. It is useful only to see how the app works. The free model for search, BGE-M3, works well and stays. Further tests with models were stopped by the owner. Of the small models, Gemma 4 E4B (Google, Apache-2.0) did best; it uses about 5 GB of memory.
 
@@ -60,7 +60,11 @@ What went wrong:
 - **Long lists:** it took a list of 100 rows for a list of problems, without checking them.
 - **Sources:** it rarely gave any, or gave invented ones. The app removed these and marked the answers as "no source could be verified".
 
-What this does not show: larger free models on a computer with a graphics card, and paid models. Both can be used without a change of the code. The cheapest next step would be a small paid model: [../main/costs.md](../main/costs.md).
+What this does not show: larger free models on a computer with a graphics card.
+
+## Claude Haiku 5.5 (2026-12-26)
+
+65 of 100 correct, 10 seconds and $0.0022 per question, about half of the estimate. Much better than the small free model, but below three of the five pass marks. Results: [README](../../README.md).
 
 ## Framework: Laravel AI SDK
 
