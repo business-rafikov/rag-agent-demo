@@ -2,6 +2,7 @@
 
 | Date | Rejected by owner |
 |---|---|
+| 2026-12-27 | JSON instead of tags in the answers of the AI model: [strange-solutions.md](strange-solutions.md#tags-in-the-text-instead-of-json) |
 | 2026-12-25 | Python service for reading files |
 | 2026-12-25 | Public demo, for now |
 | 2026-12-25 | Our own search preparation for Chinese and Khmer (Mroonga chosen) |
