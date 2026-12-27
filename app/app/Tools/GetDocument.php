@@ -56,7 +56,7 @@ class GetDocument extends BaseTool
                 'There is no document with this ID. IDs come from search_documents or from the column id of the table documents.',
             );
         }
-        $limit = config('demo.tools.document_passages');
+        $limit = config('tools.document_passages');
         $chunks = DB::table('docs.chunks')
             ->where('document_id', $input['document_id'])
             ->when($input['page'] ?? null, fn($q, $page) => $q->where('page', $page))

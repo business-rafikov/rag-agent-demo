@@ -38,10 +38,10 @@ abstract class TestCase extends BaseTestCase
             },
         );
         config([
-            'demo.limits.user_minute' => 100,
-            'demo.limits.ip_minute' => 100,
-            'demo.limits.user_day' => 100,
-            'demo.limits.ip_day' => 100,
+            'limits.user_minute' => 100,
+            'limits.ip_minute' => 100,
+            'limits.user_day' => 100,
+            'limits.ip_day' => 100,
         ]);
     }
 

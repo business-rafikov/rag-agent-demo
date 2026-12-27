@@ -293,7 +293,7 @@ class DocumentsTest extends TestCase
         $content->fields = ['date' => '2025-01-02', 'from' => str_repeat('a', 5000), 'to' => 'b'];
         $content->addTextPage('Hello');
         $fields = new FieldReader(new Catalog())->read($content, DocumentType::Email, 'emails/x.eml');
-        $this->assertSame(config('demo.lengths.party'), mb_strlen($fields['parties'][0]['name']));
+        $this->assertSame(config('storage.lengths.party'), mb_strlen($fields['parties'][0]['name']));
     }
 
     public function test_forms_in_two_directions_and_prices_without_a_table(): void

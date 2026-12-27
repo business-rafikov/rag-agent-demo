@@ -41,10 +41,10 @@ final class AskQuestion
         if ($question === '') {
             throw new RunStopped(AnswerStatus::Limit, 'Please enter a question.');
         }
-        if (mb_strlen($question) > config('demo.limits.question_chars')) {
+        if (mb_strlen($question) > config('limits.question_chars')) {
             throw new RunStopped(
                 AnswerStatus::Limit,
-                'The question is too long. The limit is ' . config('demo.limits.question_chars') . ' characters.',
+                'The question is too long. The limit is ' . config('limits.question_chars') . ' characters.',
             );
         }
         $conversation = $conversationId
@@ -58,7 +58,7 @@ final class AskQuestion
             && DB::table('messages')
                 ->where('conversation_id', $conversation->id)
                 ->where('role', MessageRole::User)
-                ->count() >= config('demo.limits.conversation_questions')
+                ->count() >= config('limits.conversation_questions')
         ) {
             throw new RunStopped(
                 AnswerStatus::Limit,
@@ -121,7 +121,7 @@ final class AskQuestion
             $conversation->id ??
             DB::table('conversations')->insertGetId([
                 'user_id' => $user->id,
-                'title' => mb_substr($question, 0, config('demo.lengths.conversation_title')),
+                'title' => mb_substr($question, 0, config('storage.lengths.conversation_title')),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

@@ -29,16 +29,16 @@ class CompareDocuments extends BaseTool
             'document_ids' => $schema
                 ->array()
                 ->items($schema->integer())
-                ->description('Instead of the number: up to ' . config('demo.tools.compare_documents') . ' documents, with IDs from search_documents'),
+                ->description('Instead of the number: up to ' . config('tools.compare_documents') . ' documents, with IDs from search_documents'),
         ];
     }
 
     protected function getRules(): array
     {
         return [
-            'invoice_number' => 'required_without:document_ids|string|max:' . config('demo.lengths.number'),
+            'invoice_number' => 'required_without:document_ids|string|max:' . config('storage.lengths.number'),
             'document_ids' =>
-                'required_without:invoice_number|array|min:1|max:' . config('demo.tools.compare_documents'),
+                'required_without:invoice_number|array|min:1|max:' . config('tools.compare_documents'),
             'document_ids.*' => 'integer|min:1',
         ];
     }
@@ -83,14 +83,14 @@ class CompareDocuments extends BaseTool
         $passages = DB::table('docs.chunks')
             ->where('document_id', $document->id)
             ->orderBy('position')
-            ->limit(config('demo.tools.compare_look'))
+            ->limit(config('tools.compare_look'))
             ->get(['id as passage_id', 'kind', 'text'])
             ->filter(
                 fn($c) => $document->type !== DocumentType::Contract->value
                     || $c->kind === PassageKind::Table->value
                     || str_contains($c->text, config('company.currency')),
             )
-            ->take(config('demo.tools.compare_show'));
+            ->take(config('tools.compare_show'));
         foreach ($passages as $passage) {
             $this->run->passages[$passage->passage_id] = true;
         }
@@ -119,7 +119,7 @@ class CompareDocuments extends BaseTool
                 ->map(
                     fn($p) => [
                         'passage_id' => $p->passage_id,
-                        'text' => mb_substr($p->text, 0, config('demo.tools.compare_chars')),
+                        'text' => mb_substr($p->text, 0, config('tools.compare_chars')),
                     ],
                 )
                 ->values()

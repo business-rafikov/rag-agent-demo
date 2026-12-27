@@ -176,7 +176,7 @@ final class ProductTable
             'page' => $page,
             'position' => count($this->lines) + 1,
             'description' => $values['description'] ?? '',
-            'unit' => isset($values['unit']) ? mb_substr($values['unit'], 0, config('demo.lengths.unit')) : null,
+            'unit' => isset($values['unit']) ? mb_substr($values['unit'], 0, config('storage.lengths.unit')) : null,
             'quantity_ordered' => $numbers['ordered'] ?? null,
             'quantity' => $numbers[$this->type === DocumentType::DeliveryNote ? 'delivered' : 'quantity'] ?? null,
             'unit_price' => $numbers['price'] ?? null,
@@ -204,7 +204,7 @@ final class ProductTable
     private function finish(array $line): array
     {
         unset($line['middle']);
-        $line['description'] = mb_substr($line['description'], 0, config('demo.lengths.description'));
+        $line['description'] = mb_substr($line['description'], 0, config('storage.lengths.description'));
         $line['uncertain'] = (int) ($line['uncertain'] || $line['description'] === '');
 
         return $line;

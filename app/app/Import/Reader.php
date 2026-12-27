@@ -17,7 +17,7 @@ final class Reader
 {
     public function read(string $file): Content
     {
-        if (filesize($file) > config('demo.import.max_file_bytes')) {
+        if (filesize($file) > config('import.max_file_bytes')) {
             throw new RuntimeException('The file is too large');
         }
         $reader = match (DocumentFormat::findByFile($file)) {

@@ -46,7 +46,7 @@ class SaveFinding extends BaseTool
 
     protected function getRules(): array
     {
-        $limits = config('demo.tools.finding');
+        $limits = config('tools.finding');
 
         return [
             'title' => "required|string|max:{$limits['title']}",
@@ -67,7 +67,7 @@ class SaveFinding extends BaseTool
         if (!$this->run->mayRecord) {
             throw new ToolError('Findings can be recorded only after the user presses the button "Record as finding".');
         }
-        if (count($this->run->findings) >= config('demo.limits.findings_per_question')) {
+        if (count($this->run->findings) >= config('limits.findings_per_question')) {
             throw new ToolError('No more proposals are possible for this question.');
         }
         $citations = new Citations($this->run);

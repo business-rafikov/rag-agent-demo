@@ -23,7 +23,7 @@ final class SheetReader implements FormatReader
         $book = $reader->load($file);
         $content = new Content();
         foreach ($book->getAllSheets() as $sheet) {
-            if ($sheet->getHighestDataRow() > config('demo.import.max_table_rows')) {
+            if ($sheet->getHighestDataRow() > config('import.max_table_rows')) {
                 throw new RuntimeException('The table has too many rows');
             }
             // Formulas are not calculated; the value saved in the file is used.

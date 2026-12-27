@@ -10,7 +10,7 @@ use App\Tools\QueryDatabase;
 use App\Tools\SaveFinding;
 use App\Tools\SearchDocuments;
 
-/** What the agent can use. Providers of AI: providers.php. Limits: demo.php. */
+/** What the agent can use. Providers of AI: providers.php. Limits: limits.php. */
 return [
     // File in resources/prompts with the instructions
     'prompt' => 'agent',

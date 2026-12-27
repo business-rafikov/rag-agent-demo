@@ -20,7 +20,7 @@ class DocumentController extends Controller
     {
         $query = Filters::make($request->query())->apply(DB::table('docs.documents as d'));
         if (is_string($request->query('name')) && $request->query('name') !== '') {
-            $like = '%' . addcslashes(mb_substr($request->query('name'), 0, config('demo.lengths.search_name')), '%_\\') . '%';
+            $like = '%' . addcslashes(mb_substr($request->query('name'), 0, config('storage.lengths.search_name')), '%_\\') . '%';
             $query->where(
                 fn($q) => $q
                     ->where('d.path', 'like', $like)
@@ -32,7 +32,7 @@ class DocumentController extends Controller
         $page = $query
             ->orderByDesc(DB::raw('COALESCE(d.doc_date, d.valid_from)'))
             ->orderBy('d.id')
-            ->paginate(config('demo.interface.rows'), [
+            ->paginate(config('interface.rows'), [
                 'd.id',
                 'd.path',
                 'd.type',
@@ -57,7 +57,7 @@ class DocumentController extends Controller
             DB::table('docs.documents')
                 ->where('id', $id)
                 ->first(['path', 'format']) ?? abort(404);
-        $root = realpath(config('demo.import.dataset') . '/documents');
+        $root = realpath(config('import.dataset') . '/documents');
         $file = realpath("$root/{$document->path}");
         abort_unless(
             $file !== false
@@ -67,7 +67,7 @@ class DocumentController extends Controller
         );
         $response = response()->file($file, [
             'Content-Type' => $format->getMime(),
-            'Cache-Control' => 'private, max-age=' . config('demo.interface.file_cache_seconds'),
+            'Cache-Control' => 'private, max-age=' . config('interface.file_cache_seconds'),
         ]);
 
         // Only PDF is shown in the browser. Other formats are saved, never opened as a page of this site.

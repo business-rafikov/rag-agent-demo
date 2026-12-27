@@ -28,7 +28,7 @@ class QueryDatabase extends BaseTool
     {
         return strtr(parent::description(), [
             '{tables}' => AgentViews::getDescription(),
-            '{rows}' => (string) config('demo.limits.sql_rows'),
+            '{rows}' => (string) config('limits.sql_rows'),
         ]);
     }
 
@@ -39,14 +39,14 @@ class QueryDatabase extends BaseTool
 
     protected function getRules(): array
     {
-        return ['sql' => 'required|string|max:' . config('demo.tools.sql_chars')];
+        return ['sql' => 'required|string|max:' . config('tools.sql_chars')];
     }
 
     protected function run(array $input): ToolResult
     {
         $sql = self::check($input['sql']);
-        $limit = config('demo.limits.sql_rows');
-        $seconds = config('demo.limits.sql_seconds');
+        $limit = config('limits.sql_rows');
+        $seconds = config('limits.sql_seconds');
         $pdo = DB::connection('agent')->getPdo();
         // Real prepared statements accept one statement only. Without buffering, rows beyond the limit are never loaded.
         $pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
@@ -64,7 +64,7 @@ class QueryDatabase extends BaseTool
                     break;
                 }
                 $rows[] = array_map(
-                    fn($v) => is_string($v) ? mb_substr($v, 0, config('demo.tools.sql_value_chars')) : $v,
+                    fn($v) => is_string($v) ? mb_substr($v, 0, config('tools.sql_value_chars')) : $v,
                     $row,
                 );
             }
@@ -85,7 +85,7 @@ class QueryDatabase extends BaseTool
                         ),
                     );
             }
-            throw new ToolError(mb_substr($message, 0, config('demo.tools.sql_error_chars')));
+            throw new ToolError(mb_substr($message, 0, config('tools.sql_error_chars')));
         } finally {
             // The limits belong to this query only. On an open connection they would also cut the list of tables.
             DB::purge('agent');

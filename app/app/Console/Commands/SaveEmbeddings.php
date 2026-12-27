@@ -18,7 +18,7 @@ class SaveEmbeddings extends Command
     {
         $vectors = (function () {
             foreach (
-                DB::table(config('demo.embeddings.table'))
+                DB::table(config('embeddings.table'))
                     ->orderBy('content_hash')
                     ->get(['content_hash', 'embedding'])
                     ->unique('content_hash') as $row

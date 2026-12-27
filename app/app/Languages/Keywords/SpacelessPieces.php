@@ -29,7 +29,7 @@ final class SpacelessPieces extends KeywordSearch
             ->whereFullText('body', $against, ['mode' => 'boolean'])
             ->orderByRaw('MATCH(body) AGAINST (? IN BOOLEAN MODE) DESC', [$against])
             ->orderBy('chunk_id')
-            ->limit(config('demo.search.piece_results'))
+            ->limit(config('search.piece_results'))
             ->pluck('chunk_id')
             ->all();
 
@@ -48,7 +48,7 @@ final class SpacelessPieces extends KeywordSearch
             }
         }
 
-        return array_slice(array_values(array_unique($pieces)), 0, config('demo.search.pieces'));
+        return array_slice(array_values(array_unique($pieces)), 0, config('search.pieces'));
     }
 
     /**
@@ -72,7 +72,7 @@ final class SpacelessPieces extends KeywordSearch
         foreach ($remove as $id) {
             $db->table(self::TABLE)->where('chunk_id', $id)->delete();
         }
-        foreach (array_chunk($add, config('demo.database.batch')) as $ids) {
+        foreach (array_chunk($add, config('storage.database.batch')) as $ids) {
             foreach ($db->table('docs.chunks')->whereIn('id', $ids)->pluck('text', 'id') as $id => $text) {
                 $db->table(self::TABLE)->insert(['chunk_id' => $id, 'body' => Text::clean($text)]);
             }

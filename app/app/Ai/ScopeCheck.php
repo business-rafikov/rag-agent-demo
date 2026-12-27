@@ -67,12 +67,12 @@ final class ScopeCheck implements Agent, HasMiddleware, HasProviderOptions
 
     public function maxTokens(): int
     {
-        return (int) config('demo.limits.output_tokens');
+        return (int) config('limits.output_tokens');
     }
 
     public function timeout(): int
     {
-        return (int) config('demo.ai.timeout');
+        return (int) config('connector.timeout');
     }
 
     public function providerOptions(Lab|string $provider): array

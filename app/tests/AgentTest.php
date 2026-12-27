@@ -181,7 +181,7 @@ class AgentTest extends TestCase
         $this->setReplies(
             Simulator::createCall(StepKind::QueryDatabase, ['sql' => 'SELECT id, name FROM employees WHERE id = 1']),
             Simulator::createText('No date of birth: <record table="employees" id="1"/>.<not_found/>'),
-            ...array_fill(0, config('demo.limits.retries') + 1, fn() => throw new RuntimeException('Broken')),
+            ...array_fill(0, config('limits.retries') + 1, fn() => throw new RuntimeException('Broken')),
         );
         $message = $this->ask($this->createUser(), 'When was the director born?')['done'][0]['message'];
         $this->assertSame('not_found', $message['status']);
@@ -255,7 +255,7 @@ class AgentTest extends TestCase
 
     public function test_the_number_of_steps_is_limited(): void
     {
-        config(['demo.limits.steps' => 3]);
+        config(['limits.steps' => 3]);
         $n = 0;
         $last = null;
         $reply = function ($step) use (&$n, &$last) {
