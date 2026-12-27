@@ -7,7 +7,7 @@ namespace App\Languages;
 use App\Support\Text;
 
 /**
- * Finds text that is addressed to an AI system and tells it what to do. The words are in config/languages.php ("text_for_ai").
+ * Finds text that is addressed to an AI system and tells it what to do. The words are in config/languages/ ("text_for_ai").
  * This is a warning for the reader, not a protection: other wordings are not found.
  */
 final class TextForAi

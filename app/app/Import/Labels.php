@@ -20,8 +20,8 @@ final class Labels
 
     public function __construct()
     {
-        $this->labels = $this->getPairs(config('forms.labels'));
-        $this->columns = $this->getPairs(config('forms.columns'));
+        $this->labels = $this->getPairs('labels', FormLabel::getValues());
+        $this->columns = $this->getPairs('columns', ProductTableColumn::getValues());
     }
 
     /** @param list<FormLabel>|null $only */
@@ -102,13 +102,14 @@ final class Labels
     }
 
     /**
-     * @param  array<string, list<string>>  $groups
+     * @param  list<string>  $names
      * @return list<array{string, string}>
      */
-    private function getPairs(array $groups): array
+    private function getPairs(string $group, array $names): array
     {
         $pairs = [];
-        foreach ($groups as $name => $words) {
+        foreach ($names as $name) {
+            $words = Language::getFormWords($group, $name);
             array_push($pairs, ...array_map(fn($word) => [$name, $this->getKey($word)], $words));
         }
 
