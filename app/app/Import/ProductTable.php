@@ -6,8 +6,8 @@ namespace App\Import;
 
 use App\Enums\DocumentType;
 use App\Enums\FormLabel;
+use App\Enums\ProductTableColumn;
 use App\Enums\ReadMethod;
-use App\Enums\TableColumn;
 use App\Support\Text;
 
 /** Reads the table of products in one document by comparing the position of each cell with the column headings. */
@@ -16,7 +16,7 @@ final class ProductTable
     /** @var list<array<string, mixed>> */
     private array $lines = [];
 
-    /** @var list<array{TableColumn, float, float}>|null name, left and right edge */
+    /** @var list<array{ProductTableColumn, float, float}>|null name, left and right edge */
     private ?array $columns = null;
 
     /** @var list<array{float, string}> rows without numbers: height on the page and text */
@@ -70,7 +70,7 @@ final class ProductTable
         $values = $this->getValues($row);
         $middle = ($row[0]['top'] + $row[0]['bottom']) / 2;
         $numbers = [];
-        foreach (TableColumn::getNumbers() as $column) {
+        foreach (ProductTableColumn::getNumbers() as $column) {
             $numbers[$column->value] = Text::parseNumber($values[$column->value] ?? null);
         }
         $numbers = array_filter($numbers, fn($v) => $v !== null);
@@ -109,17 +109,17 @@ final class ProductTable
         return count($row) <= 2 || $this->scan;
     }
 
-    /** @return list<array{TableColumn, float, float}>|null the columns if this row contains headings */
+    /** @return list<array{ProductTableColumn, float, float}>|null the columns if this row contains headings */
     private function findHeadings(array $row): ?array
     {
         $found = array_merge(...array_map($this->findHeadingsIn(...), $row));
         $names = array_unique(array_map(fn($f) => $f[0]->value, $found));
-        $hasPrices = !array_diff([TableColumn::Price->value, TableColumn::Description->value], $names);
+        $hasPrices = !array_diff([ProductTableColumn::Price->value, ProductTableColumn::Description->value], $names);
 
         return count($names) >= config($hasPrices ? 'reading.headings.with_price' : 'reading.headings.any') ? $found : null;
     }
 
-    /** @return list<array{TableColumn, float, float}> */
+    /** @return list<array{ProductTableColumn, float, float}> */
     private function findHeadingsIn(array $cell): array
     {
         if ($name = $this->labels->findColumn($cell['text'], $this->scan)) {
@@ -146,7 +146,7 @@ final class ProductTable
         $values = [];
         foreach ($row as $cell) {
             $column = $this->getColumn($cell);
-            $between = $column === TableColumn::Description ? ' / ' : ' ';
+            $between = $column === ProductTableColumn::Description ? ' / ' : ' ';
             $values[$column->value] = isset($values[$column->value])
                 ? $values[$column->value] . $between . $cell['text']
                 : $cell['text'];
@@ -155,9 +155,9 @@ final class ProductTable
         return $values;
     }
 
-    private function getColumn(array $cell): TableColumn
+    private function getColumn(array $cell): ProductTableColumn
     {
-        $best = [INF, TableColumn::Description];
+        $best = [INF, ProductTableColumn::Description];
         foreach ($this->columns as [$name, $left, $right]) {
             // Numbers are aligned to one edge of their heading, so the smallest distance of an edge decides.
             $overlap = min($cell['right'], $right) - max($cell['left'], $left);
