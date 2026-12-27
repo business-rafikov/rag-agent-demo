@@ -11,7 +11,7 @@ The model writes its answer as text and marks the outcome with `<answered/>`, `<
 **Reasons** (JSON discussed and not chosen by the owner, 2026-12-27):
 
 1. **Old and small models are supported.** Paid and free local models must be interchangeable. Small models can follow a JSON schema badly or stop using tools when one is set, and not every compatible server supports schemas. Not measured in this project. A forgotten tag can be repaired; broken JSON can lose the whole answer.
-2. **A cut-off answer can still be shown.** If the output limit is reached, the text written so far stays readable and is normally marked as incomplete. Cut-off JSON is invalid and would need its own repair.
+2. **A cut-off answer can still be shown.** If the output limit is reached, the text written so far stays readable and is normally marked as incomplete. Cut-off JSON is invalid, and repairing it is not permitted: [coding.md](coding.md#broken-results).
 
 **What the tags do not decide:** code checks that every source was read in this run and contains the quote, and accepts "not found" only after a search that worked. JSON would not replace these checks, nor prevent a model from choosing the wrong outcome.
 

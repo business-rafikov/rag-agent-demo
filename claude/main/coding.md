@@ -33,6 +33,11 @@ The only place for coding rules. They come from the owner and apply to all code:
 - **MUST** use ready-made functions of Laravel, PHP or an installed library, such as `e()`, `Str::password()` and `File`.
 - **NEVER** write own code for what they already do.
 
+## Broken results
+
+- **NEVER** write code that repairs or partly uses a broken result, such as parsing incomplete or invalid JSON. A broken result is an error: reject it and show a clear message.
+- Exception: what already existed on 2026-12-27 for answers of the AI model stays, but is not extended. This is the repair of source tags (`Citations`), the second call for a missing outcome tag (`AnswerCheck`) and showing a cut-off answer (`AskQuestion`). Reasons: [strange-solutions.md](strange-solutions.md#tags-in-the-text-instead-of-json).
+
 ## How the rules are checked
 
 | Check | Rules |
