@@ -54,7 +54,7 @@ onUnmounted(() => window.removeEventListener('logged-out', clearUser))
 
 <template>
   <header class="top">
-    <strong class="brand">Audit assistant</strong>
+    <strong class="brand">Audit agent</strong>
     <span
       class="synthetic"
       title="The company, the people and all documents are invented. Any similarity is accidental."

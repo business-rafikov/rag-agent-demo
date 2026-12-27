@@ -96,7 +96,7 @@ function choose(example) {
           <h1>What do you want to know?</h1>
           <p>
             You review {{ labels.company }}, an invented construction and property company, after a change of ownership.
-            Ask in {{ getLanguageList() }}. Answers name their sources. The assistant reports possible violations; it
+            Ask in {{ getLanguageList() }}. Answers name their sources. The agent reports possible violations; it
             does not decide who is guilty.
           </p>
           <p v-if="state.ai.problem" class="notice">
