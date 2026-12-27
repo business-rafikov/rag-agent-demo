@@ -45,7 +45,7 @@ Laravel, Vue, MariaDB with vector search and Mroonga, BGE-M3 embeddings on the l
 | Values read from contracts, PDF and electronic invoices, delivery notes, price lists, rules, laws | all correct |
 | Values read from e-mails | 2,097 of 2,100 |
 | Values read from scanned invoices, good quality | 2,046 of 2,288 (89%) |
-| Search: a right document in the top 5 | 29 of 32 development questions |
+| Search: a right document in the top 5 | 28 of 32 development questions |
 
 **Scans:** tested only with good scans that are slightly tilted, by up to 1.4 degrees, with light blur and noise. Folds, shadows, weak ink, stamps over the text, handwriting and phone photos were not tested; expect more mistakes with them.
 

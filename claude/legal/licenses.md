@@ -9,6 +9,8 @@ Rule: see "Licensing and legal" in CLAUDE.md. Checked 2026-12-25 from package da
 | Laravel, Laravel AI SDK, Vue, Vite, markdown-it, PhpSpreadsheet and its helper packages | MIT |
 | pdf.js | Apache-2.0 |
 | mail-mime-parser | BSD-2-Clause |
+| amaccis/php-stemmer | MIT |
+| Snowball (Debian package `libstemmer0d`) | BSD-3-Clause |
 | PDFium | BSD-3-Clause and Apache-2.0, bundled parts under similar licences. The library file comes from the package pypdfium2 (its own code: Apache-2.0 or BSD-3-Clause); the licence texts are copied into the image |
 | Nette packages (used by Laravel) | BSD-3-Clause or GPL; we use them under BSD-3-Clause |
 | All other PHP packages in `composer.lock` | MIT, BSD-2-Clause, BSD-3-Clause or Apache-2.0, checked by script |

@@ -4,8 +4,61 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4a6ff8914519223b1491ff19cfce2fe7",
+    "content-hash": "4096000e1ee1bcce258f29872b432b26",
     "packages": [
+        {
+            "name": "amaccis/php-stemmer",
+            "version": "3.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/amaccis/php-stemmer.git",
+                "reference": "2549c4b7be0fffb08297494f3416a403728fc84a"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/amaccis/php-stemmer/zipball/2549c4b7be0fffb08297494f3416a403728fc84a",
+                "reference": "2549c4b7be0fffb08297494f3416a403728fc84a",
+                "shasum": ""
+            },
+            "require": {
+                "ext-ffi": "*",
+                "php": "^8.2.0"
+            },
+            "require-dev": {
+                "ext-iconv": "*",
+                "phpstan/phpstan": "^2",
+                "phpunit/phpunit": "^11"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Amaccis\\Stemmer\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Andrea Maccis",
+                    "email": "andrea.maccis@gmail.com"
+                }
+            ],
+            "description": "A PHP interface to the Snowball stemming algorithms",
+            "keywords": [
+                "snowball",
+                "stem",
+                "stemmer",
+                "stemming"
+            ],
+            "support": {
+                "issues": "https://github.com/amaccis/php-stemmer/issues",
+                "source": "https://github.com/amaccis/php-stemmer/tree/3.2.0"
+            },
+            "time": "2026-10-17T17:42:12+00:00",
+            "published-time": "2026-10-17T17:45:53+00:00"
+        },
         {
             "name": "brick/math",
             "version": "1.0.0",

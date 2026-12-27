@@ -40,6 +40,12 @@
     {"lang": "km", "text": "លិខិតឆ្លងដែន", "files": "contains"}, {"lang": "km", "text": "រន្ទា", "files": "contains"}, {"lang": "km", "text": "ថែមម៉ោង", "files": "contains"},
     {"lang": "km", "text": "វិក្កយបត្រ", "files": "contains"}, {"lang": "km", "text": "កិច្ចសន្យា", "files": "contains"}, {"lang": "km", "text": "តម្លៃ", "files": "contains"},
     {"lang": "am", "text": "ደረሰኝ", "stem": "ደረሰ"}, {"lang": "am", "text": "ክፍያ", "stem": "ክፍያ"}, {"lang": "am", "text": "ውል", "stem": "ውል|ውሌ|ውሉ"},
-    {"lang": "am", "text": "ደመወዝ", "stem": "ደመወዝ"}, {"lang": "am", "text": "ሠራተኛ", "stem": "[ሠሰ]ራተኛ"}, {"lang": "am", "text": "ጥበቃ", "stem": "ጥበቃ"}
+    {"lang": "am", "text": "ደመወዝ", "stem": "ደመወዝ"}, {"lang": "am", "text": "ሠራተኛ", "stem": "[ሠሰ]ራተኛ"}, {"lang": "am", "text": "ጥበቃ", "stem": "ጥበቃ"},
+    {"lang": "ru", "text": "цена", "stem": "\\b[Цц]ен(а|ы|е|у|ой|ам|ами|ах)?\\b"},
+    {"lang": "ru", "text": "счёт", "stem": "\\b[Сс]ч[её]т(а|у|ом|е|ы|ов|ам|ами|ах)?\\b"},
+    {"lang": "ru", "text": "касса", "stem": "\\b[Кк]асс(а|ы|е|у|ой)?\\b"},
+    {"lang": "ru", "text": "смена", "stem": "\\b[Сс]мен(а|ы|е|у|ой|ам|ами|ах)?\\b"},
+    {"lang": "ru", "text": "договор", "stem": "\\b[Дд]оговор(а|у|ом|е|ы|ов|ам|ами|ах)?\\b"},
+    {"lang": "ru", "text": "наличные", "stem": "\\b[Нн]аличн(ые|ых|ыми|ым)\\b"}
   ]
 }
