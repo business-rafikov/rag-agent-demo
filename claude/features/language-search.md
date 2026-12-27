@@ -45,7 +45,7 @@ Russian words change their endings: цена, цены, цену, цен. The sa
 
 Results of all indexes and of vector search are merged by rank. Codes have weight 3, meaning and each keyword list 1.
 
-## Results (2026-12-25)
+## Results (2026-12-25, "Meaning and keywords" and "Keywords only" repeated on 2026-12-27)
 
 32 development questions, 4 per language, written by the AI and not checked by native speakers. Counted: is a right document among the first 5?
 
@@ -54,7 +54,7 @@ Results of all indexes and of vector search are merged by rank. Codes have weigh
 | **Meaning and keywords (used)** | 20 of 32 | **29 of 32** | about 0.1 s |
 | The same, meaning counts twice (as before) | 24 of 32 | 27 of 32 | about 0.1 s |
 | Meaning only | 24 of 32 | 27 of 32 | about 0.1 s |
-| Keywords only | 17 of 32 | 22 of 32 | 4 ms |
+| Keywords only | 18 of 32 | 23 of 32 | 3 ms |
 | Before: with the vector index, meaning counts twice | 21 of 32 | 23 of 32 | 62 ms |
 
 - With the sample of 103 files the earlier settings found 32 of 32. More files make search harder.
@@ -62,5 +62,8 @@ Results of all indexes and of vector search are merged by rank. Codes have weigh
 - The settings were chosen with these same 32 questions, so the result is slightly too good. The 100 final test questions were not used.
 - Not found: a Chinese question about a price in an English contract, a Khmer question about the deposit for a flat (rental invoices for scaffolding came first), and an Amharic question for invoices of guard services (e-mails about them came first).
 - Six single words each in Chinese, Khmer and Amharic: all passages with the word were found, or the first 30, and always ranked before others.
+
+- Effect of the Russian preparation: keywords alone find 3 instead of 2 of the 4 Russian questions. Together with search by meaning nothing changed, because that already found all 4.
+- Russian words in the full dataset, before and after: "цена" 162 and 173 passages, "счёт" 282 and 314. "договор" 49 and 29: the 20 others were words such as "договорились" (agreed). All 29 are now among the first 30, before 27.
 
 MariaDB settings: `innodb_ft_min_token_size=1`, stopwords off, Mroonga plugin loaded at start.
