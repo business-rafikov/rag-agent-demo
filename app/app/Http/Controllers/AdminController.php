@@ -20,11 +20,11 @@ class AdminController extends Controller
             'free' => $connector->isFree(),
             'prices' => $connector->getPrices(),
             'budget' => $budget->getStatus(),
-            'limits' => ['cost_per_question' => $connector->getLimit('cost_per_question')] + config('demo.limits'),
+            'limits' => ['cost_per_question' => $connector->getLimit('cost_per_question')] + config('limits'),
             'documents' => DB::table('docs.documents')->pluck('status')->countBy(),
             'failed_documents' => DB::table('docs.documents')
                 ->where('status', DocumentStatus::Failed)
-                ->limit(config('demo.interface.rows'))
+                ->limit(config('interface.rows'))
                 ->get(['path', 'error']),
         ];
     }
@@ -34,7 +34,7 @@ class AdminController extends Controller
         $page = DB::table('agent_runs as r')
             ->join('users as u', 'u.id', '=', 'r.user_id')
             ->orderByDesc('r.id')
-            ->paginate(config('demo.interface.rows'), [
+            ->paginate(config('interface.rows'), [
                 'r.id',
                 'u.name as user',
                 'r.question',

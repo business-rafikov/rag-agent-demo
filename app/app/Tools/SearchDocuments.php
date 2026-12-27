@@ -43,7 +43,7 @@ class SearchDocuments extends BaseTool
     protected function getRules(): array
     {
         return [
-            'query' => 'required|string|max:' . config('demo.tools.search_chars'),
+            'query' => 'required|string|max:' . config('tools.search_chars'),
             'types' => 'array',
             'types.*' => 'in:' . implode(',', array_keys(DocumentType::getChoices())),
             'date_from' => 'date_format:Y-m-d',

@@ -69,7 +69,7 @@ final class Citations
         foreach ($chunks as $chunk) {
             // A very short quote stands in many passages; then the number must be right.
             if (
-                ($chunk->id === $id || mb_strlen($quote) >= config('demo.tools.quote_chars'))
+                ($chunk->id === $id || mb_strlen($quote) >= config('tools.quote_chars'))
                 && Highlight::find($chunk->text, $quote) !== null
             ) {
                 return [

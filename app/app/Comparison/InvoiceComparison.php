@@ -42,7 +42,7 @@ final class InvoiceComparison
 
     public function __construct(private readonly object $invoice, private readonly ComparedDocuments $documents)
     {
-        $this->rounding = config('demo.tools.rounding');
+        $this->rounding = config('tools.rounding');
         $this->suppliers = $this->findSameSuppliers($invoice->supplier_id);
         $this->order = $invoice->order_number
             ? DB::table('company.orders')->where('order_number', $invoice->order_number)->first()

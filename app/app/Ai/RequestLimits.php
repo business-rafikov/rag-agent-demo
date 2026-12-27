@@ -50,14 +50,14 @@ final class RequestLimits
                 ]);
                 $changed = DB::table('usage_counters')
                     ->where('counter', $counter)
-                    ->where('requests', '<', config("demo.limits.$limit"))
+                    ->where('requests', '<', config("limits.$limit"))
                     ->increment('requests');
                 if ($changed === 0) {
                     throw new RunStopped(AnswerStatus::Limit, $message);
                 }
             }
-        }, attempts: config('demo.database.attempts'));
-        if (random_int(1, config('demo.database.cleanup_every')) === 1) {
+        }, attempts: config('storage.database.attempts'));
+        if (random_int(1, config('storage.database.cleanup_every')) === 1) {
             DB::table('usage_counters')->where('expires_at', '<', now())->delete();
         }
     }

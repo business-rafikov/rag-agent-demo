@@ -39,7 +39,14 @@ Rules for this: [coding.md](coding.md).
 | `documents.php` | Which folder of `dataset/` contains which document type |
 | `company.php` | Company name, currency, prefixes of order and delivery note numbers |
 | `agent.php` | Tools of the agent, and the tables it may read |
-| `demo.php` | Limits, budgets, search weights, import settings. |
+| `connector.php` | AI model of the agent: provider, key, prices |
+| `limits.php` | Limits for questions, spending and requests |
+| `tools.php` | Sizes and tolerances of the agent's tools |
+| `embeddings.php` | Embedding model and its saved results |
+| `search.php` | Weights and sizes of the search |
+| `import.php` | Dataset folder, limits for files, version of the reading |
+| `interface.php` | Sizes of lists, exports, passwords |
+| `storage.php` | Transactions, lengths of stored texts, backup |
 
 - **`app/app/Languages/`** reads the language list. `Keywords/` contains one class per kind of keyword search, `Custom/` classes for a single language, now only Amharic. `LanguageServiceProvider` creates the classes named in the configuration, which is Laravel's usual way for exchangeable parts. Search and import only loop over them and know no language.
 - **`app/app/Import/Readers/`** contains one class per file format.

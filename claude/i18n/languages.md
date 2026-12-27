@@ -10,6 +10,6 @@ The only list of languages is `app/config/languages.php`. Its first lines explai
 3. In the same entry, add the words for the warning about text for AI systems (`text_for_ai`). Add the words used on forms to `app/config/forms.php`. Without them the documents can be searched, but numbers and totals are not read.
 4. Install the OCR model: add `tesseract-ocr-…` to `docker/app/Dockerfile`.
 5. Add the font to `app/frontend/src/main.js` and `style.css`, if Noto Sans does not contain the script.
-6. Increase `import.version` in `app/config/demo.php`, so that all documents are read again.
+6. Increase `version` in `app/config/import.php`, so that all documents are read again.
 
 The dataset generator is a separate program with its own list: `generator/data/languages.php`.

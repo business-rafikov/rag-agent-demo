@@ -25,7 +25,7 @@ class Calculate extends BaseTool
 
     protected function getRules(): array
     {
-        return ['expression' => 'required|string|max:' . config('demo.tools.calculation_chars')];
+        return ['expression' => 'required|string|max:' . config('tools.calculation_chars')];
     }
 
     protected function run(array $input): ToolResult

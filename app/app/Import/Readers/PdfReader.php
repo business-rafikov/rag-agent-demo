@@ -20,7 +20,7 @@ final class PdfReader implements FormatReader
         $content = new Content();
         $pdf = new Pdfium($file);
         $count = $pdf->getPageCount();
-        if ($count > config('demo.import.max_pages')) {
+        if ($count > config('import.max_pages')) {
             throw new RuntimeException('The document has too many pages');
         }
         $confidence = [];

@@ -17,9 +17,9 @@ class CreateUser extends Command
 
     public function handle(): int
     {
-        $password = $this->option('password') ?: Str::password(config('demo.password.created'), symbols: false);
-        if (strlen($password) < config('demo.password.shortest')) {
-            $this->error('The password needs at least ' . config('demo.password.shortest') . ' characters.');
+        $password = $this->option('password') ?: Str::password(config('interface.password.created'), symbols: false);
+        if (strlen($password) < config('interface.password.shortest')) {
+            $this->error('The password needs at least ' . config('interface.password.shortest') . ' characters.');
 
             return self::FAILURE;
         }
