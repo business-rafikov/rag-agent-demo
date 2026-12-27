@@ -56,7 +56,25 @@ The model writes its answer as text and marks the outcome with `<answered/>`, `<
 |---|---|
 | A scan is read up to three times (`Ocr::recognise`) | First to find the script, then with the right models, then in English, whose clearly read codes and numbers replace the others |
 | Values that look wrong are stored unchanged (`FieldReader`) | Errors in the documents are what the auditor looks for. Doubtful readings are only marked as uncertain |
+| Names of suppliers, products and labels are compared by letters (`Text::calculateSimilarity`), although embeddings are available | [Comparison of names](#comparison-of-names-by-letters) |
 | Thresholds are in `reading.php`, not in `.env` | They were measured, and a change needs a new import and check: [coding.md](coding.md) |
+
+### Comparison of names by letters
+
+The import must know whether two names are the same, only written differently. Embeddings answer another question: whether two texts are about the same topic.
+
+| Compared | Letters | Embeddings (BGE-M3) |
+|---|---|---|
+| Stalmeria, Stalmerya (typing error) | 0.89 | 0.81 |
+| Orvelle Cement, Soriyapich Cement Co. (two companies) | 0.44 | 0.59 |
+| passport, identity document (related words) | 0.13 | 0.64 |
+
+- **Clearer limit:** letters separate "same" and "different" better. This is a small test with a few pairs, not proof.
+- **Related is not the same:** embeddings could connect an invoice with a similar product instead of the right one.
+- **Can be checked:** "one of nine letters differs" is a reason that an auditor understands.
+- **Simple:** no model is needed for each name.
+
+Names are only the second choice, after the tax number and the order number. Weak points: a product name in completely different words is not recognised, and names that differ only in a number look alike.
 
 ## Docker and repository
 
