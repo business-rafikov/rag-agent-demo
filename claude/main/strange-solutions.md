@@ -17,6 +17,32 @@ The model writes its answer as text and marks the outcome with `<answered/>`, `<
 
 **Price of this solution:** code that repairs damaged tags, and sometimes a second AI call, see below.
 
+### Last step of the agent
+
+The agent works in steps: the model asks for a tool, our program runs it, and the model sees the result. A step is the last one (`StepGuard`) if
+
+- the largest number of steps is reached (`AI_MAX_STEPS`), or
+- the money for this question might not be enough for one more step after this one. Free models have only the first limit.
+
+Now the model must answer. No step is left in which it could use the result of another tool. The call therefore gets two additions:
+
+1. **A message:** "This is the last step. Do not call a tool. Answer now with the evidence you have…"
+2. **A setting, `tool_choice: none`:** the model sees the tools, but the provider does not let it use them. A message alone is only a request, which a model can ignore.
+
+**Why the list of tools is still sent:** the conversation contains the earlier tool calls and their results.
+
+| Step | Content |
+|---|---|
+| 1 | Model: `search_documents` with "cement price". Result: passages |
+| 2 | Model: `calculate` with "120 * 7.5". Result: 900 |
+| 3, the last | Model: writes the answer |
+
+Without the list, the model would see calls of `search_documents` and `calculate`, but no description of what these tools do and what their results mean.
+
+**Ollama is different:** it has no such setting. With the list, a local model could still ask for a tool, and the question would end without an answer. So the list is left out there; the earlier calls and results stay in the conversation, and the message is sent too.
+
+`can_forbid_tools` in `app/config/providers.php` says which way a provider gets. Not measured: how much worse answers become without the list.
+
 ### Other
 
 | Looks strange | Reason |
@@ -25,7 +51,7 @@ The model writes its answer as text and marks the outcome with `<answered/>`, `<
 | An AI call before the real question (`ScopeCheck`) | It blocks questions that do not concern the company: [security.md](security.md#business-questions-only) |
 | The answer is "streamed" only after it is complete (`ChatController`) | Sources are checked first, so the user never sees one that is removed later. The steps of the agent are shown live |
 | A source with the wrong passage number can be accepted (`Citations::findPassage`) | Models sometimes name a neighbouring passage. A long enough quote decides, but only among passages read in this run |
-| On the last step the tools are sent but forbidden (`StepGuard`) | The model needs the list to understand its earlier steps. Ollama cannot forbid tools, so there the list is left out |
+| On the last step the tools are sent but forbidden (`StepGuard`) | [Last step of the agent](#last-step-of-the-agent) |
 | The rules are repeated after every question (`reminder.md`) | Models forget them in long runs |
 
 ## Money and security
