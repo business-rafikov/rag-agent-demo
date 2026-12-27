@@ -18,7 +18,7 @@ class SpendingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['demo.ai.provider' => 'anthropic', 'demo.ai.key' => 'test-key', 'demo.ai.model' => 'test-model']);
+        config(['connector.provider' => 'anthropic', 'connector.key' => 'test-key', 'connector.model' => 'test-model']);
         // One question is one call here, so that the amounts are clear.
         config(['agent.business_only' => false]);
     }
@@ -85,9 +85,9 @@ class SpendingTest extends TestCase
     public function test_a_local_model_gets_the_configured_context_and_costs_nothing(): void
     {
         config([
-            'demo.ai.provider' => 'ollama',
-            'demo.ai.key' => '',
-            'demo.ai.base_url' => 'http://local-model.test',
+            'connector.provider' => 'ollama',
+            'connector.key' => '',
+            'connector.base_url' => 'http://local-model.test',
             'providers.ollama.options.num_ctx' => 20000,
         ]);
         $before = $this->getSpent();
@@ -117,23 +117,23 @@ class SpendingTest extends TestCase
         $user = $this->actingAs($this->createUser());
         foreach (
             [
-                ['demo.ai.enabled', 'false', 503],
-                ['demo.ai.enabled', '', 503],
-                ['demo.ai.key', '', 503],
-                ['demo.ai.model', '', 503],
-                ['demo.ai.provider', 'unknown', 503],
-                ['demo.limits.daily_budget', 0, 503],
-                ['demo.limits.monthly_budget', '0', 503],
-                ['demo.limits.daily_budget', '', 503],
-                ['demo.limits.cost_per_question', 'abc', 503],
-                ['demo.limits.monthly_budget', -1, 503],
-                ['demo.ai.prices.output', '', 503],
-                ['demo.ai.prices.input', '0', 503],
-                ['demo.ai.max_amount', 1, 503],
-                ['demo.limits.steps', 0, 503],
-                ['demo.limits.user_minute', 0, 429],
-                ['demo.limits.ip_day', 0, 429],
-                ['demo.limits.question_chars', 3, 429],
+                ['connector.enabled', 'false', 503],
+                ['connector.enabled', '', 503],
+                ['connector.key', '', 503],
+                ['connector.model', '', 503],
+                ['connector.provider', 'unknown', 503],
+                ['limits.daily_budget', 0, 503],
+                ['limits.monthly_budget', '0', 503],
+                ['limits.daily_budget', '', 503],
+                ['limits.cost_per_question', 'abc', 503],
+                ['limits.monthly_budget', -1, 503],
+                ['connector.prices.output', '', 503],
+                ['connector.prices.input', '0', 503],
+                ['connector.max_amount', 1, 503],
+                ['limits.steps', 0, 503],
+                ['limits.user_minute', 0, 429],
+                ['limits.ip_day', 0, 429],
+                ['limits.question_chars', 3, 429],
             ] as [$name, $value, $status]
         ) {
             $old = config($name);
@@ -148,9 +148,9 @@ class SpendingTest extends TestCase
     {
         Http::fake();
         // One call reserves at least $0.16 for its output.
-        config(['demo.limits.cost_per_question' => 0.1]);
+        config(['limits.cost_per_question' => 0.1]);
         $this->assertSame('incomplete', $this->ask($this->createUser(), 'Hello?')['done'][0]['message']['status']);
-        config(['demo.limits.cost_per_question' => 0.5, 'demo.limits.daily_budget' => $this->getSpent() + 0.1]);
+        config(['limits.cost_per_question' => 0.5, 'limits.daily_budget' => $this->getSpent() + 0.1]);
         $this->assertSame('budget', $this->ask($this->createUser(), 'Hello?')['done'][0]['message']['status']);
         Http::assertNothingSent();
     }
@@ -209,7 +209,7 @@ class SpendingTest extends TestCase
     public function test_requests_per_minute_are_limited_per_user_and_address(): void
     {
         Http::fake(['*' => Http::response($this->createReply())]);
-        config(['demo.limits.user_minute' => 2, 'demo.limits.ip_minute' => 3]);
+        config(['limits.user_minute' => 2, 'limits.ip_minute' => 3]);
         $this->travelTo(now()->startOfMinute()->addDay());
         [$a, $b] = [$this->createUser(), $this->createUser()];
         $this->ask($a, 'One');
@@ -229,7 +229,7 @@ class SpendingTest extends TestCase
 
     public function test_the_key_never_reaches_the_browser(): void
     {
-        config(['demo.ai.key' => 'very-secret-key']);
+        config(['connector.key' => 'very-secret-key']);
         $this->actingAs($this->createUser(true));
         foreach (['state', 'options', 'admin/overview', 'admin/runs'] as $path) {
             $this->assertStringNotContainsString(
@@ -253,7 +253,7 @@ class SpendingTest extends TestCase
             'provider' => 'x',
             'model' => 'x',
         ]);
-        config(['demo.limits.daily_budget' => 1, 'demo.limits.monthly_budget' => 5]);
+        config(['limits.daily_budget' => 1, 'limits.monthly_budget' => 5]);
         DB::purge();
         $children = [];
         for ($i = 0; $i < 12; $i++) {

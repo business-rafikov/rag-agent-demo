@@ -32,14 +32,22 @@ Rules for this: [coding.md](coding.md).
 | File in `app/config/` | Content |
 |---|---|
 | `providers.php` | AI systems: code, address and behaviour of each. How to add one: [ai.md](ai.md) |
-| `languages.php` | Languages: name, script, direction, OCR model, class for keyword search, own number and date marks, fixed messages. How to add one: [../i18n/languages.md](../i18n/languages.md) |
-| `forms.php` | Words on business forms, by which the import finds numbers, dates and totals |
+| `languages.php` | Order of the languages, and the meaning of their settings |
+| `languages/` | One file per language: name, script, direction, OCR model, class for keyword search, own number and date marks, words on forms, fixed messages. How to add one: [../i18n/languages.md](../i18n/languages.md) |
+| `forms.php` | General rules for reading forms, such as the characters after a label. The words of each language are in `languages/` |
 | `formats.php` | Structure of Word files and electronic invoices: names of XML elements and attributes |
 | `reading.php` | Thresholds for recognising text, tables and values. Measured on the dataset |
 | `documents.php` | Which folder of `dataset/` contains which document type |
 | `company.php` | Company name, currency, prefixes of order and delivery note numbers |
 | `agent.php` | Tools of the agent, and the tables it may read |
-| `demo.php` | Limits, budgets, search weights, import settings. |
+| `connector.php` | AI model of the agent: provider, key, prices |
+| `limits.php` | Limits for questions, spending and requests |
+| `tools.php` | Sizes and tolerances of the agent's tools |
+| `embeddings.php` | Embedding model and its saved results |
+| `search.php` | Weights and sizes of the search |
+| `import.php` | Dataset folder, limits for files, version of the reading |
+| `interface.php` | Sizes of lists, exports, passwords |
+| `storage.php` | Transactions, lengths of stored texts, backup |
 
 - **`app/app/Languages/`** reads the language list. `Keywords/` contains one class per kind of keyword search, `Custom/` classes for a single language, now only Amharic. `LanguageServiceProvider` creates the classes named in the configuration, which is Laravel's usual way for exchangeable parts. Search and import only loop over them and know no language.
 - **`app/app/Import/Readers/`** contains one class per file format.

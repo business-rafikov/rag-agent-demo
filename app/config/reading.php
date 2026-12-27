@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * How the import recognises text, tables and values. These numbers were measured on the sample; they are not in .env,
- * because every change needs a new import (increase import.version in demo.php) and a new check: evaluation/README.md.
+ * because every change needs a new import (increase "version" in import.php) and a new check: evaluation/README.md.
  */
 return [
     // Length of a passage in characters
@@ -21,7 +21,7 @@ return [
     'headings' => ['any' => 3, 'with_price' => 2],
     // Shortest name of a property
     'property_letters' => 6,
-    // Shortest name that is recognised in a text; exceptions by script: name_letters in languages.php
+    // Shortest name that is recognised in a text; exceptions by script: name_letters in languages/
     'name_letters' => 6,
     // The employee of an employment contract is named within the first characters.
     'contract_beginning' => 450,

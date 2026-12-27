@@ -7,7 +7,7 @@ namespace App\Languages;
 use App\Support\Text;
 
 /**
- * Finds text that is addressed to an AI system and tells it what to do. The words are in config/languages.php ("text_for_ai").
+ * Finds text that is addressed to an AI system and tells it what to do. The words are in config/languages/ ("text_for_ai").
  * This is a warning for the reader, not a protection: other wordings are not found.
  */
 final class TextForAi
@@ -31,8 +31,8 @@ final class TextForAi
             $words = array_values(Language::getAll('text_for_ai'));
             $names = implode('|', array_column($words, 'names'));
             $orders = implode('|', array_column($words, 'orders'));
-            $near = config('demo.text_for_ai.distance');
-            $rest = config('demo.text_for_ai.shown');
+            $near = config('import.text_for_ai.distance');
+            $rest = config('import.text_for_ai.shown');
             self::$pattern = Text::clean("/(?:(?:$names).{0,$near}?(?:$orders)|(?:$orders).{0,$near}?(?:$names)).{0,$rest}/isu");
         }
 

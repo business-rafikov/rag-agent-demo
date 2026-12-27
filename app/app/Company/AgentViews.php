@@ -42,7 +42,7 @@ final class AgentViews
     /** Tables with their columns and meaning, as shown to the model. The meaning: resources/prompts/tables.php. */
     public static function getDescription(): string
     {
-        return cache()->remember('agent-views', config('demo.database.agent_views_seconds'), function () {
+        return cache()->remember('agent-views', config('storage.database.agent_views_seconds'), function () {
             $columns = DB::connection('agent')
                 ->table('information_schema.columns')
                 ->where('table_schema', 'agent')

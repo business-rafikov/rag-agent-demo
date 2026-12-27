@@ -31,9 +31,9 @@ final class SpacedWords extends KeywordSearch
     {
         $words = array_filter(
             $this->getWords($question),
-            fn($word) => mb_strlen($word) >= config('demo.search.words.min') || ctype_digit($word),
+            fn($word) => mb_strlen($word) >= config('search.words.min') || ctype_digit($word),
         );
-        $words = array_slice(array_unique($words), 0, config('demo.search.words.max'));
+        $words = array_slice(array_unique($words), 0, config('search.words.max'));
 
         return $words ? $index->find('stems', $this->getStems($words)) : [];
     }

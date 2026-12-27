@@ -21,6 +21,8 @@ class ConfigurationTest extends TestCase
     public function test_every_language_is_complete(): void
     {
         $installed = explode("\n", Process::fromShellCommandline('tesseract --list-langs')->mustRun()->getOutput());
+        $files = array_map(fn($file) => basename($file, '.php'), glob(config_path('languages/*.php')));
+        $this->assertEqualsCanonicalizing($files, Language::getCodes());
         foreach (config('languages') as $code => $language) {
             $this->assertContains($language['ocr'], $installed, "Text recognition for $code");
             $this->assertNotFalse(preg_match("/{$language['text_for_ai']['names']}/iu", 'a'));
@@ -83,10 +85,10 @@ class ConfigurationTest extends TestCase
     {
         $connector = new Connector();
         config([
-            'demo.ai.provider' => 'example',
-            'demo.ai.key' => '',
-            'demo.ai.model' => 'm',
-            'demo.ai.base_url' => '',
+            'connector.provider' => 'example',
+            'connector.key' => '',
+            'connector.model' => 'm',
+            'connector.base_url' => '',
         ]);
         $this->assertSame('AI_PROVIDER has an unknown value.', $connector->findProblem());
         config([
@@ -99,7 +101,7 @@ class ConfigurationTest extends TestCase
                 ] + config('providers.anthropic'),
         ]);
         $this->assertSame('No key for the AI system is set.', $connector->findProblem());
-        config(['demo.ai.key' => 'k']);
+        config(['connector.key' => 'k']);
         $this->assertNull($connector->findProblem());
         $connector->register();
         $this->assertSame(
@@ -128,7 +130,14 @@ class ConfigurationTest extends TestCase
 
     public function test_the_words_on_forms_fit_the_enums(): void
     {
-        $this->assertSame(FormLabel::getValues(), array_keys(config('forms.labels')));
-        $this->assertSame(ProductTableColumn::getValues(), array_keys(config('forms.columns')));
+        foreach (Language::getAll('forms') as $code => $forms) {
+            $this->assertSame(FormLabel::getValues(), array_keys($forms['labels']), "Labels for $code");
+            $this->assertSame(ProductTableColumn::getValues(), array_keys($forms['columns']), "Columns for $code");
+            foreach (['clause', 'validity', 'draft', 'version'] as $pattern) {
+                // An empty pattern would fit every text.
+                $this->assertSame(0, preg_match("/{$forms[$pattern]}/iu", ''), "$pattern for $code");
+            }
+        }
+        $this->assertSame(Language::getCodes(), array_keys(Language::getAll('forms')));
     }
 }

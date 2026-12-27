@@ -31,10 +31,10 @@ class Backup extends Command
                     '--complete-insert',
                     '--skip-triggers',
                     'app',
-                    ...config('demo.backup_tables'),
+                    ...config('storage.backup_tables'),
                 ],
             env: ['MYSQL_PWD' => $config['password']],
-            timeout: config('demo.dump_seconds'),
+            timeout: config('storage.dump_seconds'),
         );
         if ($restore) {
             $input = stream_get_contents(STDIN);
@@ -45,7 +45,7 @@ class Backup extends Command
             }
             $empty = implode(
                 '',
-                array_map(fn($t) => "DELETE FROM `$t`;\n", array_reverse(config('demo.backup_tables'))),
+                array_map(fn($t) => "DELETE FROM `$t`;\n", array_reverse(config('storage.backup_tables'))),
             );
             $process->setInput("SET FOREIGN_KEY_CHECKS=0;\nSTART TRANSACTION;\n$empty$input\nCOMMIT;\n");
         }

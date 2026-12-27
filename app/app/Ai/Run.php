@@ -84,12 +84,12 @@ final class Run
             $result = $work($input);
         } catch (ToolError $e) {
             // The model can read its mistake and try again.
-            $result = new ToolResult(['error' => $e->getMessage()], mb_substr($e->getMessage(), 0, config('demo.lengths.step_summary')));
+            $result = new ToolResult(['error' => $e->getMessage()], mb_substr($e->getMessage(), 0, config('storage.lengths.step_summary')));
             $error = $e->getMessage();
         } catch (Throwable $e) {
             report($e);
             $result = new ToolResult(['error' => 'The tool failed.'], 'The tool failed');
-            $error = mb_substr(class_basename($e) . ': ' . $e->getMessage(), 0, config('demo.lengths.error'));
+            $error = mb_substr(class_basename($e) . ': ' . $e->getMessage(), 0, config('storage.lengths.error'));
         }
         $this->searched = $this->searched || (!$error && $tool->readsSources());
         $this->saveStep(
@@ -109,10 +109,10 @@ final class Run
         ]);
 
         return $result->getText(
-            (int) config('demo.limits.tool_result_chars'),
+            (int) config('limits.tool_result_chars'),
             Language::getNames()[$this->language] .
                 ', the language of this question: ' .
-                mb_substr($this->question, 0, config('demo.lengths.question_start')),
+                mb_substr($this->question, 0, config('storage.lengths.question_start')),
         );
     }
 
@@ -143,13 +143,13 @@ final class Run
     private function getDocuments(array $ids): array
     {
         return DB::table('docs.documents')
-            ->whereIn('id', array_slice($ids, 0, config('demo.interface.step_documents')))
+            ->whereIn('id', array_slice($ids, 0, config('interface.step_documents')))
             ->get(['id', 'path'])
             ->all();
     }
 
     private function shorten(array $input): array
     {
-        return array_map(fn($v) => is_string($v) ? mb_substr($v, 0, config('demo.lengths.step_input')) : $v, $input);
+        return array_map(fn($v) => is_string($v) ? mb_substr($v, 0, config('storage.lengths.step_input')) : $v, $input);
     }
 }

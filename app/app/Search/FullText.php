@@ -29,7 +29,7 @@ final readonly class FullText
             ->whereFullText("s.$column", $against, ['mode' => strtolower($mode)])
             ->orderByRaw("MATCH(s.$column) AGAINST (? IN $mode MODE) DESC", [$against])
             ->orderBy('c.id')
-            ->limit(config('demo.search.candidates'))
+            ->limit(config('search.candidates'))
             ->pluck('c.id')
             ->all();
     }
@@ -51,7 +51,7 @@ final readonly class FullText
         return array_slice(
             array_values(array_filter($ids, fn($id) => isset($allowed[$id]))),
             0,
-            config('demo.search.candidates'),
+            config('search.candidates'),
         );
     }
 }

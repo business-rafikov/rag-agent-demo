@@ -36,7 +36,7 @@ Exact matches always rank above loose ones, because loose matching also finds un
 
 The Snowball library removes the endings of words: "цена", "цены" and "цен" become "цен", "invoices" becomes "invoic". The same function runs on import and on the search words and fills the column `stems`.
 
-- The setting `stemmer` in `config/languages.php` names the Snowball algorithm of a language: English, French, Arabic, Hindi and Russian have one. A language without it is searched by exact words.
+- The setting `stemmer` in `config/languages/` names the Snowball algorithm of a language: English, French, Arabic, Hindi and Russian have one. A language without it is searched by exact words.
 - Letters show the language of a word, so a passage in several languages needs no detection. English and French share the Latin script, so each such word is stored with both stems.
 - Snowball has no Amharic, and no PHP library for it was found (searched on Packagist, 2026-12-27). Two small ones with an MIT licence need JavaScript, but the project uses [PHP only](../decisions/005-php-only.md). So Amharic keeps our own preparation.
 - Known limit: words whose stem changes, such as "день" and "дни", are not found by each other.

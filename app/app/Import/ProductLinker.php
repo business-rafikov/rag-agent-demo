@@ -95,11 +95,11 @@ final class ProductLinker
     {
         $samePrice =
             $line->unit_price !== null
-            && abs($ordered->unit_price - $line->unit_price) < config('demo.tools.rounding.total');
+            && abs($ordered->unit_price - $line->unit_price) < config('tools.rounding.total');
 
         return $samePrice
             || abs($ordered->quantity - ($line->quantity_ordered ?? ($line->quantity ?? -1))) <
-                config('demo.tools.rounding.quantity');
+                config('tools.rounding.quantity');
     }
 
     /** The product whose name is most like the name on the document. */
@@ -140,7 +140,7 @@ final class ProductLinker
         $changed = $lines->filter(fn($line) => $line->product_id !== $links[$line->id]);
         DB::transaction(function () use ($changed, $links): void {
             foreach ($changed->groupBy(fn($line) => $links[$line->id] ?? 0) as $product => $group) {
-                foreach ($group->pluck('id')->chunk(config('demo.database.batch')) as $ids) {
+                foreach ($group->pluck('id')->chunk(config('storage.database.batch')) as $ids) {
                     DB::table('docs.doc_lines')->whereIn('id', $ids)->update(['product_id' => $product ?: null]);
                 }
             }

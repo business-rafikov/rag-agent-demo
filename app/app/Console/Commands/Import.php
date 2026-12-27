@@ -53,7 +53,7 @@ class Import extends Command
                 fn($path) => !$sameRecords
                     || !isset($known[$path])
                     || $known[$path]->status === DocumentStatus::Failed->value
-                    || (int) $known[$path]->reader_version !== config('demo.import.version')
+                    || (int) $known[$path]->reader_version !== config('import.version')
                     || $known[$path]->hash !== hash_file('sha256', Importer::getRoot() . '/' . $path),
             ),
         );
@@ -99,13 +99,13 @@ class Import extends Command
         $running = [];
         $failed = $done = 0;
         while ($todo || $running) {
-            while ($todo && count($running) < config('demo.import.parallel')) {
+            while ($todo && count($running) < config('import.parallel')) {
                 $path = array_shift($todo);
                 $process = new Process(
                     [PHP_BINARY, '-d', 'ffi.enable=1', base_path('artisan'), 'demo:import-file', $path],
                     // Files cannot be trusted, so the program that reads them gets no keys.
                     env: ['APP_KEY' => false, 'AI_API_KEY' => false],
-                    timeout: config('demo.import.seconds_per_file'),
+                    timeout: config('import.seconds_per_file'),
                 );
                 $process->start();
                 $running[$path] = $process;
@@ -117,11 +117,11 @@ class Import extends Command
                 }
                 unset($running[$path]);
                 $failed += (int) $this->isFailed($path, $process, $error, $importer);
-                if (++$done % config('demo.import.progress_files') === 0) {
+                if (++$done % config('import.progress_files') === 0) {
                     $this->line("$done files read");
                 }
             }
-            usleep(config('demo.import.look_milliseconds') * 1000);
+            usleep(config('import.look_milliseconds') * 1000);
         }
 
         return $failed;
@@ -165,7 +165,7 @@ class Import extends Command
     {
         $missing = DB::table('docs.chunks as c')
             ->join('docs.documents as d', 'd.id', '=', 'c.document_id')
-            ->leftJoin(config('demo.embeddings.table') . ' as e', 'e.chunk_id', '=', 'c.id')
+            ->leftJoin(config('embeddings.table') . ' as e', 'e.chunk_id', '=', 'c.id')
             ->whereNull('e.chunk_id')
             ->orderBy('c.id')
             ->get(['c.id', 'c.text', 'c.content_hash', 'd.type', 'd.title', 'd.doc_number', 'd.doc_date']);
@@ -183,20 +183,20 @@ class Import extends Command
         }
         $embedder = app(Embedder::class);
         // The model is downloaded on the first start, which can take some time.
-        $end = now()->addMinutes(config('demo.embeddings.download_minutes'));
+        $end = now()->addMinutes(config('embeddings.download_minutes'));
         while (!$embedder->isReady()) {
             if (now() > $end) {
                 $this->error('The embedding model is not available. Search uses keywords only until the next import');
 
                 return false;
             }
-            sleep(config('demo.embeddings.look_seconds'));
+            sleep(config('embeddings.look_seconds'));
         }
-        foreach ($missing->chunk(config('demo.embeddings.group')) as $group) {
+        foreach ($missing->chunk(config('embeddings.group')) as $group) {
             $group = $group->values();
             $vectors = $embedder->embed(
                 $group->map(fn($c) => Index::getEmbeddingText($c, $c->text))->all(),
-                config('demo.embeddings.import_seconds'),
+                config('embeddings.import_seconds'),
             );
             foreach ($group as $i => $chunk) {
                 $this->saveEmbedding($chunk, $vectors[$i]);
@@ -209,7 +209,7 @@ class Import extends Command
     private function saveEmbedding(object $chunk, string $vector): void
     {
         // Raw SQL: vectors are bytes, which cannot be sent as text.
-        DB::table(config('demo.embeddings.table'))->insert([
+        DB::table(config('embeddings.table'))->insert([
             'chunk_id' => $chunk->id,
             'content_hash' => $chunk->content_hash,
             'embedding' => DB::raw("x'" . bin2hex($vector) . "'"),

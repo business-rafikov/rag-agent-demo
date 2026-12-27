@@ -35,7 +35,7 @@ final class FieldReader
             default => $this->readAgreement($content, $type, $firstLine, $path),
         };
         $document = $found['document'] + [
-            'title' => mb_substr($content->title ?? $firstLine, 0, config('demo.lengths.title')),
+            'title' => mb_substr($content->title ?? $firstLine, 0, config('storage.lengths.title')),
             'doc_number' => null,
             'doc_date' => null,
             'valid_from' => null,
@@ -124,7 +124,7 @@ final class FieldReader
         $document['supplier_id'] = $type->agreesPrices() ? $this->catalog->findSupplierIn($text) : null;
         if ($type === DocumentType::Contract) {
             $document['employee_id'] = $document['supplier_id'] ? null : $this->findContractEmployee($text);
-            $document['is_draft'] = (int) (preg_match(config('forms.draft'), $firstLine)
+            $document['is_draft'] = (int) (preg_match(Language::getFormPattern('draft'), $firstLine)
                 || preg_match(config('forms.draft_file'), basename($path)));
             $document['doc_number'] = preg_match(config('company.contract_number'), $text, $m) ? $m[0] : null;
         }
@@ -154,7 +154,7 @@ final class FieldReader
     /** Files can contain texts that are longer than their column in the database. */
     private function cut(?string $value, string $length): ?string
     {
-        return $value === null ? null : mb_substr($value, 0, config("demo.lengths.$length"));
+        return $value === null ? null : mb_substr($value, 0, config("storage.lengths.$length"));
     }
 
     /** @param array<string, mixed> $fields */
@@ -224,13 +224,13 @@ final class FieldReader
             $labelled =
                 $type === DocumentType::PriceList
                 && $this->labels->findLabel(trim(explode('|', $part)[0], " :\t"), false, [FormLabel::ValidFrom]);
-            if ($dates && ($labelled || preg_match(config('forms.validity'), $part))) {
+            if ($dates && ($labelled || preg_match(Language::getFormPattern('validity'), $part))) {
                 $result['valid_from'] = $dates[0];
                 $result['valid_to'] = isset($dates[1]) && $dates[1] > $dates[0] ? $dates[1] : null;
                 break;
             }
         }
-        if (preg_match(config('forms.version'), Text::convertDigits($text), $m)) {
+        if (preg_match(Language::getFormPattern('version'), Text::convertDigits($text), $m)) {
             $result['version'] = rtrim($m[1], '.');
         }
         // The date of signature stands at the end.

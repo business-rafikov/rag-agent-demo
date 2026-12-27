@@ -45,7 +45,7 @@ class ExportFindings implements ShouldQueue
 
     public static function getFolder(): string
     {
-        return config('demo.state') . '/exports';
+        return config('storage.state') . '/exports';
     }
 
     public function handle(): void
@@ -143,7 +143,7 @@ class ExportFindings implements ShouldQueue
 
     private function deleteOld(): void
     {
-        $limit = now()->subHours(config('demo.export_hours'));
+        $limit = now()->subHours(config('interface.export_hours'));
         foreach (File::glob(self::getFolder() . '/*.xlsx') as $file) {
             File::lastModified($file) < $limit->getTimestamp() && File::delete($file);
         }

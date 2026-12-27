@@ -37,7 +37,7 @@ The only place for coding rules. They come from the owner and apply to all code:
 
 ## Languages
 
-- **MUST** describe a language in `app/config/languages.php`.
+- **MUST** describe a language in its own file in `app/config/languages/`.
 - **MUST** put code for one language, or for a group of similar languages, into a handler class in `app/app/Languages/`; a class for a single exceptional language goes into `app/app/Languages/Custom/`.
 - **NEVER** write language-specific code, letters or patterns in general code such as search, import or OCR.
 

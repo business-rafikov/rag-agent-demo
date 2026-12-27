@@ -15,10 +15,10 @@ Route::pattern('id', '[0-9]{1,18}');
 Route::pattern('position', '[0-9]{1,18}');
 
 Route::prefix('api')->group(function (): void {
-    Route::get('state', [SessionController::class, 'getState'])->middleware('throttle:' . config('demo.limits.state_minute') . ',1,state');
-    Route::post('login', [SessionController::class, 'login'])->middleware('throttle:' . config('demo.limits.login_minute') . ',1,login');
+    Route::get('state', [SessionController::class, 'getState'])->middleware('throttle:' . config('limits.state_minute') . ',1,state');
+    Route::post('login', [SessionController::class, 'login'])->middleware('throttle:' . config('limits.login_minute') . ',1,login');
 
-    Route::middleware(['auth', 'throttle:' . config('demo.limits.requests_minute') . ',1,all'])->group(function (): void {
+    Route::middleware(['auth', 'throttle:' . config('limits.requests_minute') . ',1,all'])->group(function (): void {
         Route::post('logout', [SessionController::class, 'logout']);
         Route::get('options', [SessionController::class, 'getOptions']);
 
@@ -36,7 +36,7 @@ Route::prefix('api')->group(function (): void {
 
         Route::get('findings', [FindingController::class, 'index']);
         Route::patch('findings/{id}', [FindingController::class, 'update']);
-        Route::post('exports', [FindingController::class, 'startExport'])->middleware('throttle:' . config('demo.limits.exports_minute') . ',1,export');
+        Route::post('exports', [FindingController::class, 'startExport'])->middleware('throttle:' . config('limits.exports_minute') . ',1,export');
         Route::get('exports/{id}', [FindingController::class, 'getExportState']);
         Route::get('exports/{id}/file', [FindingController::class, 'getExportFile']);
 
