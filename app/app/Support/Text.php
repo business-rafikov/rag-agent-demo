@@ -56,8 +56,9 @@ final class Text
         if ($last > 0) {
             $decimals = strlen($text) - $last - 1;
             $same = substr_count($text, $text[$last]);
-            $isDecimal = $decimals !== 3 && $same === 1;
             $whole = preg_replace('/[.,]/', '', substr($text, 0, $last));
+            // Three digits after the mark are thousands, except in "0.500".
+            $isDecimal = $same === 1 && ($decimals !== 3 || in_array($whole, ['0', '-0'], true));
             $text = $isDecimal ? $whole . '.' . substr($text, $last + 1) : $whole . substr($text, $last + 1);
         }
 
