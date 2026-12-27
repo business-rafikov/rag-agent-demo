@@ -59,7 +59,7 @@ docker compose exec models ollama pull MODEL_NAME
 - `save_finding` is offered to the model only after the user presses "Record as finding": [security.md](security.md#hostile-input). It only creates a proposal. The record is saved when the user clicks approve; the model cannot do that.
 - Prompts and tool descriptions are in `app/resources/prompts/`, because each model may need changes.
 - The last permitted step, or the last one that the money allows, is announced to the model, and it cannot use tools in it. So a long search still ends with an answer.
-- The model ends every answer with the mark "answered" or "not found". If the mark is missing, or an answer marked "not found" has sources, one small extra call decides. It counts towards the same limits, and the answer is kept if this call fails.
+- The model ends every answer with the mark "answered" or "not found". Why this is not JSON: [strange-solutions.md](strange-solutions.md#tags-in-the-text-instead-of-json). If the mark is missing, or an answer marked "not found" has sources, one small extra call decides. It counts towards the same limits, and the answer is kept if this call fails.
 - Saved answers to the example questions are in `app/resources/data/examples.php`. They were written during development, not by an AI call in the app. A test checks every quote and record.
 
 ## Embeddings

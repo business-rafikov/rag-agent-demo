@@ -61,6 +61,7 @@ How often the agent answers correctly: [Level of correctness](#level-of-correctn
 | AI models and settings, costs | [ai.md](claude/main/ai.md), [costs.md](claude/main/costs.md) |
 | Security and spending limits | [security.md](claude/main/security.md) |
 | Desired security for production, not built | [security-desired.md](claude/main/security-desired.md) |
+| Solutions that look strange, with reasons | [strange-solutions.md](claude/main/strange-solutions.md) |
 | Quality assurance | [qa.md](claude/main/qa.md) |
 | Dataset | [dataset.md](claude/data/dataset.md) |
 | Presentation in two minutes | [demo.md](claude/main/demo.md) |
