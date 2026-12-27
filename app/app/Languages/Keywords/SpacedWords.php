@@ -18,7 +18,7 @@ final class SpacedWords extends KeywordSearch
         return $words ? $index->find('body', implode(' ', array_map($this->getPattern(...), $words))) : [];
     }
 
-    /** Long words also match other endings, as in Russian or French. */
+    /** Long words also match other endings, as in French. */
     private function getPattern(string $word): string
     {
         if (mb_strlen($word) < config('demo.search.words.cut_from') || !preg_match('/^\p{L}+$/u', $word)) {

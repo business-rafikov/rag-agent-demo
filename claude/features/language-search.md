@@ -6,6 +6,7 @@ Status: built and measured on the sample, see "Results". Decision and test resul
 |---|---|---|---|
 | Asian spaceless: Chinese, Khmer | `Keywords/SpacelessPieces` | Mroonga, tokenizer `TokenBigramSplitSymbolAlphaDigit` | Mroonga |
 | Amharic | `Custom/Amharic` | Our prepared columns, FULLTEXT | InnoDB |
+| Russian | `Custom/Russian` | Our prepared column, FULLTEXT | InnoDB |
 | All others | `Keywords/SpacedWords` | Plain FULLTEXT | InnoDB |
 
 The classes are in `app/app/Languages/`.
@@ -31,6 +32,14 @@ The same function runs on import and on the search words:
 5. Each piece is written as a hexadecimal code, so MariaDB treats it as one plain word.
 
 Exact matches always rank above loose ones, because loose matching also finds unrelated words with the same consonants. A version number of the rules is stored; a change rebuilds only these columns, without AI cost.
+
+## Russian: our preparation
+
+Russian words change their endings: цена, цены, цену, цен. The same function runs on import and on the search words: ё becomes е, and the longest known ending of a noun or adjective is removed, but at least three letters stay. All forms above become "цен" in the column `russian_stems`.
+
+- Before, words under 6 letters were searched exactly, so "цена" did not find "цены".
+- Counted on the Russian e-mails and Word files of the full dataset, compared with the Snowball stemmer: 89% of other word forms are found, before 35%. Of the words found, 1% are other words, before 11%.
+- Known limits: verb forms such as "заплатил" and "заплатить" stay different, because verb endings would damage nouns such as "материал". Words whose stem changes are not found either: "день" and "дни".
 
 ## Combined result
 

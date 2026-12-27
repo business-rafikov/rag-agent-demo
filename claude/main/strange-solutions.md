@@ -47,6 +47,7 @@ The model writes its answer as text and marks the outcome with `<answered/>`, `<
 | Three kinds of keyword search, in two table engines | No single one works for all 8 languages: [004](../decisions/004-language-search.md) |
 | The Mroonga table is filled after the transaction, not in it | Mroonga cannot roll back: [language-search.md](../features/language-search.md#asian-spaceless-languages-chinese-khmer-mroonga) |
 | Amharic words are stored as hexadecimal codes, once whole and once without vowels | Words change form, and MariaDB must treat each piece as one word: [language-search.md](../features/language-search.md#amharic-our-preparation) |
+| Our own list of Russian endings instead of a library | Two PHP libraries are under GPL or need a GPL package: [licenses.md](../legal/licenses.md#rejected). `wdmg/lingua-stem` (MIT) treats Cyrillic letters as bytes in its patterns, seen in its code but not tested. One short list is enough |
 
 ## Reading of documents
 

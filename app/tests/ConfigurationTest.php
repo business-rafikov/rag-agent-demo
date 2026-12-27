@@ -43,8 +43,8 @@ class ConfigurationTest extends TestCase
                 $this->assertGreaterThan(0, $language['piece_length']);
             }
         }
-        $columns = app(KeywordSearches::class)->getColumns('ደረሰኝ');
-        $this->assertNotEmpty($columns);
+        $columns = app(KeywordSearches::class)->getColumns('ደረሰኝ цена');
+        $this->assertEqualsCanonicalizing(['amharic_exact', 'amharic_loose', 'russian_stems'], array_keys($columns));
         $this->assertTrue(Schema::hasColumns('docs.search_text', array_keys($columns)));
     }
 

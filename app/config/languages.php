@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Languages\Custom\Amharic;
+use App\Languages\Custom\Russian;
 use App\Languages\Keywords\SpacedWords;
 use App\Languages\Keywords\SpacelessPieces;
 
@@ -158,7 +159,7 @@ return [
         'name' => 'Russian',
         'direction' => 'ltr',
         'script' => 'Cyrillic',
-        'keywords' => SpacedWords::class,
+        'keywords' => Russian::class,
         'ocr' => 'rus',
         'messages' => [
             'record' => 'Внесите возможные нарушения из последнего ответа в список находок.',

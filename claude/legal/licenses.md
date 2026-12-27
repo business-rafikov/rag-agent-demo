@@ -42,6 +42,7 @@ Rule: see "Licensing and legal" in CLAUDE.md. Checked 2026-12-25 from package da
 | Component | Reason |
 |---|---|
 | Poppler, mPDF | GPL |
+| nxp/russian-porter-stemmer; wamania/php-stemmer | GPL; MIT, but needs `joomla/string` under GPL |
 | PyMuPDF | AGPL |
 | Jina v3, EmbeddingGemma | Not open source licences |
 

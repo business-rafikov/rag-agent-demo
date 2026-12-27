@@ -41,7 +41,7 @@ Rules for this: [coding.md](coding.md).
 | `agent.php` | Tools of the agent, and the tables it may read |
 | `demo.php` | Limits, budgets, search weights, import settings. |
 
-- **`app/app/Languages/`** reads the language list. `Keywords/` contains one class per kind of keyword search, `Custom/` classes for a single language, now only Amharic. `LanguageServiceProvider` creates the classes named in the configuration, which is Laravel's usual way for exchangeable parts. Search and import only loop over them and know no language.
+- **`app/app/Languages/`** reads the language list. `Keywords/` contains one class per kind of keyword search, `Custom/` classes for a single language, now Amharic and Russian. `LanguageServiceProvider` creates the classes named in the configuration, which is Laravel's usual way for exchangeable parts. Search and import only loop over them and know no language.
 - **`app/app/Import/Readers/`** contains one class per file format.
 - **`app/app/Tools/`** contains one class per tool of the agent, **`app/app/Comparison/`** the comparison of an invoice with its order, contract and delivery note.
 - The browser receives all names and labels from the backend. Its short copy of the enum values (`app/frontend/src/enums.js`) is compared with the PHP enums by a test.
@@ -73,7 +73,7 @@ Exact dependency versions are fixed by lock files.
 3. Merge by reciprocal rank fusion. Meaning has weight 2, codes such as order numbers 3, each keyword list 1. Then prefer the version valid on the relevant date and flag drafts and other versions.
 
 - Vector search compares the question with every passage (about 17 ms for 5,700 passages) and uses no vector index. Reason and measurements: [../decisions/001-database.md](../decisions/001-database.md).
-- Keyword search in Asian spaceless languages (Chinese, Khmer) uses Mroonga, Amharic uses our own preparation: [../features/language-search.md](../features/language-search.md).
+- Keyword search in Asian spaceless languages (Chinese, Khmer) uses Mroonga, Amharic and Russian use our own preparation: [../features/language-search.md](../features/language-search.md).
 
 ## Citations
 
