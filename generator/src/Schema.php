@@ -72,7 +72,7 @@ final class Schema
                     "INSERT INTO $table ($names) VALUES\n" .
                     implode(
                         ",\n",
-                        array_map(fn($row) => '(' . implode(', ', array_map(self::literal(...), $row)) . ')', $chunk),
+                        array_map(fn($row) => '(' . implode(', ', array_map(self::getLiteral(...), $row)) . ')', $chunk),
                     ) .
                     ";\n";
             }
@@ -81,7 +81,7 @@ final class Schema
         return $sql;
     }
 
-    private static function literal(mixed $value): string
+    private static function getLiteral(mixed $value): string
     {
         return match (true) {
             $value === null => 'NULL',

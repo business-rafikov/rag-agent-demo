@@ -43,7 +43,7 @@ class ExportFindings implements ShouldQueue
 
     public function __construct(private int $export) {}
 
-    public static function folder(): string
+    public static function getFolder(): string
     {
         return config('demo.state') . '/exports';
     }
@@ -54,9 +54,9 @@ class ExportFindings implements ShouldQueue
         if (!$export) {
             return;
         }
-        File::ensureDirectoryExists(self::folder());
+        File::ensureDirectoryExists(self::getFolder());
         $name = $this->export . '-' . Str::random(16) . '.xlsx';
-        new Xlsx($this->book($this->rows($export->user_id)))->save(self::folder() . '/' . $name);
+        new Xlsx($this->createBook($this->getRows($export->user_id)))->save(self::getFolder() . '/' . $name);
         DB::table('exports')
             ->where('id', $this->export)
             ->update(['status' => ExportStatus::Ready, 'file' => $name, 'updated_at' => now()]);
@@ -64,7 +64,7 @@ class ExportFindings implements ShouldQueue
     }
 
     /** @return list<list<string|int|float|null>> one row per finding, in the order of COLUMNS */
-    private function rows(int $user): array
+    private function getRows(int $user): array
     {
         $findings = DB::table('findings')->where('user_id', $user)->orderBy('id')->get();
         $evidence = DB::table('finding_evidence')
@@ -82,23 +82,23 @@ class ExportFindings implements ShouldQueue
                     $f->explanation,
                     $f->law,
                     $f->amount === null ? null : (float) $f->amount,
-                    FindingStatus::from($f->status)->label(),
+                    FindingStatus::from($f->status)->getLabel(),
                     $f->comment,
-                    ($evidence[$f->id] ?? collect())->map($this->source(...))->implode("\n"),
+                    ($evidence[$f->id] ?? collect())->map($this->describeSource(...))->implode("\n"),
                     $f->created_at,
                 ],
             )
             ->all();
     }
 
-    private function source(object $evidence): string
+    private function describeSource(object $evidence): string
     {
         return $evidence->record_table
             ? "Record {$evidence->record_table} {$evidence->record_id}"
             : "{$evidence->document_path}: “{$evidence->quote}”";
     }
 
-    private function book(array $rows): Spreadsheet
+    private function createBook(array $rows): Spreadsheet
     {
         $book = new Spreadsheet();
         $sheet = $book->getActiveSheet()->setTitle('Findings');
@@ -144,7 +144,7 @@ class ExportFindings implements ShouldQueue
     private function deleteOld(): void
     {
         $limit = now()->subHours(config('demo.export_hours'));
-        foreach (File::glob(self::folder() . '/*.xlsx') as $file) {
+        foreach (File::glob(self::getFolder() . '/*.xlsx') as $file) {
             File::lastModified($file) < $limit->getTimestamp() && File::delete($file);
         }
         DB::table('exports')->where('created_at', '<', $limit)->delete();

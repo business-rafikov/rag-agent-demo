@@ -20,13 +20,13 @@ abstract class KeywordSearch
     abstract public function find(string $question, FullText $index): array;
 
     /** @return array<string, string> own columns of the table docs.search_text => prepared text of a passage */
-    public function columns(string $text): array
+    public function getColumns(string $text): array
     {
         return [];
     }
 
-    /** Increase the number after a change of the rules in columns(); the columns are then filled again. */
-    public function version(): int
+    /** Increase the number after a change of the rules in getColumns(); the columns are then filled again. */
+    public function getVersion(): int
     {
         return 0;
     }
@@ -44,6 +44,6 @@ abstract class KeywordSearch
     /** Whether the text contains letters of these languages. */
     protected function concerns(string $text): bool
     {
-        return (bool) preg_match('/' . Language::letterOf($this->languages) . '/u', $text);
+        return (bool) preg_match('/' . Language::getLetterOf($this->languages) . '/u', $text);
     }
 }

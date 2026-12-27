@@ -21,18 +21,18 @@ final class ProductLinker
     /** @var array<int|string, array<string, array<int, int>>> supplier => name on documents => product => how often */
     private array $names = [];
 
-    /** @var array<string, int|null> results of best(), because the same names return on many documents */
+    /** @var array<string, int|null> results of findBest(), because the same names return on many documents */
     private array $known = [];
 
     /** @return int number of connected lines */
-    public function link(): int
+    public function linkProducts(): int
     {
         $this->names = $this->known = [];
         $this->products = DB::table('company.products')->pluck('name', 'id')->all();
-        $lines = $this->lines();
-        $links = $this->throughOrders($lines);
+        $lines = $this->getLines();
+        $links = $this->findThroughOrders($lines);
         foreach ($lines as $line) {
-            $links[$line->id] ??= $line->description === '' ? null : $this->best($line->supplier_id, $line->description);
+            $links[$line->id] ??= $line->description === '' ? null : $this->findBest($line->supplier_id, $line->description);
         }
         $this->save($lines, $links);
 
@@ -40,7 +40,7 @@ final class ProductLinker
     }
 
     /** @return Collection<int, stdClass> */
-    private function lines(): Collection
+    private function getLines(): Collection
     {
         return DB::table('docs.doc_lines as l')
             ->join('docs.documents as d', 'd.id', '=', 'l.document_id')
@@ -64,7 +64,7 @@ final class ProductLinker
      * @param  Collection<int, stdClass>  $lines
      * @return array<int, int> line => product
      */
-    private function throughOrders(Collection $lines): array
+    private function findThroughOrders(Collection $lines): array
     {
         $orders = DB::table('company.order_lines as l')
             ->join('company.orders as o', 'o.id', '=', 'l.order_id')
@@ -81,7 +81,7 @@ final class ProductLinker
                 $fitting = $order->count() === 1 ? $order : $order->filter(fn($ordered) => $this->fits($line, $ordered));
                 if ($fitting->pluck('product_id')->unique()->count() === 1) {
                     $product = $links[$line->id] = $fitting->first()->product_id;
-                    $counts = &$this->names[$line->supplier_id][Text::key($line->description)];
+                    $counts = &$this->names[$line->supplier_id][Text::getKey($line->description)];
                     $counts[$product] = ($counts[$product] ?? 0) + 1;
                     unset($counts);
                 }
@@ -103,7 +103,7 @@ final class ProductLinker
     }
 
     /** The product whose name is most like the name on the document. */
-    private function best(?int $supplier, string $description): ?int
+    private function findBest(?int $supplier, string $description): ?int
     {
         $key = "$supplier/$description";
         if (array_key_exists($key, $this->known)) {
@@ -112,11 +112,11 @@ final class ProductLinker
         $parts = explode(' / ', $description);
         [$highest, $best] = [config('reading.similarity.product'), null];
         foreach ($this->products as $id => $name) {
-            $score = $this->score($parts, $name);
+            $score = $this->calculateScore($parts, $name);
             $score > $highest && ([$highest, $best] = [$score, $id]);
         }
         foreach ($this->names[$supplier] ?? [] as $name => $counts) {
-            $score = $this->score([$description, ...$parts], (string) $name);
+            $score = $this->calculateScore([$description, ...$parts], (string) $name);
             $score > $highest && ([$highest, $best] = [$score, array_search(max($counts), $counts, true)]);
         }
 
@@ -124,9 +124,9 @@ final class ProductLinker
     }
 
     /** @param non-empty-list<string> $parts */
-    private function score(array $parts, string $name): float
+    private function calculateScore(array $parts, string $name): float
     {
-        return max(array_map(fn($part) => Text::similarity($part, $name), $parts));
+        return max(array_map(fn($part) => Text::calculateSimilarity($part, $name), $parts));
     }
 
     /**

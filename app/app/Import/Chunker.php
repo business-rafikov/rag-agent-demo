@@ -21,7 +21,7 @@ final class Chunker
     public function __construct()
     {
         ['max' => $this->max, 'min' => $this->min] = config('reading.passage');
-        $this->clause = str_replace('{digits}', '\d' . implode('', Language::digits()), config('forms.clause'));
+        $this->clause = str_replace('{digits}', '\d' . implode('', Language::getDigits()), config('forms.clause'));
     }
 
     /** @return list<array{page: int, position: int, kind: PassageKind, text: string, start_char: int}> */
@@ -29,7 +29,7 @@ final class Chunker
     {
         $chunks = [];
         foreach ($content->pages as $n => $page) {
-            foreach ($this->page($page['text'], $type) as [$kind, $start, $text]) {
+            foreach ($this->splitPage($page['text'], $type) as [$kind, $start, $text]) {
                 if (trim($text) === '') {
                     continue;
                 }
@@ -47,10 +47,10 @@ final class Chunker
     }
 
     /** @return list<array{PassageKind, int, string}> */
-    private function page(string $text, DocumentType $type): array
+    private function splitPage(string $text, DocumentType $type): array
     {
         if ($type === DocumentType::Email) {
-            return $this->limit([[PassageKind::Email, 0, $text]]);
+            return $this->splitLong([[PassageKind::Email, 0, $text]]);
         }
         $blocks = [];
         $position = 0;
@@ -81,11 +81,11 @@ final class Chunker
             $position += $length + 1;
         }
 
-        return $this->limit(array_map(fn($b) => [$b[0], $b[1], mb_substr($text, $b[1], $b[2])], $blocks));
+        return $this->splitLong(array_map(fn($b) => [$b[0], $b[1], mb_substr($text, $b[1], $b[2])], $blocks));
     }
 
     /** Splits passages that are too long at the end of a line or sentence. */
-    private function limit(array $blocks): array
+    private function splitLong(array $blocks): array
     {
         $result = [];
         foreach ($blocks as [$kind, $start, $text]) {
@@ -94,7 +94,7 @@ final class Chunker
                 $cut = max((int) mb_strrpos($part, "\n"), 0);
                 if ($cut < $this->max * config('reading.passage.cut_from')) {
                     $cut =
-                        preg_match('/^.*[' . Language::sentenceEnds() . ']\s/us', $part, $m)
+                        preg_match('/^.*[' . Language::getSentenceEnds() . ']\s/us', $part, $m)
                         && mb_strlen($m[0]) > $this->max * config('reading.passage.cut_from')
                             ? mb_strlen($m[0])
                             : $this->max;

@@ -26,7 +26,7 @@ final class Calculator
             );
         }
         $this->tokens = array_map(strtolower(...), $matches[1]);
-        $value = $this->sum();
+        $value = $this->calculateSum();
         if ($this->tokens) {
             throw new InvalidArgumentException("Unexpected \"{$this->tokens[0]}\".");
         }
@@ -38,26 +38,26 @@ final class Calculator
         return round($value, config('demo.calculator.decimals')) + 0.0;
     }
 
-    private function sum(): float
+    private function calculateSum(): float
     {
         if (++$this->depth > config('demo.calculator.depth')) {
             throw new InvalidArgumentException('Too many brackets.');
         }
-        $value = $this->product();
+        $value = $this->calculateProduct();
         while (in_array($this->tokens[0] ?? '', ['+', '-'], true)) {
-            $value = array_shift($this->tokens) === '+' ? $value + $this->product() : $value - $this->product();
+            $value = array_shift($this->tokens) === '+' ? $value + $this->calculateProduct() : $value - $this->calculateProduct();
         }
         $this->depth--;
 
         return $value;
     }
 
-    private function product(): float
+    private function calculateProduct(): float
     {
-        $value = $this->factor();
+        $value = $this->calculateFactor();
         while (in_array($this->tokens[0] ?? '', ['*', '/'], true)) {
             $operator = array_shift($this->tokens);
-            $right = $this->factor();
+            $right = $this->calculateFactor();
             if ($operator === '/' && (float) $right === 0.0) {
                 throw new InvalidArgumentException('Division by zero.');
             }
@@ -67,7 +67,7 @@ final class Calculator
         return $value;
     }
 
-    private function factor(): float
+    private function calculateFactor(): float
     {
         $sign = 1;
         while (in_array($this->tokens[0] ?? '', ['+', '-'], true)) {
@@ -77,14 +77,14 @@ final class Calculator
         if (is_numeric($token)) {
             $value = (float) $token;
         } elseif ($token === '(') {
-            $value = $this->sum();
+            $value = $this->calculateSum();
             $this->expect(')');
         } elseif (in_array($token, self::FUNCTIONS, true)) {
             $this->expect('(');
-            $values = [$this->sum()];
+            $values = [$this->calculateSum()];
             while (($this->tokens[0] ?? '') === ',') {
                 array_shift($this->tokens);
-                $values[] = $this->sum();
+                $values[] = $this->calculateSum();
             }
             $this->expect(')');
             $value = match ($token) {

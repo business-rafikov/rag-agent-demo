@@ -46,17 +46,17 @@ final class Catalog
     }
 
     /** The supplier with this tax number or name. The same company can be recorded twice; the older record is used. */
-    public function supplier(?string $name, ?string $tax): ?int
+    public function findSupplier(?string $name, ?string $tax): ?int
     {
         foreach ($this->suppliers as $id => $supplier) {
-            if ($tax && $supplier['tax'] && Text::key($tax) === Text::key($supplier['tax'])) {
+            if ($tax && $supplier['tax'] && Text::getKey($tax) === Text::getKey($supplier['tax'])) {
                 return $id;
             }
         }
         $best = [config('reading.similarity.supplier'), null];
         foreach ($name ? $this->suppliers : [] as $id => $supplier) {
             foreach ($supplier['names'] as $known) {
-                $score = Text::similarity($name, $known);
+                $score = Text::calculateSimilarity($name, $known);
                 if ($score > $best[0]) {
                     $best = [$score, $id];
                 }
@@ -67,13 +67,13 @@ final class Catalog
     }
 
     /** The supplier mentioned in a text, if there is exactly one. */
-    public function supplierIn(string $text): ?int
+    public function findSupplierIn(string $text): ?int
     {
-        $key = Text::key($text);
+        $key = Text::getKey($text);
         $found = [];
         foreach ($this->suppliers as $id => $supplier) {
             $hit =
-                ($supplier['tax'] && str_contains($key, Text::key($supplier['tax'])))
+                ($supplier['tax'] && str_contains($key, Text::getKey($supplier['tax'])))
                 || ($supplier['domain'] && str_contains(mb_strtolower($text), '@' . $supplier['domain']))
                 || $this->mentions($key, $supplier['names']);
             // Two records with the same tax number are one company.
@@ -83,27 +83,27 @@ final class Catalog
         return count($found) === 1 ? reset($found) : null;
     }
 
-    public function propertyIn(string $text): ?int
+    public function findPropertyIn(string $text): ?int
     {
-        $key = Text::key($text);
+        $key = Text::getKey($text);
         $found = array_keys(array_filter($this->properties, fn($names) => $this->mentions($key, $names)));
 
         return count($found) === 1 ? $found[0] : null;
     }
 
-    public function employeeIn(string $text): ?int
+    public function findEmployeeIn(string $text): ?int
     {
-        $key = Text::key($text);
+        $key = Text::getKey($text);
         $found = array_keys(array_filter($this->employees, fn($names) => $this->mentions($key, $names)));
 
         return count($found) === 1 ? $found[0] : null;
     }
 
     /** Length from which a name is long enough to be recognised. In some scripts few letters can be a full name. */
-    private static function shortest(string $name): int
+    private static function getShortestLength(string $name): int
     {
-        foreach (Language::all('name_letters') as $lang => $letters) {
-            if (preg_match('/\p{' . Language::scripts()[$lang] . '}/u', $name)) {
+        foreach (Language::getAll('name_letters') as $lang => $letters) {
+            if (preg_match('/\p{' . Language::getScripts()[$lang] . '}/u', $name)) {
                 return $letters;
             }
         }
@@ -114,8 +114,8 @@ final class Catalog
     private function mentions(string $key, array $names): bool
     {
         foreach ($names as $name) {
-            $name = Text::key($name);
-            if (mb_strlen($name) >= self::shortest($name) && str_contains($key, $name)) {
+            $name = Text::getKey($name);
+            if (mb_strlen($name) >= self::getShortestLength($name) && str_contains($key, $name)) {
                 return true;
             }
         }

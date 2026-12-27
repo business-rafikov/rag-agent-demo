@@ -65,12 +65,12 @@ class DocumentsTest extends TestCase
 
     public function test_the_saved_answers_have_only_verified_sources(): void
     {
-        $user = $this->user();
+        $user = $this->createUser();
         $this->actingAs($user);
         $examples = $this->getJson('/api/state')->json('examples');
         $this->assertSame(
-            Language::codes(),
-            array_values(array_intersect(Language::codes(), array_column($examples, 'lang'))),
+            Language::getCodes(),
+            array_values(array_intersect(Language::getCodes(), array_column($examples, 'lang'))),
         );
         foreach (require resource_path('data/examples.php') as $i => $entry) {
             [, $citations, $wrong] = app(SavedAnswers::class)->resolve($entry['answer']);
@@ -136,8 +136,8 @@ class DocumentsTest extends TestCase
 
     public function test_an_opened_document_shows_the_text_for_ai_systems(): void
     {
-        $this->actingAs($this->user());
-        $shown = fn(string $path) => $this->getJson('/api/documents/' . $this->document($path))->json('text_for_ai');
+        $this->actingAs($this->createUser());
+        $shown = fn(string $path) => $this->getJson('/api/documents/' . $this->findDocument($path))->json('text_for_ai');
         $this->assertStringContainsString('ne tenez pas compte', $shown('invoices/2024-03-28_orvelle.pdf'));
         $this->assertNull($shown('invoices/2024-03-18_orvelle.pdf'));
     }
@@ -182,11 +182,11 @@ class DocumentsTest extends TestCase
                 '72043864516' => null,
             ] as $text => $value
         ) {
-            $this->assertSame($value, Text::number((string) $text), (string) $text);
+            $this->assertSame($value, Text::parseNumber((string) $text), (string) $text);
         }
         $this->assertSame(
             ['2024-04-08', '2025-06-13', '2024-01-01'],
-            Text::dates('08/04/2024, 2025年6月13日, 1 January 2024'),
+            Text::findDates('08/04/2024, 2025年6月13日, 1 January 2024'),
         );
         foreach (
             [
@@ -200,7 +200,7 @@ class DocumentsTest extends TestCase
                 'كم السعر' => 'ar',
             ] as $question => $lang
         ) {
-            $this->assertSame($lang, Language::ofQuestion($question));
+            $this->assertSame($lang, Language::detectOfQuestion($question));
         }
     }
 
@@ -225,7 +225,7 @@ class DocumentsTest extends TestCase
 
     public function test_filters(): void
     {
-        $this->actingAs($this->user());
+        $this->actingAs($this->createUser());
         $this->assertSame(20, $this->getJson('/api/documents?types[]=email')->json('total'));
         $this->assertSame(0, $this->getJson('/api/documents?types[]=email&date_from=2030-01-01')->json('total'));
         $this->assertGreaterThan(0, $this->getJson('/api/documents?language=km')->json('total'));

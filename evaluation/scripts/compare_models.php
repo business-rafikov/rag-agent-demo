@@ -29,7 +29,7 @@ $embed = function (string $model, array $texts): array {
 };
 $product = fn(array $a, array $b): float => array_sum(array_map(fn($x, $y) => $x * $y, $a, $b));
 $questions = json_decode(file_get_contents(__DIR__ . '/../search_questions.json'), true)['questions'];
-$passages = rows(
+$passages = fetch_rows(
     'SELECT c.text, d.path, d.type, d.title, d.doc_number, d.doc_date FROM chunks c JOIN documents d ON d.id = c.document_id ORDER BY c.id',
 );
 $languages = array_values(array_unique(array_column($questions, 'lang')));
@@ -91,4 +91,4 @@ foreach (array_slice($argv, 1) as $argument) {
         round($perQuestion) . ' ms',
     ];
 }
-table(['Model', 'First', 'Top 5', ...$languages, 'Time per passage', 'Time per question'], $out);
+print_table(['Model', 'First', 'Top 5', ...$languages, 'Time per passage', 'Time per question'], $out);

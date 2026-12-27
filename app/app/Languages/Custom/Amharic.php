@@ -23,18 +23,18 @@ final class Amharic extends KeywordSearch
         0x1340 => 0x1338,
     ];
 
-    public function version(): int
+    public function getVersion(): int
     {
         return 1;
     }
 
-    public function columns(string $text): array
+    public function getColumns(string $text): array
     {
         if (!$this->concerns($text)) {
             return [];
         }
 
-        return ['amharic_exact' => self::exact($text), 'amharic_loose' => self::loose($text)];
+        return ['amharic_exact' => self::getExact($text), 'amharic_loose' => self::getLoose($text)];
     }
 
     public function find(string $question, FullText $index): array
@@ -46,26 +46,26 @@ final class Amharic extends KeywordSearch
         // Exact matches always stand above loose ones.
         return array_values(
             array_unique([
-                ...$index->find('amharic_exact', self::exact($question)),
-                ...$index->find('amharic_loose', self::loose($question), natural: true),
+                ...$index->find('amharic_exact', self::getExact($question)),
+                ...$index->find('amharic_loose', self::getLoose($question), natural: true),
             ]),
         );
     }
 
     /** Whole words. */
-    private static function exact(string $text): string
+    private static function getExact(string $text): string
     {
         return implode(
             ' ',
-            array_map(fn($word) => 'e' . implode('', array_map(fn($c) => dechex($c), $word)), self::words($text)),
+            array_map(fn($word) => 'e' . implode('', array_map(fn($c) => dechex($c), $word)), self::getWords($text)),
         );
     }
 
     /** Pairs of neighbouring consonants without vowels. */
-    private static function loose(string $text): string
+    private static function getLoose(string $text): string
     {
         $pieces = [];
-        foreach (self::words($text) as $word) {
+        foreach (self::getWords($text) as $word) {
             $word = array_map(fn($c) => $c & ~7, $word);
             for ($i = 0; $i < count($word) - 1; $i++) {
                 $pieces[] = 'l' . dechex($word[$i]) . dechex($word[$i + 1]);
@@ -76,7 +76,7 @@ final class Amharic extends KeywordSearch
     }
 
     /** @return list<list<int>> words as lists of letter codes */
-    private static function words(string $text): array
+    private static function getWords(string $text): array
     {
         preg_match_all('/[\x{1200}-\x{135A}]+/u', Text::clean($text), $matches);
 

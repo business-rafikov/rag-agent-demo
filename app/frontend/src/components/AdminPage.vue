@@ -1,8 +1,8 @@
 <script setup>
 import { onActivated, ref, watch } from 'vue'
-import { api } from '../api'
+import { sendRequest } from '../api'
 import { labels } from '../labels'
-import { time } from '../text'
+import { formatTime } from '../text'
 
 const overview = ref(null)
 const list = ref(null)
@@ -12,7 +12,10 @@ const error = ref('')
 
 async function load() {
   try {
-    const [newOverview, newList] = await Promise.all([api('admin/overview'), api(`admin/runs?page=${page.value}`)])
+    const [newOverview, newList] = await Promise.all([
+      sendRequest('admin/overview'),
+      sendRequest(`admin/runs?page=${page.value}`),
+    ])
     overview.value = newOverview
     list.value = newList
     error.value = ''
@@ -28,13 +31,13 @@ async function toggle(id) {
   run.value = null
   if (isOpen) return
   try {
-    run.value = await api(`admin/runs/${id}`)
+    run.value = await sendRequest(`admin/runs/${id}`)
   } catch (e) {
     error.value = e.message
   }
 }
 
-const usd = (v) => `$${Number(v).toFixed(4)}`
+const formatUsd = (v) => `$${Number(v).toFixed(4)}`
 </script>
 
 <template>
@@ -62,7 +65,7 @@ const usd = (v) => `$${Number(v).toFixed(4)}`
         class="card"
       >
         <h2>{{ label }}</h2>
-        <p>{{ usd(overview.budget[key].spent) }} of {{ usd(overview.budget[key].limit) }}</p>
+        <p>{{ formatUsd(overview.budget[key].spent) }} of {{ formatUsd(overview.budget[key].limit) }}</p>
         <meter :max="overview.budget[key].limit || 1" :value="overview.budget[key].spent" />
       </div>
       <div class="card">
@@ -93,7 +96,7 @@ const usd = (v) => `$${Number(v).toFixed(4)}`
         <tbody>
           <template v-for="r in list.runs" :key="r.id">
             <tr>
-              <td>{{ time(r.created_at) }}</td>
+              <td>{{ formatTime(r.created_at) }}</td>
               <td>{{ r.user }}</td>
               <td>
                 <button type="button" class="plain" dir="auto" @click="toggle(r.id)">
@@ -106,7 +109,7 @@ const usd = (v) => `$${Number(v).toFixed(4)}`
                 <template v-if="r.citations_rejected">({{ r.citations_rejected }} sources removed)</template>
               </td>
               <td>{{ r.input_tokens }} / {{ r.output_tokens }}</td>
-              <td>{{ usd(r.cost) }}</td>
+              <td>{{ formatUsd(r.cost) }}</td>
               <td>{{ (r.milliseconds / 1000).toFixed(1) }}</td>
             </tr>
             <tr v-if="run?.run.id === r.id" class="detail">
@@ -119,7 +122,7 @@ const usd = (v) => `$${Number(v).toFixed(4)}`
                     <span class="soft">
                       {{ s.milliseconds }} ms
                       <template v-if="s.cost !== null">
-                        · {{ s.input_tokens }} / {{ s.output_tokens }} tokens · {{ usd(s.cost) }}
+                        · {{ s.input_tokens }} / {{ s.output_tokens }} tokens · {{ formatUsd(s.cost) }}
                       </template>
                     </span>
                     <span v-if="s.error" class="bad">{{ s.error }}</span>

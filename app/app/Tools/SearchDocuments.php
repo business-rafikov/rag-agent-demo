@@ -14,7 +14,7 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 
 class SearchDocuments extends BaseTool
 {
-    protected function kind(): StepKind
+    protected function getKind(): StepKind
     {
         return StepKind::SearchDocuments;
     }
@@ -28,28 +28,28 @@ class SearchDocuments extends BaseTool
                 ->required(),
             'types' => $schema
                 ->array()
-                ->items($schema->string()->enum(array_keys(DocumentType::choices())))
+                ->items($schema->string()->enum(array_keys(DocumentType::getChoices())))
                 ->description('Only these document types'),
             'date_from' => $schema->string()->description('YYYY-MM-DD'),
             'date_to' => $schema->string()->description('YYYY-MM-DD'),
             'valid_on' => $schema
                 ->string()
                 ->description('YYYY-MM-DD. Contracts, rules and price lists that were valid on this date come first'),
-            'language' => $schema->string()->enum(Language::codes()),
+            'language' => $schema->string()->enum(Language::getCodes()),
             'supplier_id' => $schema->integer(),
         ];
     }
 
-    protected function rules(): array
+    protected function getRules(): array
     {
         return [
             'query' => 'required|string|max:' . config('demo.tools.search_chars'),
             'types' => 'array',
-            'types.*' => 'in:' . implode(',', array_keys(DocumentType::choices())),
+            'types.*' => 'in:' . implode(',', array_keys(DocumentType::getChoices())),
             'date_from' => 'date_format:Y-m-d',
             'date_to' => 'date_format:Y-m-d',
             'valid_on' => 'date_format:Y-m-d',
-            'language' => 'in:' . implode(',', Language::codes()),
+            'language' => 'in:' . implode(',', Language::getCodes()),
             'supplier_id' => 'integer|min:1',
         ];
     }
@@ -59,7 +59,7 @@ class SearchDocuments extends BaseTool
         $search = app(Search::class);
         $rows = $search->find(
             $input['query'],
-            $this->run->filters->and(Filters::make($input)),
+            $this->run->filters->combine(Filters::make($input)),
             validOn: $input['valid_on'] ?? null,
         );
         $passages = $rows

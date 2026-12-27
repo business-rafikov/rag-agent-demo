@@ -22,13 +22,13 @@ class SearchCheck extends Command
             $filters = Filters::make([]);
             $start = microtime(true);
             $rows = match ($this->option('mode')) {
-                'keywords' => $search->details(
-                    $search->merge($search->keywordLists($query, $filters)),
+                'keywords' => $search->getDetails(
+                    $search->merge($search->getKeywordLists($query, $filters)),
                     (int) $this->option('limit'),
                     null,
                 ),
-                'meaning' => $search->details(
-                    $search->merge([[1.0, $search->byMeaning($query, $filters)]]),
+                'meaning' => $search->getDetails(
+                    $search->merge([[1.0, $search->findByMeaning($query, $filters)]]),
                     (int) $this->option('limit'),
                     null,
                 ),

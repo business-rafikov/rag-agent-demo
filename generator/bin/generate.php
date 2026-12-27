@@ -39,12 +39,12 @@ $load = fn(string $name) => require __DIR__ . "/../data/$name.php";
 /** First a clean history, then the errors, then what depends on both. */
 $create = function (Purchasing $purchasing, People $people, Property $property): void {
     foreach ([$purchasing, $people, $property] as $part) {
-        $part->history();
+        $part->createHistory();
     }
     foreach ([$purchasing, $people, $property] as $part) {
         $part->plant();
     }
-    $property->ledger();
+    $property->addLedger();
     $purchasing->finishOrders();
 };
 

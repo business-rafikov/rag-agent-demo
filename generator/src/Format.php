@@ -14,29 +14,29 @@ final class Format
         'khmr' => ['០', '១', '២', '៣', '៤', '៥', '៦', '៧', '៨', '៩'],
     ];
 
-    public static function digits(string $text, ?string $system): string
+    public static function convertDigits(string $text, ?string $system): string
     {
         return $system === null ? $text : strtr($text, array_map(strval(...), self::DIGITS[$system]));
     }
 
-    public static function number(float $value, string $lang, int $decimals = 2, ?string $system = null): string
+    public static function formatNumber(float $value, string $lang, int $decimals = 2, ?string $system = null): string
     {
         $text = match ($lang) {
             'fr', 'ru' => number_format($value, $decimals, ',', "\u{00A0}"),
-            'hi' => self::indian($value, $decimals),
+            'hi' => self::formatIndian($value, $decimals),
             default => number_format($value, $decimals, '.', ','),
         };
 
-        return self::digits($text, $system);
+        return self::convertDigits($text, $system);
     }
 
     /** Quantities without unnecessary decimals. */
-    public static function quantity(float $value, string $lang, ?string $system = null): string
+    public static function formatQuantity(float $value, string $lang, ?string $system = null): string
     {
-        return self::number($value, $lang, floor($value) === $value ? 0 : 1, $system);
+        return self::formatNumber($value, $lang, floor($value) === $value ? 0 : 1, $system);
     }
 
-    public static function date(string $date, string $lang, ?string $system = null): string
+    public static function formatDate(string $date, string $lang, ?string $system = null): string
     {
         $d = new DateTimeImmutable($date);
         $text = match ($lang) {
@@ -44,14 +44,14 @@ final class Format
             'ru' => $d->format('d.m.Y'),
             'hi' => $d->format('d-m-Y'),
             'zh' => $d->format('Y年n月j日'),
-            'am' => self::ethiopian($date) . ' ዓ.ም. (' . $d->format('d/m/Y') . ')',
+            'am' => self::formatEthiopian($date) . ' ዓ.ም. (' . $d->format('d/m/Y') . ')',
             default => $d->format('d/m/Y'),
         };
 
-        return self::digits($text, $system);
+        return self::convertDigits($text, $system);
     }
 
-    public static function month(string $period, string $lang): string
+    public static function formatMonth(string $period, string $lang): string
     {
         [$year, $month] = array_map(intval(...), explode('-', $period));
         $names = [
@@ -123,7 +123,7 @@ final class Format
     }
 
     /** Ethiopian calendar: 13 months, 7-8 years behind. */
-    public static function ethiopian(string $date): string
+    public static function formatEthiopian(string $date): string
     {
         [$y, $m, $d] = array_map(intval(...), explode('-', $date));
         $a = intdiv(14 - $m, 12);
@@ -143,7 +143,7 @@ final class Format
         return sprintf('%02d/%02d/%d', ($n % 30) + 1, intdiv($n, 30) + 1, $year);
     }
 
-    private static function indian(float $value, int $decimals): string
+    private static function formatIndian(float $value, int $decimals): string
     {
         [$whole, $fraction] = array_pad(explode('.', number_format($value, $decimals, '.', '')), 2, null);
         $tail = substr($whole, -3);

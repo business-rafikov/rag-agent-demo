@@ -17,18 +17,18 @@ abstract class BaseTool implements Tool
 {
     public function __construct(protected Run $run) {}
 
-    abstract protected function kind(): StepKind;
+    abstract protected function getKind(): StepKind;
 
     /** Name as the AI model sees it. */
     public function name(): string
     {
-        return $this->kind()->value;
+        return $this->getKind()->value;
     }
 
     abstract protected function run(array $input): ToolResult;
 
     /** @return array<string, mixed> validation rules for the input */
-    abstract protected function rules(): array;
+    abstract protected function getRules(): array;
 
     public function description(): string
     {
@@ -45,8 +45,8 @@ abstract class BaseTool implements Tool
         $input = array_filter($request->all(), fn($v) => $v !== null && $v !== '' && $v !== []);
         ksort($input);
 
-        return $this->run->tool($this->kind(), $input, function (array $input) {
-            $validator = Validator::make($input, $this->rules());
+        return $this->run->runTool($this->getKind(), $input, function (array $input) {
+            $validator = Validator::make($input, $this->getRules());
             if ($validator->fails()) {
                 throw new ToolError('Wrong input: ' . implode(' ', $validator->errors()->all()));
             }

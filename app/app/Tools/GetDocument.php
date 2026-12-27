@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 class GetDocument extends BaseTool
 {
-    protected function kind(): StepKind
+    protected function getKind(): StepKind
     {
         return StepKind::GetDocument;
     }
@@ -26,7 +26,7 @@ class GetDocument extends BaseTool
         ];
     }
 
-    protected function rules(): array
+    protected function getRules(): array
     {
         return ['document_id' => 'required|integer|min:1', 'page' => 'integer|min:1'];
     }

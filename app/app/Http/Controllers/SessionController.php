@@ -20,13 +20,13 @@ use Illuminate\Support\Facades\DB;
 class SessionController extends Controller
 {
     /** Everything the user interface needs at the start. Before the login only that a login is needed. */
-    public function state(Request $request, Connector $connector, Budget $budget, SavedAnswers $saved): array
+    public function getState(Request $request, Connector $connector, Budget $budget, SavedAnswers $saved): array
     {
         $user = $request->user();
         if (!$user) {
             return ['user' => null];
         }
-        $problem = $connector->problem() ?? ($budget->isUsedUp() ? 'The budget for AI answers is used up.' : null);
+        $problem = $connector->findProblem() ?? ($budget->isUsedUp() ? 'The budget for AI answers is used up.' : null);
         $ready = DB::table('docs.documents')->where('status', DocumentStatus::Ready)->count();
 
         return [
@@ -44,31 +44,31 @@ class SessionController extends Controller
                     (int) DB::table('docs.import_state')->where('name', 'documents_total')->value('value'),
                 ),
             ],
-            'examples' => $saved->questions(),
-            'labels' => $this->labels(),
+            'examples' => $saved->getQuestions(),
+            'labels' => $this->getLabels(),
         ];
     }
 
     /** Names and lists that the user interface shows. They are defined only here in the backend. */
-    private function labels(): array
+    private function getLabels(): array
     {
         $labels = fn(array $cases) => array_combine(
             array_column($cases, 'value'),
-            array_map(fn($case) => $case->label(), $cases),
+            array_map(fn($case) => $case->getLabel(), $cases),
         );
 
         return [
             'company' => config('company.name'),
             'currency' => config('company.currency'),
             'comment_chars' => config('demo.interface.comment_chars'),
-            'languages' => Language::names(),
-            'directions' => Language::all('direction'),
-            'document_types' => DocumentType::choices(),
+            'languages' => Language::getNames(),
+            'directions' => Language::getAll('direction'),
+            'document_types' => DocumentType::getChoices(),
             'steps' => $labels(StepKind::cases()),
             'finding_statuses' => $labels(FindingStatus::cases()),
             'answers' => array_combine(
-                AnswerStatus::values(),
-                array_map(fn($s) => ['title' => $s->title(), 'note' => $s->note(), 'can_be_recorded' => $s->canBeRecorded()], AnswerStatus::cases()),
+                AnswerStatus::getValues(),
+                array_map(fn($s) => ['title' => $s->getTitle(), 'note' => $s->getNote(), 'can_be_recorded' => $s->canBeRecorded()], AnswerStatus::cases()),
             ),
         ];
     }
@@ -97,7 +97,7 @@ class SessionController extends Controller
     }
 
     /** Values for the filters. */
-    public function options(): array
+    public function getOptions(): array
     {
         return [
             'suppliers' => DB::table('company.suppliers')

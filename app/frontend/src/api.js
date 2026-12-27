@@ -1,6 +1,6 @@
 /** Requests to the backend. The browser never talks to an AI system or knows its key. */
 
-function headers() {
+function getHeaders() {
   const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1]
   return {
     Accept: 'application/json',
@@ -9,7 +9,7 @@ function headers() {
   }
 }
 
-async function failure(response) {
+async function createError(response) {
   const body = await response.json().catch(() => ({}))
   const text = {
     401: 'Please log in again.',
@@ -25,22 +25,27 @@ async function failure(response) {
   return error
 }
 
-export async function api(path, method = 'GET', body) {
+export async function sendRequest(path, method = 'GET', body) {
   const response = await fetch(`/api/${path}`, {
     method,
-    headers: headers(),
+    headers: getHeaders(),
     body: body && JSON.stringify(body),
   }).catch(() => {
     throw new Error('The server cannot be reached.')
   })
-  if (!response.ok) throw await failure(response)
+  if (!response.ok) throw await createError(response)
   return response.json()
 }
 
 /** Sends a question and calls onEvent(name, data) for every event of the answer. */
 export async function ask(body, onEvent, signal) {
-  const response = await fetch('/api/ask', { method: 'POST', headers: headers(), body: JSON.stringify(body), signal })
-  if (!response.ok) throw await failure(response)
+  const response = await fetch('/api/ask', {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify(body),
+    signal,
+  })
+  if (!response.ok) throw await createError(response)
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
   let buffer = ''
   for (;;) {

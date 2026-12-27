@@ -17,24 +17,24 @@ final class Importer
 {
     public function __construct(private Index $index) {}
 
-    public static function root(): string
+    public static function getRoot(): string
     {
         return config('demo.import.dataset') . '/documents';
     }
 
-    private static function type(string $path): DocumentType
+    private static function getType(string $path): DocumentType
     {
         return config('documents.folders')[explode('/', $path)[0]] ?? DocumentType::Other;
     }
 
     /** What is known about a file before it is read. */
-    private static function file(string $path): array
+    private static function getFileDetails(string $path): array
     {
         return [
             'path' => $path,
-            'hash' => hash_file('sha256', self::root() . '/' . $path),
+            'hash' => hash_file('sha256', self::getRoot() . '/' . $path),
             'reader_version' => config('demo.import.version'),
-            'type' => self::type($path),
+            'type' => self::getType($path),
             'format' => strtolower(pathinfo($path, PATHINFO_EXTENSION)),
         ];
     }
@@ -42,17 +42,17 @@ final class Importer
     /** @return bool true if the file was read */
     public function import(string $path): bool
     {
-        $file = self::root() . '/' . $path;
-        $base = self::file($path);
+        $file = self::getRoot() . '/' . $path;
+        $base = self::getFileDetails($path);
         try {
             $content = new Reader()->read($file);
-            if (trim($content->text()) === '') {
+            if (trim($content->getText()) === '') {
                 throw new RuntimeException('No text was found in the file');
             }
             $fields = new FieldReader(new Catalog())->read($content, $base['type'], $path);
             $chunks = new Chunker()->split($content, $base['type']);
         } catch (Throwable $e) {
-            $this->fail($path, $e->getMessage());
+            $this->saveError($path, $e->getMessage());
 
             return false;
         }
@@ -64,7 +64,7 @@ final class Importer
                 $fields['document'] + [
                     'status' => DocumentStatus::Ready,
                     'languages' =>
-                        $content->language ?? implode(',', Language::detect($content->ownWords ?? $content->text())),
+                        $content->language ?? implode(',', Language::detect($content->ownWords ?? $content->getText())),
                     'pages' => count($content->pages),
                     'ocr_confidence' => $content->ocrConfidence,
                 ];
@@ -82,12 +82,12 @@ final class Importer
             foreach ($chunks as $chunk) {
                 $hash = hash(
                     'sha256',
-                    Index::embeddingText((object) (['type' => $base['type']->value] + $document), $chunk['text']),
+                    Index::getEmbeddingText((object) (['type' => $base['type']->value] + $document), $chunk['text']),
                 );
                 $chunkId = DB::table('docs.chunks')->insertGetId(
                     $chunk + ['document_id' => $id, 'content_hash' => $hash],
                 );
-                DB::table('docs.search_text')->insert($this->index->row($chunkId, $chunk['text']));
+                DB::table('docs.search_text')->insert($this->index->getRow($chunkId, $chunk['text']));
             }
             foreach ($fields['parties'] as $row) {
                 DB::table('docs.doc_parties')->insert($row + ['document_id' => $id]);
@@ -115,12 +115,12 @@ final class Importer
     }
 
     /** Remembers why a file could not be read. An older version of the document is removed, because it is no longer in the folder. */
-    public function fail(string $path, string $error): void
+    public function saveError(string $path, string $error): void
     {
         DB::transaction(function () use ($path, $error): void {
             self::remove($path);
             DB::table('docs.documents')->insert(
-                self::file($path) + ['status' => DocumentStatus::Failed, 'error' => mb_substr(mb_scrub($error), 0, config('demo.lengths.error'))],
+                self::getFileDetails($path) + ['status' => DocumentStatus::Failed, 'error' => mb_substr(mb_scrub($error), 0, config('demo.lengths.error'))],
             );
         }, attempts: config('demo.database.attempts'));
     }

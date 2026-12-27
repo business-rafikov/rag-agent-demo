@@ -19,7 +19,7 @@ final class Citations
     public function __construct(private Run $run) {}
 
     /** Replaces the citation tags by markers such as [[1]] and collects the verified citations. */
-    public function check(string $answer): string
+    public function replaceTags(string $answer): string
     {
         // Small models forget to close the tag.
         $answer = preg_replace(
@@ -32,14 +32,14 @@ final class Citations
             '#<cite\s+id=["\']?(?:PASSAGE_ID_)?(\d+)["\']?\s*>(.*?)</cite>|<record\s+table="?([a-z_]+)"?\s+id="?(\d+)"?\s*/?>(?:\s*</record>)?#su',
             function ($m) {
                 if (isset($m[3])) {
-                    return $this->marker($this->record($m[3], (int) $m[4]));
+                    return $this->addSource($this->findRecord($m[3], (int) $m[4]));
                 }
                 $quote = preg_match('#<q>(.*?)</q>#su', $m[2], $q)
-                    ? $this->plain($q[1])
-                    : $this->plain(preg_replace('#<t>.*?</t>#su', '', $m[2]));
-                $translation = preg_match('#<t>(.*?)</t>#su', $m[2], $t) ? $this->plain($t[1]) : null;
+                    ? $this->removeMarkup($q[1])
+                    : $this->removeMarkup(preg_replace('#<t>.*?</t>#su', '', $m[2]));
+                $translation = preg_match('#<t>(.*?)</t>#su', $m[2], $t) ? $this->removeMarkup($t[1]) : null;
 
-                return $this->marker($this->passage((int) $m[1], $quote), ['translation' => $translation ?: null]);
+                return $this->addSource($this->findPassage((int) $m[1], $quote), ['translation' => $translation ?: null]);
             },
             $answer,
         );
@@ -54,7 +54,7 @@ final class Citations
     }
 
     /** @return array{chunk_id: int, document_id: int, document_path: string, quote: string}|null */
-    public function passage(int $id, string $quote): ?array
+    public function findPassage(int $id, string $quote): ?array
     {
         if (mb_strlen(trim($quote)) < 2) {
             return null;
@@ -85,7 +85,7 @@ final class Citations
     }
 
     /** @return array{record_table: string, record_id: int}|null */
-    public function record(string $table, int $id): ?array
+    public function findRecord(string $table, int $id): ?array
     {
         if (!isset($this->run->tables[$table]) || !AgentViews::isCitable($table)) {
             return null;
@@ -96,7 +96,7 @@ final class Citations
             : null;
     }
 
-    private function marker(?array $source, array $more = []): string
+    private function addSource(?array $source, array $more = []): string
     {
         if ($source === null) {
             $this->rejected++;
@@ -113,7 +113,7 @@ final class Citations
         return '[[' . count($this->verified) . ']]';
     }
 
-    private function plain(string $text): string
+    private function removeMarkup(string $text): string
     {
         // Models see line breaks as \n in the results of tools, and some copy them like that.
         return trim(

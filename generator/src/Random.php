@@ -17,25 +17,25 @@ final class Random
         $this->randomizer = new Randomizer(new Xoshiro256StarStar(hash('sha256', "$seed/$stream", true)));
     }
 
-    public function int(int $min, int $max): int
+    public function getInt(int $min, int $max): int
     {
         return $this->randomizer->getInt($min, $max);
     }
 
-    public function chance(int $percent): bool
+    public function isDrawn(int $percent): bool
     {
-        return $this->int(1, 100) <= $percent;
+        return $this->getInt(1, 100) <= $percent;
     }
 
-    public function money(float $min, float $max): float
+    public function getMoney(float $min, float $max): float
     {
-        return $this->int((int) round($min * 100), (int) round($max * 100)) / 100;
+        return $this->getInt((int) round($min * 100), (int) round($max * 100)) / 100;
     }
 
     public function pick(array $items): mixed
     {
         $items = array_values($items);
 
-        return $items[$this->int(0, count($items) - 1)];
+        return $items[$this->getInt(0, count($items) - 1)];
     }
 }

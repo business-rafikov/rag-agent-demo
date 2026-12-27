@@ -24,7 +24,7 @@ enum FormLabel: string
     case ValidFrom = 'valid_from';
 
     /** @return list<self> */
-    public static function totals(): array
+    public static function getTotals(): array
     {
         return [self::Subtotal, self::Vat, self::Total];
     }

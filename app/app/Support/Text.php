@@ -26,11 +26,11 @@ final class Text
         return preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', '', str_replace(["\r\n", "\r"], "\n", $text));
     }
 
-    public static function asciiDigits(string $text): string
+    public static function convertDigits(string $text): string
     {
         static $map = null;
         if ($map === null) {
-            foreach (Language::digits() as $digits) {
+            foreach (Language::getDigits() as $digits) {
                 foreach (mb_str_split($digits) as $value => $digit) {
                     $map[$digit] = (string) $value;
                 }
@@ -41,10 +41,10 @@ final class Text
     }
 
     /** A number as people write it: "1,234.50", "1 234,50" or "12,34,567.50". Null if it is not a number or too large. */
-    public static function number(?string $text): ?float
+    public static function parseNumber(?string $text): ?float
     {
-        $text = self::asciiDigits(trim((string) $text));
-        $text = strtr($text, array_merge(...array_values(Language::all('number_marks'))));
+        $text = self::convertDigits(trim((string) $text));
+        $text = strtr($text, array_merge(...array_values(Language::getAll('number_marks'))));
         $text = preg_replace('/[\s\x{00a0}\x{202f}’\']/u', '', $text);
         $currency = implode('|', [config('company.currency'), ...config('company.currency_words')]);
         // A dot after the number is the end of a sentence or a spot on a scan.
@@ -65,14 +65,14 @@ final class Text
     }
 
     /** All dates in a text, in reading order. Dates of other calendars are skipped, because the forms also show the common one. */
-    public static function dates(string $text): array
+    public static function findDates(string $text): array
     {
-        $text = self::asciiDigits($text);
-        $months = array_merge(...array_values(Language::all('months')));
-        $text = preg_replace(array_values(Language::all('ignored_dates')), '', $text);
+        $text = self::convertDigits($text);
+        $months = array_merge(...array_values(Language::getAll('months')));
+        $text = preg_replace(array_values(Language::getAll('ignored_dates')), '', $text);
         // Dates written in the way of one language get the common form first.
         $text = preg_replace_callback(
-            array_values(Language::all('dates')),
+            array_values(Language::getAll('dates')),
             fn(array $m) => sprintf('%04d-%02d-%02d', $m['y'], $m['m'], $m['d']),
             $text,
         );
@@ -102,10 +102,10 @@ final class Text
     }
 
     /** Similarity of two short texts, from 0 to 1, counted in characters. */
-    public static function similarity(string $a, string $b): float
+    public static function calculateSimilarity(string $a, string $b): float
     {
-        $a = mb_str_split(self::key($a));
-        $b = mb_str_split(self::key($b));
+        $a = mb_str_split(self::getKey($a));
+        $b = mb_str_split(self::getKey($b));
         $longest = max(count($a), count($b));
         if ($longest === 0) {
             return 0.0;
@@ -123,11 +123,11 @@ final class Text
     }
 
     /** Lower case letters and digits only, to compare names and labels. */
-    public static function key(string $text): string
+    public static function getKey(string $text): string
     {
         $text = Normalizer::normalize($text, Normalizer::NFKD) ?: $text;
         $text = preg_replace('/[\x{0300}-\x{036f}\x{064b}-\x{065f}\x{0640}]/u', '', $text);
 
-        return mb_strtolower(preg_replace('/[^\p{L}\p{M}\p{N}]+/u', '', self::asciiDigits($text)));
+        return mb_strtolower(preg_replace('/[^\p{L}\p{M}\p{N}]+/u', '', self::convertDigits($text)));
     }
 }

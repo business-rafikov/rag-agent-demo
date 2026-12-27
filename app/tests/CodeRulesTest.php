@@ -45,7 +45,7 @@ class CodeRulesTest extends TestCase
             $code = new ParserFactory()->createForHostVersion()->parse($file->getContents());
             $tooDeep = [
                 ...$tooDeep,
-                ...array_map(fn($line) => "{$file->getPathname()}:$line", self::deepLines($code, 0)),
+                ...array_map(fn($line) => "{$file->getPathname()}:$line", self::findDeepLines($code, 0)),
             ];
         }
         $this->assertSame(
@@ -56,10 +56,10 @@ class CodeRulesTest extends TestCase
     }
 
     /** @return list<int> lines where a level begins that is too deep */
-    private static function deepLines(mixed $node, int $level): array
+    private static function findDeepLines(mixed $node, int $level): array
     {
         if (is_array($node)) {
-            return array_merge(...array_map(fn($n) => self::deepLines($n, $level), array_values($node)) ?: [[]]);
+            return array_merge(...array_map(fn($n) => self::findDeepLines($n, $level), array_values($node)) ?: [[]]);
         }
         if (!($node instanceof Node)) {
             return [];
@@ -73,7 +73,7 @@ class CodeRulesTest extends TestCase
                 : $level;
         $level += (int) in_array($node::class, self::NESTING, true);
         $inner = array_merge(
-            ...array_map(fn($name) => self::deepLines($node->$name, $level), $node->getSubNodeNames()) ?: [[]],
+            ...array_map(fn($name) => self::findDeepLines($node->$name, $level), $node->getSubNodeNames()) ?: [[]],
         );
 
         return $level === self::MAX_LEVELS + 1 && in_array($node::class, self::NESTING, true)

@@ -33,12 +33,12 @@ final class AnswerCheck implements Agent, HasMiddleware, HasProviderOptions
         if ($tag === 'answered' || ($isMarked && !$hasSources) || !$this->run->searched) {
             return $isMarked;
         }
-        $text = self::withoutTags($raw);
+        $text = self::removeTags($raw);
         try {
             $reply = $this->prompt(
                 "<question>\n{$this->run->question}\n</question>\n\n<answer>\n$text\n</answer>",
                 provider: $this->connector->register(),
-                model: $this->connector->model(),
+                model: $this->connector->getModel(),
             )->text;
         } catch (Throwable $e) {
             // The answer itself is complete. It must not be lost because of this check.
@@ -50,7 +50,7 @@ final class AnswerCheck implements Agent, HasMiddleware, HasProviderOptions
         return str_contains($reply, 'not_found');
     }
 
-    public static function withoutTags(string $text): string
+    public static function removeTags(string $text): string
     {
         return trim(preg_replace(self::TAGS, '', $text));
     }
@@ -77,6 +77,6 @@ final class AnswerCheck implements Agent, HasMiddleware, HasProviderOptions
 
     public function providerOptions(Lab|string $provider): array
     {
-        return $this->connector->options();
+        return $this->connector->getOptions();
     }
 }

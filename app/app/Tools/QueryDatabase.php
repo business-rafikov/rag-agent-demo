@@ -19,7 +19,7 @@ use PDOException;
  */
 class QueryDatabase extends BaseTool
 {
-    protected function kind(): StepKind
+    protected function getKind(): StepKind
     {
         return StepKind::QueryDatabase;
     }
@@ -27,7 +27,7 @@ class QueryDatabase extends BaseTool
     public function description(): string
     {
         return strtr(parent::description(), [
-            '{tables}' => AgentViews::description(),
+            '{tables}' => AgentViews::getDescription(),
             '{rows}' => (string) config('demo.limits.sql_rows'),
         ]);
     }
@@ -37,7 +37,7 @@ class QueryDatabase extends BaseTool
         return ['sql' => $schema->string()->description('One SELECT statement')->required()];
     }
 
-    protected function rules(): array
+    protected function getRules(): array
     {
         return ['sql' => 'required|string|max:' . config('demo.tools.sql_chars')];
     }
@@ -80,7 +80,7 @@ class QueryDatabase extends BaseTool
                     implode(
                         '; ',
                         array_filter(
-                            explode("\n", AgentViews::description()),
+                            explode("\n", AgentViews::getDescription()),
                             fn($t) => in_array(strstr($t, '(', true), $used[1], true),
                         ),
                     );
@@ -92,7 +92,7 @@ class QueryDatabase extends BaseTool
         }
         $documents = [];
         preg_match_all('/\b(?:from|join)\s+`?(?:agent`?\.`?)?([a-z_]+)/i', $sql, $tables);
-        foreach (array_intersect(array_map(strtolower(...), $tables[1]), AgentViews::names()) as $table) {
+        foreach (array_intersect(array_map(strtolower(...), $tables[1]), AgentViews::getNames()) as $table) {
             $this->run->tables[$table] = true;
         }
         foreach ($rows as $row) {

@@ -59,7 +59,7 @@ return new class extends Migration {
         Schema::create('messages', function (Blueprint $t): void {
             $t->id();
             $t->foreignId('conversation_id')->constrained()->cascadeOnDelete();
-            $t->enum('role', MessageRole::values());
+            $t->enum('role', MessageRole::getValues());
             $t->mediumText('content');
             $t->string('lang', 5)->nullable();
             $t->json('filters')->nullable();
@@ -147,7 +147,7 @@ return new class extends Migration {
             $t->text('explanation');
             $t->string('law', 200)->nullable();
             $t->decimal('amount', 14, 2)->nullable();
-            $t->enum('status', FindingStatus::values())->default(FindingStatus::Proposed);
+            $t->enum('status', FindingStatus::getValues())->default(FindingStatus::Proposed);
             $t->text('comment')->nullable();
             $t->foreignId('decided_by')->nullable()->constrained('users')->nullOnDelete();
             $t->timestamp('decided_at')->nullable();

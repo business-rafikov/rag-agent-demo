@@ -45,7 +45,7 @@ abstract class TestCase extends BaseTestCase
         ]);
     }
 
-    protected function user(bool $admin = false): User
+    protected function createUser(bool $admin = false): User
     {
         $user = new User(['name' => 'test-' . bin2hex(random_bytes(4)), 'password' => 'secret-password']);
         $user->is_admin = $admin;
@@ -55,15 +55,15 @@ abstract class TestCase extends BaseTestCase
     }
 
     /** Behaves like a paid provider, but every reply comes from the script. */
-    protected function script(Closure|StepResponse ...$replies): void
+    protected function setReplies(Closure|StepResponse ...$replies): void
     {
-        app(Simulator::class)->script(...$replies);
+        app(Simulator::class)->setReplies(...$replies);
     }
 
     /** @return array<string, list<array>> events by name */
     protected function ask(User $user, string $question, array $more = []): array
     {
-        return self::events(
+        return self::getEvents(
             $this->actingAs($user)
                 ->postJson('/api/ask', ['question' => $question] + $more)
                 ->assertOk(),
@@ -73,14 +73,14 @@ abstract class TestCase extends BaseTestCase
     /** Presses the button "Record as finding" for the last answer of a conversation. */
     protected function record(User $user, int $conversation): array
     {
-        return self::events(
+        return self::getEvents(
             $this->actingAs($user)
                 ->postJson('/api/ask', ['record' => true, 'conversation_id' => $conversation])
                 ->assertOk(),
         );
     }
 
-    protected static function events(TestResponse $response): array
+    protected static function getEvents(TestResponse $response): array
     {
         $events = [];
         foreach (explode("\n\n", trim($response->streamedContent())) as $event) {
@@ -91,16 +91,16 @@ abstract class TestCase extends BaseTestCase
         return $events;
     }
 
-    protected function document(string $path): int
+    protected function findDocument(string $path): int
     {
         return (int) DB::table('docs.documents')->where('path', $path)->value('id');
     }
 
     /** Number of the passage that contains the text. */
-    protected function passage(string $path, string $text): int
+    protected function findPassage(string $path, string $text): int
     {
         return (int) DB::table('docs.chunks')
-            ->where('document_id', $this->document($path))
+            ->where('document_id', $this->findDocument($path))
             ->where('text', 'like', "%$text%")
             ->value('id');
     }

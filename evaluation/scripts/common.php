@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /** Shared by the checks in this folder. They run in their own container, never in the app: see README.md. */
-function db(): PDO
+function get_database(): PDO
 {
     static $db = null;
 
@@ -18,21 +18,21 @@ function db(): PDO
     );
 }
 
-function rows(string $sql, array $values = []): array
+function fetch_rows(string $sql, array $values = []): array
 {
-    $statement = db()->prepare($sql);
+    $statement = get_database()->prepare($sql);
     $statement->execute($values);
 
     return $statement->fetchAll();
 }
 
-function expected(): array
+function get_expected(): array
 {
     return json_decode(file_get_contents(__DIR__ . '/../documents.json'), true);
 }
 
 /** @param list<list<string|int|float>> $rows */
-function table(array $head, array $rows): void
+function print_table(array $head, array $rows): void
 {
     echo '| ' . implode(' | ', $head) . " |\n|" . str_repeat('---|', count($head)) . "\n";
     foreach ($rows as $row) {

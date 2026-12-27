@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue'
-import { api } from '../api'
+import { sendRequest } from '../api'
 
 const emit = defineEmits(['done'])
 const name = ref('')
@@ -12,7 +12,7 @@ async function login() {
   busy.value = true
   error.value = ''
   try {
-    await api('login', 'POST', { name: name.value, password: password.value })
+    await sendRequest('login', 'POST', { name: name.value, password: password.value })
     emit('done')
   } catch (e) {
     error.value = e.message

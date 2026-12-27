@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /** Questions and topics of the set in QUESTION_SET: "test" (the 100 final questions, default) or "development". */
-function questions(): array
+function get_questions(): array
 {
     $set = getenv('QUESTION_SET') === 'development' ? 'development' : 'test';
 
@@ -11,7 +11,7 @@ function questions(): array
 }
 
 /** @return array<string, array> stored answers by number of the question; the last one counts if a question was repeated */
-function answers(string $file): array
+function get_answers(string $file): array
 {
     $answers = [];
     foreach (is_file($file) ? file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : [] as $line) {

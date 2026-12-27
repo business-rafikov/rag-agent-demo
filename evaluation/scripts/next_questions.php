@@ -8,12 +8,12 @@ declare(strict_types=1);
  */
 require __DIR__ . '/answers.php';
 
-$questions = questions()['questions'];
+$questions = get_questions()['questions'];
 $highest = (int) ($argv[2] ?? 0) ?: count($questions);
 $every = max(1, intdiv(count($questions), $highest));
 $chosen = array_filter($questions, fn($i) => $i % $every === 0, ARRAY_FILTER_USE_KEY);
 // No answer was given, for example because the AI system could not be reached: ask again.
-$done = array_filter(answers($argv[1]), fn($a) => !in_array($a['status'], ['failed', 'budget', 'off'], true));
+$done = array_filter(get_answers($argv[1]), fn($a) => !in_array($a['status'], ['failed', 'budget', 'off'], true));
 echo json_encode(
     array_values(
         array_map(

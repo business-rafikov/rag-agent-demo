@@ -61,7 +61,7 @@ final class Run
     }
 
     /** Runs a tool, writes the step to the log and returns the result as limited text. */
-    public function tool(StepKind $tool, array $input, Closure $work): string
+    public function runTool(StepKind $tool, array $input, Closure $work): string
     {
         $key = $tool->value . json_encode($input);
         if (isset($this->calls[$key])) {
@@ -76,7 +76,7 @@ final class Run
         $this->emit(StreamEvent::Step, [
             'tool' => $tool,
             'state' => StepState::Running,
-            'input' => $this->short($input),
+            'input' => $this->shorten($input),
         ]);
         $start = microtime(true);
         $error = null;
@@ -92,7 +92,7 @@ final class Run
             $error = mb_substr(class_basename($e) . ': ' . $e->getMessage(), 0, config('demo.lengths.error'));
         }
         $this->searched = $this->searched || (!$error && $tool->readsSources());
-        $this->log(
+        $this->saveStep(
             $tool,
             $input,
             $result->summary,
@@ -103,20 +103,20 @@ final class Run
         $this->emit(StreamEvent::Step, [
             'tool' => $tool,
             'state' => $error ? StepState::Error : StepState::Done,
-            'input' => $this->short($input),
+            'input' => $this->shorten($input),
             'summary' => $result->summary,
-            'documents' => $this->documents($result->documents),
+            'documents' => $this->getDocuments($result->documents),
         ]);
 
-        return $result->text(
+        return $result->getText(
             (int) config('demo.limits.tool_result_chars'),
-            Language::names()[$this->language] .
+            Language::getNames()[$this->language] .
                 ', the language of this question: ' .
                 mb_substr($this->question, 0, config('demo.lengths.question_start')),
         );
     }
 
-    public function log(
+    public function saveStep(
         StepKind $kind,
         ?array $input,
         ?string $summary,
@@ -140,7 +140,7 @@ final class Run
     }
 
     /** @param list<int> $ids */
-    private function documents(array $ids): array
+    private function getDocuments(array $ids): array
     {
         return DB::table('docs.documents')
             ->whereIn('id', array_slice($ids, 0, config('demo.interface.step_documents')))
@@ -148,7 +148,7 @@ final class Run
             ->all();
     }
 
-    private function short(array $input): array
+    private function shorten(array $input): array
     {
         return array_map(fn($v) => is_string($v) ? mb_substr($v, 0, config('demo.lengths.step_input')) : $v, $input);
     }

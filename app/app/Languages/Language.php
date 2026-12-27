@@ -10,19 +10,19 @@ use App\Support\Text;
 final class Language
 {
     /** @return array<string, string> code => name */
-    public static function names(): array
+    public static function getNames(): array
     {
-        return array_column(self::rows(), 'name', 'code');
+        return array_column(self::getRows(), 'name', 'code');
     }
 
     /** The names in one line, for the instructions of the AI model */
-    public static function list(): string
+    public static function getList(): string
     {
-        return implode(', ', self::names());
+        return implode(', ', self::getNames());
     }
 
     /** @return list<string> */
-    public static function codes(): array
+    public static function getCodes(): array
     {
         return array_keys(config('languages'));
     }
@@ -33,19 +33,19 @@ final class Language
     }
 
     /** Used when a text gives no hint. */
-    public static function fallback(): string
+    public static function getFallback(): string
     {
-        return self::codes()[0];
+        return self::getCodes()[0];
     }
 
     /** @return array<string, mixed> one setting of every language that has it: code => value */
-    public static function all(string $setting): array
+    public static function getAll(string $setting): array
     {
-        return array_column(self::rows(), $setting, 'code');
+        return array_column(self::getRows(), $setting, 'code');
     }
 
     /** A fixed sentence in this language. */
-    public static function message(string $code, string $message): string
+    public static function getMessage(string $code, string $message): string
     {
         return config('languages')[$code]['messages'][$message];
     }
@@ -53,14 +53,14 @@ final class Language
     /** The same preparation for passages and for search words. */
     public static function normalise(string $text): string
     {
-        $text = Text::asciiDigits(Text::clean($text));
-        $text = strtr($text, array_merge(...array_values(self::all('same_letters'))));
+        $text = Text::convertDigits(Text::clean($text));
+        $text = strtr($text, array_merge(...array_values(self::getAll('same_letters'))));
 
-        return preg_replace(array_values(self::all('ignored_letters')), '', $text);
+        return preg_replace(array_values(self::getAll('ignored_letters')), '', $text);
     }
 
     /** Pattern for one letter of any of these languages. */
-    public static function letterOf(array $languages): string
+    public static function getLetterOf(array $languages): string
     {
         // "(?!)" never fits: there is no such language.
         return $languages
@@ -69,46 +69,46 @@ final class Language
     }
 
     /** Pattern for words in the script that several languages share */
-    public static function mainScript(): string
+    public static function getMainScript(): string
     {
         return '/\p{' . config('reading.detection.main_script') . '}+/u';
     }
 
     /** Pattern for words in all other scripts */
-    public static function otherScripts(): string
+    public static function getOtherScripts(): string
     {
         return '/(?!\p{' . config('reading.detection.main_script') . '})[\p{L}\p{M}]+/u';
     }
 
     /** Pattern for letters that can stand far apart inside a word of a PDF file */
-    public static function wideLetters(): string
+    public static function getWideLetters(): string
     {
-        return '/' . self::letterOf(array_filter(config('languages'), fn($l) => $l['wide_letters'] ?? false)) . '/u';
+        return '/' . self::getLetterOf(array_filter(config('languages'), fn($l) => $l['wide_letters'] ?? false)) . '/u';
     }
 
     /** Characters that end a sentence, for use inside [] of a pattern */
-    public static function sentenceEnds(): string
+    public static function getSentenceEnds(): string
     {
-        return '.!?' . implode('', self::all('sentence_end'));
+        return '.!?' . implode('', self::getAll('sentence_end'));
     }
 
     /** Digits of all scripts, except the Western ones */
-    public static function digits(): array
+    public static function getDigits(): array
     {
-        return array_merge(...array_values(self::all('digits')));
+        return array_merge(...array_values(self::getAll('digits')));
     }
 
     /** @return list<string> main language first */
     public static function detect(string $text): array
     {
         $scores = [];
-        foreach (self::scripts() as $lang => $script) {
-            $scores[$lang] = preg_match_all("/\\p{{$script}}/u", $text) * self::weight($lang);
+        foreach (self::getScripts() as $lang => $script) {
+            $scores[$lang] = preg_match_all("/\\p{{$script}}/u", $text) * self::getWeight($lang);
         }
-        preg_match_all(self::mainScript(), $text, $m);
+        preg_match_all(self::getMainScript(), $text, $m);
         $words = array_map(mb_strtolower(...), $m[0]);
         $hits = [];
-        foreach (self::all('words') as $lang => $list) {
+        foreach (self::getAll('words') as $lang => $list) {
             $found = array_intersect($words, explode(' ', $list));
             // One such word can be part of a name or an address.
             $hits[$lang] = count(array_unique($found)) >= config('reading.detection.words') ? count($found) : 0;
@@ -122,7 +122,7 @@ final class Language
         }
         $total = array_sum($scores);
         if ($total === 0) {
-            return $latin > 0 ? [self::fallback()] : [];
+            return $latin > 0 ? [self::getFallback()] : [];
         }
         arsort($scores);
 
@@ -135,22 +135,22 @@ final class Language
     }
 
     /** The language of a question. Names in another script do not count much. */
-    public static function ofQuestion(string $text): string
+    public static function detectOfQuestion(string $text): string
     {
         $latin = preg_match_all('/\p{' . config('reading.detection.main_script') . '}/u', $text);
-        foreach (self::scripts() as $lang => $script) {
+        foreach (self::getScripts() as $lang => $script) {
             $count = preg_match_all("/\\p{{$script}}/u", $text);
             if (
                 $count >= config('reading.detection.question_letters')
-                && $count * self::weight($lang) >= $latin * config('reading.detection.question_part')
+                && $count * self::getWeight($lang) >= $latin * config('reading.detection.question_part')
             ) {
                 return $lang;
             }
         }
-        preg_match_all(self::mainScript(), mb_strtolower($text), $m);
-        $letters = self::all('letters');
-        $best = [-1, self::fallback()];
-        foreach (self::all('words') as $lang => $list) {
+        preg_match_all(self::getMainScript(), mb_strtolower($text), $m);
+        $letters = self::getAll('letters');
+        $best = [-1, self::getFallback()];
+        foreach (self::getAll('words') as $lang => $list) {
             $score = count(array_intersect($m[0], explode(' ', $list)));
             if (
                 $score > $best[0]
@@ -164,18 +164,18 @@ final class Language
     }
 
     /** @return array<string, string> code => script, without the languages in the Latin script */
-    public static function scripts(): array
+    public static function getScripts(): array
     {
-        return array_filter(self::all('script'));
+        return array_filter(self::getAll('script'));
     }
 
-    private static function weight(string $code): int
+    private static function getWeight(string $code): int
     {
         return config('languages')[$code]['letter_weight'] ?? 1;
     }
 
-    private static function rows(): array
+    private static function getRows(): array
     {
-        return array_map(fn($code, $language) => ['code' => $code] + $language, self::codes(), config('languages'));
+        return array_map(fn($code, $language) => ['code' => $code] + $language, self::getCodes(), config('languages'));
     }
 }

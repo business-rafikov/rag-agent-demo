@@ -18,7 +18,7 @@ final class SpacelessPieces extends KeywordSearch
 
     public function find(string $question, FullText $index): array
     {
-        $pieces = $this->pieces($question);
+        $pieces = $this->getPieces($question);
         if (!$pieces) {
             return [];
         }
@@ -34,17 +34,17 @@ final class SpacelessPieces extends KeywordSearch
             ->all();
 
         // Mroonga cannot join efficiently; the filters are applied to its result.
-        return $index->selected($ids);
+        return $index->filterIds($ids);
     }
 
     /** @return list<string> */
-    public function pieces(string $question): array
+    public function getPieces(string $question): array
     {
         $pieces = [];
         foreach ($this->languages as $language) {
             preg_match_all("/\\p{{$language['script']}}+/u", Text::clean($question), $runs);
             foreach ($runs[0] as $run) {
-                array_push($pieces, ...$this->piecesOf($run, $language['piece'], $language['piece_length']));
+                array_push($pieces, ...$this->getPiecesOf($run, $language['piece'], $language['piece_length']));
             }
         }
 
@@ -82,7 +82,7 @@ final class SpacelessPieces extends KeywordSearch
     }
 
     /** @return list<string> */
-    private function piecesOf(string $run, string $letter, int $length): array
+    private function getPiecesOf(string $run, string $letter, int $length): array
     {
         preg_match_all($letter, $run, $letters);
 

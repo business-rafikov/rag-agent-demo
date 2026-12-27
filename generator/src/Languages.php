@@ -7,33 +7,33 @@ namespace Generator;
 /** Reads data/languages.php. */
 final class Languages
 {
-    public static function font(string $lang): string
+    public static function getFont(string $lang): string
     {
-        return self::all()[$lang]['font'];
+        return self::getAll()[$lang]['font'];
     }
 
-    public static function direction(string $lang): string
+    public static function getDirection(string $lang): string
     {
-        return self::all()[$lang]['direction'];
+        return self::getAll()[$lang]['direction'];
     }
 
     public static function isRtl(string $lang): bool
     {
-        return self::direction($lang) === 'rtl';
+        return self::getDirection($lang) === 'rtl';
     }
 
     /** All fonts for a style sheet, the one of this language first. */
-    public static function fonts(string $lang): string
+    public static function getFonts(string $lang): string
     {
-        $fonts = array_column(self::all(), 'font');
+        $fonts = array_column(self::getAll(), 'font');
 
         return implode(
             ',',
-            array_map(fn($font) => "\"$font\"", array_unique(['Noto Sans', self::font($lang), ...$fonts])),
+            array_map(fn($font) => "\"$font\"", array_unique(['Noto Sans', self::getFont($lang), ...$fonts])),
         );
     }
 
-    private static function all(): array
+    private static function getAll(): array
     {
         static $all = null;
 

@@ -11,16 +11,16 @@ use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
 {
-    public function overview(Connector $connector, Budget $budget): array
+    public function getOverview(Connector $connector, Budget $budget): array
     {
         return [
-            'provider' => $connector->provider(),
-            'model' => $connector->model(),
-            'problem' => $connector->problem(),
+            'provider' => $connector->getProvider(),
+            'model' => $connector->getModel(),
+            'problem' => $connector->findProblem(),
             'free' => $connector->isFree(),
-            'prices' => $connector->prices(),
-            'budget' => $budget->status(),
-            'limits' => ['cost_per_question' => $connector->limit('cost_per_question')] + config('demo.limits'),
+            'prices' => $connector->getPrices(),
+            'budget' => $budget->getStatus(),
+            'limits' => ['cost_per_question' => $connector->getLimit('cost_per_question')] + config('demo.limits'),
             'documents' => DB::table('docs.documents')->pluck('status')->countBy(),
             'failed_documents' => DB::table('docs.documents')
                 ->where('status', DocumentStatus::Failed)
@@ -29,7 +29,7 @@ class AdminController extends Controller
         ];
     }
 
-    public function runs(): array
+    public function getRuns(): array
     {
         $page = DB::table('agent_runs as r')
             ->join('users as u', 'u.id', '=', 'r.user_id')
@@ -53,7 +53,7 @@ class AdminController extends Controller
         return ['pages' => $page->lastPage(), 'total' => $page->total(), 'runs' => $page->items()];
     }
 
-    public function run(int $id): array
+    public function getRun(int $id): array
     {
         $run = DB::table('agent_runs')->where('id', $id)->first() ?? abort(404);
         $steps = DB::table('agent_steps')

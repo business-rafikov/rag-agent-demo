@@ -27,7 +27,7 @@ final class SheetReader implements FormatReader
                 throw new RuntimeException('The table has too many rows');
             }
             // Formulas are not calculated; the value saved in the file is used.
-            $rows = array_values(array_filter(array_map($this->row(...), $sheet->toArray('', false, true, false))));
+            $rows = array_values(array_filter(array_map($this->convertRow(...), $sheet->toArray('', false, true, false))));
             $rows && $content->addTextPage(implode("\n", array_map(fn($r) => implode(' | ', $r), $rows)), $rows);
         }
 
@@ -35,9 +35,9 @@ final class SheetReader implements FormatReader
     }
 
     /** @return list<string> the cells of one row without empty ones at the end */
-    private function row(array $row): array
+    private function convertRow(array $row): array
     {
-        $row = array_map($this->value(...), $row);
+        $row = array_map($this->convertValue(...), $row);
         while ($row && end($row) === '') {
             array_pop($row);
         }
@@ -46,7 +46,7 @@ final class SheetReader implements FormatReader
     }
 
     /** Spreadsheet programs can store 853.71 as 853.71000000000004. */
-    private function value(mixed $value): string
+    private function convertValue(mixed $value): string
     {
         return preg_match('/^-?\d+\.\d{9,}$/', (string) $value)
             ? (string) json_encode(round((float) $value, 8))

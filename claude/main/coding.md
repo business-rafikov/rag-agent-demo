@@ -10,6 +10,21 @@ The only place for coding rules. They come from the owner and apply to all code:
 - **MUST** keep methods flat: at most 3 nested levels of `if`, `for`, `foreach`, `while`, `switch` or `try` in one method. Deeper levels become methods of their own.
 - **NEVER** pack unreadable text into one line or constant. Long definitions get one item per line, grouped.
 
+## Names of methods and functions
+
+- **MUST** begin with a verb that says what happens, in PHP and JavaScript, also in tests and scripts:
+
+  | What it does | Name begins with | Example |
+  |---|---|---|
+  | Returns something that exists | `get`, `find` (may find nothing), `fetch`, `read` | `getPrices`, `findSupplier` |
+  | Works out or makes something and returns it | The exact verb: `calculate`, `create`, `parse`, `convert`, `format` … | `calculateCost`, `parseNumber` |
+  | Stores or changes something | `save`, `set`, `add`, `insert`, `update`, `remove` … | `saveAnswer`, `setDate` |
+  | Answers yes or no | `is`, `has`, `can`, or a verb such as `reads` | `isFree`, `readsDocuments` |
+
+- **MUST** say so in the name if a method stores something and returns a value too: `answerAndSave`.
+- **NEVER** use a noun alone (`history`, `price`) or a word that can be misread as storing (`recordQuestion`).
+- Exception: names that a framework or library requires or that are its convention, such as `handle`, `index`, `instructions`, `maxTokens` or `useConversation`.
+
 ## Lists and settings
 
 - **MUST** use enums (`app/app/Enums/`) for fixed lists of values that the code decides on, such as statuses, types, roles and kinds.

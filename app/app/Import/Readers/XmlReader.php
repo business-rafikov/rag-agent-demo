@@ -34,25 +34,25 @@ final class XmlReader implements FormatReader
     {
         $this->walk(SafeXml::parse(File::get($file))->documentElement, '');
         $content = new Content();
-        $content->fields = $this->fields($this->names['fields'], $this->values);
-        $content->fields['lines'] = array_map(fn($line) => $this->fields($this->names['line'], $line), $this->lines);
+        $content->fields = $this->getFields($this->names['fields'], $this->values);
+        $content->fields['lines'] = array_map(fn($line) => $this->getFields($this->names['line'], $line), $this->lines);
         $language = $this->values[$this->names['language']] ?? null;
         $content->ownWords = implode("\n", [
             $content->fields['supplier'] ?? '',
             ...array_column($content->fields['lines'], 'description'),
         ]);
-        $content->language = Language::exists($language) ? $language : $this->language($content->ownWords);
+        $content->language = Language::exists($language) ? $language : $this->detectLanguage($content->ownWords);
         $content->addTextPage(implode("\n", $this->text));
 
         return $content;
     }
 
     /** The few words of an invoice are compared like a question if the rules for longer texts find nothing special. */
-    private function language(string $words): string
+    private function detectLanguage(string $words): string
     {
         $languages = Language::detect($words);
 
-        return $languages === [Language::fallback()] ? Language::ofQuestion($words) : implode(',', $languages);
+        return $languages === [Language::getFallback()] ? Language::detectOfQuestion($words) : implode(',', $languages);
     }
 
     /**
@@ -60,7 +60,7 @@ final class XmlReader implements FormatReader
      * @param  array<string, string>  $values
      * @return array<string, string>
      */
-    private function fields(array $fields, array $values): array
+    private function getFields(array $fields, array $values): array
     {
         $found = [];
         foreach ($fields as $field => $names) {
@@ -78,9 +78,9 @@ final class XmlReader implements FormatReader
         $children = array_values(
             array_filter(iterator_to_array($element->childNodes), fn($n) => $n instanceof DOMElement),
         );
-        $attributes = $this->attributes($element);
+        $attributes = $this->getAttributes($element);
         if (in_array($name, $this->names['line_elements'], true) && ($children || count($attributes) > 2)) {
-            $this->line($children, $attributes);
+            $this->addLine($children, $attributes);
 
             return;
         }
@@ -90,14 +90,14 @@ final class XmlReader implements FormatReader
             $party = $name;
         }
         foreach ($attributes as $key => $value) {
-            $this->keep($party, $key, $value);
+            $this->setValue($party, $key, $value);
         }
         if ($attributes && $name !== $this->names['root']) {
-            $this->text[] = "{$element->localName}: " . implode(' | ', $this->pairs($attributes));
+            $this->text[] = "{$element->localName}: " . implode(' | ', $this->getPairs($attributes));
         }
         $value = trim(Text::clean($element->textContent));
         if (!$children && $value !== '') {
-            $this->keep($party, $name, $value);
+            $this->setValue($party, $name, $value);
             $this->text[] = "{$element->localName}: $value";
         }
         if ($children && !$attributes && $element->parentNode instanceof DOMElement) {
@@ -109,10 +109,10 @@ final class XmlReader implements FormatReader
     }
 
     /** @param list<DOMElement> $children */
-    private function line(array $children, array $attributes): void
+    private function addLine(array $children, array $attributes): void
     {
         $line = $attributes;
-        $parts = $this->pairs($attributes);
+        $parts = $this->getPairs($attributes);
         foreach ($children as $child) {
             $value = trim(Text::clean($child->textContent));
             $line[strtolower($child->localName)] = $value;
@@ -127,7 +127,7 @@ final class XmlReader implements FormatReader
     }
 
     /** @return array<string, string> */
-    private function attributes(DOMElement $element): array
+    private function getAttributes(DOMElement $element): array
     {
         $attributes = [];
         foreach ($element->attributes as $attribute) {
@@ -138,13 +138,13 @@ final class XmlReader implements FormatReader
     }
 
     /** The first value of a name counts. */
-    private function keep(string $party, string $name, string $value): void
+    private function setValue(string $party, string $name, string $value): void
     {
         $this->values[$party !== '' ? "$party/$name" : $name] ??= $value;
     }
 
     /** @return list<string> */
-    private function pairs(array $values): array
+    private function getPairs(array $values): array
     {
         return array_map(fn($name, $value) => "$name: $value", array_keys($values), $values);
     }

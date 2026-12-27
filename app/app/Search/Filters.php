@@ -34,7 +34,7 @@ final class Filters
 
         return new self(
             array_values(
-                array_filter(array_keys(DocumentType::choices()), fn($type) => in_array($type, (array) ($values['types'] ?? []), true)),
+                array_filter(array_keys(DocumentType::getChoices()), fn($type) => in_array($type, (array) ($values['types'] ?? []), true)),
             ),
             $date($values['date_from'] ?? null),
             $date($values['date_to'] ?? null),
@@ -46,7 +46,7 @@ final class Filters
     }
 
     /** Both sets of filters apply: the user's choice cannot be widened by the model. */
-    public function and(self $other): self
+    public function combine(self $other): self
     {
         $both = array_values(array_intersect($this->types, $other->types));
 

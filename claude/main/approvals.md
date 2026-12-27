@@ -2,6 +2,7 @@
 
 | Date | Approved by owner |
 |---|---|
+| 2026-12-27 | MUST rule in [coding.md](coding.md#names-of-methods-and-functions): names of methods begin with a verb. The whole project was renamed |
 | 2026-12-27 | New rule in [coding.md](coding.md#broken-results): no processing of broken results |
 | 2026-12-26 | MUST rule in CLAUDE.md: branch names are readable, explain the purpose of the change and have the format `yyyymmdd-type-description` |
 | 2026-12-26 | MUST rule in CLAUDE.md: every change in a separate branch with a pull request, which the owner reviews and merges manually. Replaces "All work goes to `main`" of 2026-12-25 |

@@ -19,26 +19,26 @@ final class PdfReader implements FormatReader
     {
         $content = new Content();
         $pdf = new Pdfium($file);
-        $count = $pdf->pageCount();
+        $count = $pdf->getPageCount();
         if ($count > config('demo.import.max_pages')) {
             throw new RuntimeException('The document has too many pages');
         }
         $confidence = [];
         for ($i = 0; $i < $count; $i++) {
-            $page = $pdf->page($i);
+            $page = $pdf->readPage($i);
             $words = $straight = array_values(array_filter($this->clean($page['words']), fn($w) => $w[0] !== ''));
             // A page with almost no text is a scan.
             $isScan = mb_strlen(implode('', array_column($words, 0))) < config('reading.ocr.page_letters');
             if ($isScan) {
-                ['words' => $words, 'straight' => $straight, 'confidence' => $confidence[]] = $this->scan($pdf, $i);
+                ['words' => $words, 'straight' => $straight, 'confidence' => $confidence[]] = $this->readScan($pdf, $i);
             }
-            [$text, $places] = $this->text($words, $straight, $isScan);
+            [$text, $places] = $this->getText($words, $straight, $isScan);
             $content->pages[] = [
                 'text' => $text,
                 'width' => $page['width'],
                 'height' => $page['height'],
                 'words' => $places,
-                'rows' => Layout::rows($straight),
+                'rows' => Layout::getRows($straight),
             ];
         }
         if ($confidence) {
@@ -49,12 +49,12 @@ final class PdfReader implements FormatReader
     }
 
     /** @return array{words: list<array>, straight: list<array>, confidence: float} */
-    private function scan(Pdfium $pdf, int $page): array
+    private function readScan(Pdfium $pdf, int $page): array
     {
         $name = tempnam(sys_get_temp_dir(), 'page');
         $image = "$name.bmp";
         try {
-            $pdf->image($page, config('reading.ocr.dpi'), $image);
+            $pdf->saveImage($page, config('reading.ocr.dpi'), $image);
             $scan = new Ocr()->read($image);
         } finally {
             File::delete([$image, $name]);
@@ -68,12 +68,12 @@ final class PdfReader implements FormatReader
      *
      * @return array{string, list<array>} text; start, length and the four edges of each word
      */
-    private function text(array $words, array $straight, bool $scan): array
+    private function getText(array $words, array $straight, bool $scan): array
     {
         foreach ($straight as $n => $word) {
             $straight[$n][5] = $n;
         }
-        [$text, $positions, $order] = Layout::text($straight, $scan);
+        [$text, $positions, $order] = Layout::getText($straight, $scan);
         $places = [];
         foreach ($positions as $n => [$start, $length]) {
             $edges = array_slice($words[$order[$n]], 1, 4);

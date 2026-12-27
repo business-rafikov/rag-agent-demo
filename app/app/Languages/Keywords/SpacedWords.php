@@ -12,14 +12,14 @@ final class SpacedWords extends KeywordSearch
 {
     public function find(string $question, FullText $index): array
     {
-        $others = Language::letterOf(array_diff_key(config('languages'), $this->languages));
-        $words = $this->words(preg_replace("/$others+/u", ' ', Language::normalise($question)));
+        $others = Language::getLetterOf(array_diff_key(config('languages'), $this->languages));
+        $words = $this->getWords(preg_replace("/$others+/u", ' ', Language::normalise($question)));
 
-        return $words ? $index->find('body', implode(' ', array_map($this->pattern(...), $words))) : [];
+        return $words ? $index->find('body', implode(' ', array_map($this->getPattern(...), $words))) : [];
     }
 
     /** Long words also match other endings, as in Russian or French. */
-    private function pattern(string $word): string
+    private function getPattern(string $word): string
     {
         if (mb_strlen($word) < config('demo.search.words.cut_from') || !preg_match('/^\p{L}+$/u', $word)) {
             return $word;
@@ -29,7 +29,7 @@ final class SpacedWords extends KeywordSearch
     }
 
     /** @return list<string> */
-    private function words(string $text): array
+    private function getWords(string $text): array
     {
         preg_match_all('/[\p{L}\p{M}\d]+/u', $text, $matches);
 

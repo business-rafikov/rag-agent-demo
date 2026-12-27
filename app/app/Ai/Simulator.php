@@ -32,22 +32,22 @@ class Simulator
     /** The reply to ScopeCheck, which is not part of the script. Fixed rules cannot judge a question. */
     public QuestionScope $scope = QuestionScope::Business;
 
-    public function script(Closure|StepResponse ...$replies): void
+    public function setReplies(Closure|StepResponse ...$replies): void
     {
         $this->script = $replies;
     }
 
-    public function reply(PendingStep $step, Run $run): StepResponse
+    public function getReply(PendingStep $step, Run $run): StepResponse
     {
-        if ($step->instructions === ScopeCheck::rules()) {
-            return self::text($this->scope->value);
+        if ($step->instructions === ScopeCheck::getRules()) {
+            return self::createText($this->scope->value);
         }
         if ($this->script) {
             $reply = array_shift($this->script);
 
             return $reply instanceof Closure ? $reply($step, $run) : $reply;
         }
-        $question = $this->question($step, $run);
+        $question = $this->getQuestion($step, $run);
         $results = [];
         foreach ($step->messages as $message) {
             foreach ($message instanceof ToolResultMessage ? $message->toolResults : [] as $result) {
@@ -55,7 +55,7 @@ class Simulator
             }
         }
         if (!$results) {
-            return self::call(StepKind::SearchDocuments, ['query' => $question]);
+            return self::createCall(StepKind::SearchDocuments, ['query' => $question]);
         }
         $passages = $results[StepKind::SearchDocuments->value]['passages'] ?? [];
         if (!isset($results[StepKind::CompareDocuments->value])) {
@@ -66,7 +66,7 @@ class Simulator
                     && $number
                     && str_contains($question, $number)
                 ) {
-                    return self::call(StepKind::CompareDocuments, ['document_ids' => [$passage['document_id']]]);
+                    return self::createCall(StepKind::CompareDocuments, ['document_ids' => [$passage['document_id']]]);
                 }
             }
         }
@@ -77,23 +77,23 @@ class Simulator
             && !empty($comparison['differences'])
             && !isset($results[StepKind::SaveFinding->value])
         ) {
-            return self::call(StepKind::SaveFinding, [
+            return self::createCall(StepKind::SaveFinding, [
                 'title' => "Invoice {$comparison['invoice']} does not match its contract or delivery",
                 'type' => FindingType::Invoice->value,
                 'explanation' => implode("\n", $comparison['differences']),
-                'evidence' => $this->evidence($comparison),
+                'evidence' => $this->getEvidence($comparison),
             ]);
         }
 
-        return self::text(
+        return self::createText(
             isset($results[StepKind::CompareDocuments->value]['products'])
-                ? $this->comparison($results[StepKind::CompareDocuments->value])
-                : $this->passages($passages),
+                ? $this->describeComparison($results[StepKind::CompareDocuments->value])
+                : $this->describePassages($passages),
         );
     }
 
     /** The question of the user, or the one before it if the button "Record as finding" was pressed. */
-    private function question(PendingStep $step, Run $run): string
+    private function getQuestion(PendingStep $step, Run $run): string
     {
         $questions = array_values(array_filter($step->messages, fn($message) => $message instanceof UserMessage));
 
@@ -101,7 +101,7 @@ class Simulator
     }
 
     /** An answer. Like a real model, it ends with a tag: see AnswerCheck. */
-    public static function text(string $text, int $input = 1000, int $output = 100): StepResponse
+    public static function createText(string $text, int $input = 1000, int $output = 100): StepResponse
     {
         return new StepResponse(
             str_contains($text, 'not_found') ? $text : "$text\n<answered/>",
@@ -112,7 +112,7 @@ class Simulator
         );
     }
 
-    public static function call(StepKind $tool, array $arguments, int $input = 1000, int $output = 100): StepResponse
+    public static function createCall(StepKind $tool, array $arguments, int $input = 1000, int $output = 100): StepResponse
     {
         return new StepResponse(
             '',
@@ -123,20 +123,20 @@ class Simulator
         );
     }
 
-    private function passages(array $passages): string
+    private function describePassages(array $passages): string
     {
         if (!$passages) {
             return '<not_found/>';
         }
         $text = "These passages fit the question best:\n";
         foreach (array_slice($passages, 0, config('demo.simulator.passages')) as $p) {
-            $text .= "\n- {$p['file']}: " . $this->cite($p['passage_id'], $this->line($p['text']));
+            $text .= "\n- {$p['file']}: " . $this->createCitation($p['passage_id'], $this->getFirstLine($p['text']));
         }
 
         return $text;
     }
 
-    private function comparison(array $result): string
+    private function describeComparison(array $result): string
     {
         $text = "Comparison of invoice **{$result['invoice']}** with its order, delivery notes and contract, prices valid on {$result['date_for_prices']}:\n\n| Product | Invoiced | Agreed |\n|---|---|---|\n";
         foreach ($result['products'] as $p) {
@@ -149,8 +149,8 @@ class Simulator
         foreach ($result['differences'] as $difference) {
             $text .= "\n- $difference";
         }
-        foreach ($this->evidence($result) as $item) {
-            $text .= "\n\n{$item['file']}: " . $this->cite($item['passage_id'], $item['quote']);
+        foreach ($this->getEvidence($result) as $item) {
+            $text .= "\n\n{$item['file']}: " . $this->createCitation($item['passage_id'], $item['quote']);
         }
 
         return $text .
@@ -160,12 +160,12 @@ class Simulator
     }
 
     /** @return list<array{file: string, passage_id: int, quote: string}> the first line about a compared product in each document with prices */
-    private function evidence(array $result): array
+    private function getEvidence(array $result): array
     {
         $found = [];
         foreach ($result['documents'] as $document) {
             $quote = $this->showsPrices($document['type'])
-                ? $this->productLine($document['passages'], array_column($result['products'], 'description'))
+                ? $this->findProductLine($document['passages'], array_column($result['products'], 'description'))
                 : null;
             $quote && ($found[] = ['file' => $document['file']] + $quote);
         }
@@ -174,7 +174,7 @@ class Simulator
     }
 
     /** @return array{passage_id: int, quote: string}|null the first line that names one of the products */
-    private function productLine(array $passages, array $products): ?array
+    private function findProductLine(array $passages, array $products): ?array
     {
         foreach ($passages as $passage) {
             $line = array_find(
@@ -196,14 +196,14 @@ class Simulator
         return $type->isInvoice() || $type->agreesPrices();
     }
 
-    private function line(string $text): string
+    private function getFirstLine(string $text): string
     {
         $lines = array_filter(array_map(trim(...), explode("\n", $text)), fn($l) => mb_strlen($l) >= config('demo.simulator.quote_min'));
 
         return mb_substr(array_values($lines)[0] ?? trim($text), 0, config('demo.simulator.quote_max'));
     }
 
-    private function cite(int $id, string $quote): string
+    private function createCitation(int $id, string $quote): string
     {
         return "<cite id=\"$id\"><q>" . e($quote) . '</q></cite>';
     }

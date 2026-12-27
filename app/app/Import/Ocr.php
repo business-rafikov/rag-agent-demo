@@ -26,7 +26,7 @@ final class Ocr
     {
         $scan = imagecreatefrombmp($image) ?: throw new RuntimeException('The scan cannot be read');
         imagefilter($scan, IMG_FILTER_GRAYSCALE);
-        $angle = $this->angle($scan);
+        $angle = $this->findAngle($scan);
         $turned = abs($angle) >= config('reading.ocr.angle.smallest') ? $this->turn($scan, $angle) : $scan;
         $file = $image . '.png';
         try {
@@ -35,8 +35,8 @@ final class Ocr
         } finally {
             File::delete($file);
         }
-        $straight = array_map(fn($row) => $this->word($row, $row['left'], $row['top']), $rows);
-        $words = array_map(fn($row) => $this->word($row, ...$this->placeOnScan($row, $scan, $turned, $angle)), $rows);
+        $straight = array_map(fn($row) => $this->createWord($row, $row['left'], $row['top']), $rows);
+        $words = array_map(fn($row) => $this->createWord($row, ...$this->placeOnScan($row, $scan, $turned, $angle)), $rows);
         $lengths = array_map(fn($row) => mb_strlen($row['text']), $rows);
         $confidence = array_sum(array_map(fn($row, $length) => $row['conf'] * $length, $rows, $lengths));
 
@@ -51,22 +51,22 @@ final class Ocr
     private function recognise(string $file): array
     {
         // First pass with all languages shows which script the page has, the second reads it with the right models only.
-        $models = Language::all('ocr');
-        $english = $models[Language::fallback()];
-        $lang = $this->language($this->tesseract($file, implode('+', $models)));
-        if ($lang === Language::fallback()) {
-            return $this->tesseract($file, $english);
+        $models = Language::getAll('ocr');
+        $english = $models[Language::getFallback()];
+        $lang = $this->detectLanguage($this->runTesseract($file, implode('+', $models)));
+        if ($lang === Language::getFallback()) {
+            return $this->runTesseract($file, $english);
         }
 
-        return $this->withNumbers(
-            $this->tesseract($file, "{$models[$lang]}+$english"),
-            $this->tesseract($file, $english),
+        return $this->replaceNumbers(
+            $this->runTesseract($file, "{$models[$lang]}+$english"),
+            $this->runTesseract($file, $english),
             $lang,
         );
     }
 
     /** @return array{string, float, float, float, float} text and edges in points; left and top are given in pixels */
-    private function word(array $row, float $left, float $top): array
+    private function createWord(array $row, float $left, float $top): array
     {
         $scale = self::POINTS_PER_INCH / config('reading.ocr.dpi');
 
@@ -102,7 +102,7 @@ final class Ocr
     }
 
     /** The angle at which the rows of text are horizontal: there, dark and light rows differ most. */
-    private function angle(GdImage $scan): float
+    private function findAngle(GdImage $scan): float
     {
         ['width' => $width, 'border' => $border, 'step' => $step, 'dark' => $limit, 'search' => $search] = config(
             'reading.ocr.angle',
@@ -140,7 +140,7 @@ final class Ocr
      * The models for other scripts often lose the digit 1 and misread codes. The model of the first language, English, reads those better,
      * so its numbers and codes replace the words at the same place.
      */
-    private function withNumbers(array $rows, array $english, string $lang): array
+    private function replaceNumbers(array $rows, array $english, string $lang): array
     {
         ['confidence' => $confidence, 'same_place' => $samePlace, 'wider' => $wider] = config('reading.ocr');
         $added = [];
@@ -148,7 +148,7 @@ final class Ocr
             // Some scripts have digits of their own, which the English model turns into wrong ones.
             $isCode = preg_match(config('reading.ocr.code'), $number['text']);
             $isNumber =
-                (Language::all('ocr_numbers')[$lang] ?? true)
+                (Language::getAll('ocr_numbers')[$lang] ?? true)
                 && preg_match(config('reading.ocr.number'), $number['text']);
             if (
                 !($isCode && $number['conf'] >= $confidence['code'])
@@ -156,12 +156,12 @@ final class Ocr
             ) {
                 continue;
             }
-            $covered = array_filter($rows, fn($row) => $this->overlap($row, $number) > $samePlace);
+            $covered = array_filter($rows, fn($row) => $this->calculateOverlap($row, $number) > $samePlace);
             // Words with letters of the other script are not numbers.
             if (
                 array_filter(
                     $covered,
-                    fn($row) => preg_match(Language::otherScripts(), $row['text'])
+                    fn($row) => preg_match(Language::getOtherScripts(), $row['text'])
                         && $row['width'] > $wider * $number['width'],
                 )
             ) {
@@ -175,7 +175,7 @@ final class Ocr
     }
 
     /** The shared area as a part of the smaller word. */
-    private function overlap(array $a, array $b): float
+    private function calculateOverlap(array $a, array $b): float
     {
         $width = min($a['left'] + $a['width'], $b['left'] + $b['width']) - max($a['left'], $b['left']);
         $height = min($a['top'] + $a['height'], $b['top'] + $b['height']) - max($a['top'], $b['top']);
@@ -186,13 +186,13 @@ final class Ocr
     }
 
     /** @param list<array<string, mixed>> $rows */
-    private function language(array $rows): string
+    private function detectLanguage(array $rows): string
     {
         $text = implode(
             ' ',
             array_map(fn($r) => $r['conf'] >= config('reading.ocr.confidence.word') ? $r['text'] : '', $rows),
         );
-        $counts = array_map(fn($script) => preg_match_all("/\\p{{$script}}/u", $text), Language::scripts());
+        $counts = array_map(fn($script) => preg_match_all("/\\p{{$script}}/u", $text), Language::getScripts());
         arsort($counts);
         $total = preg_match_all('/\p{L}/u', $text);
         if (reset($counts) >= max(config('reading.ocr.script_letters'), $total * config('reading.ocr.script_part'))) {
@@ -201,12 +201,12 @@ final class Ocr
 
         // Among the languages in the Latin script, another one than the first needs a clear sign.
         return array_values(
-            array_diff(Language::detect($text), array_keys(Language::scripts()), [Language::fallback()]),
-        )[0] ?? Language::fallback();
+            array_diff(Language::detect($text), array_keys(Language::getScripts()), [Language::getFallback()]),
+        )[0] ?? Language::getFallback();
     }
 
     /** @return list<array<string, mixed>> */
-    private function tesseract(string $image, string $languages): array
+    private function runTesseract(string $image, string $languages): array
     {
         $process = new Process(
             [

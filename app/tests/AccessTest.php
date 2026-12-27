@@ -34,7 +34,7 @@ class AccessTest extends TestCase
 
     public function test_login(): void
     {
-        $user = $this->user();
+        $user = $this->createUser();
         $this->postJson('/api/login', ['name' => $user->name, 'password' => 'wrong'])->assertStatus(422);
         $this->postJson('/api/login', ['name' => $user->name, 'password' => 'secret-password'])->assertOk();
         $this->getJson('/api/state')->assertJsonPath('user.name', $user->name)->assertJsonCount(10, 'examples');
@@ -64,14 +64,14 @@ class AccessTest extends TestCase
         $this->assertSame([], $found);
     }
 
-    #[DataProvider('forbidden')]
+    #[DataProvider('getForbidden')]
     public function test_forbidden_sql(string $sql): void
     {
         $this->expectException(ToolError::class);
         QueryDatabase::check($sql);
     }
 
-    public static function forbidden(): array
+    public static function getForbidden(): array
     {
         return array_map(fn($s) => [$s], [
             'DELETE FROM payments',
@@ -109,7 +109,7 @@ class AccessTest extends TestCase
     public function test_the_database_account_of_the_agent_can_only_read_the_views(): void
     {
         $agent = DB::connection('agent');
-        foreach (AgentViews::names() as $view) {
+        foreach (AgentViews::getNames() as $view) {
             $agent->select("SELECT * FROM $view LIMIT 1");
         }
         foreach (
@@ -157,16 +157,16 @@ class AccessTest extends TestCase
 
     public function test_files_are_served_only_from_the_dataset(): void
     {
-        $this->actingAs($this->user());
-        $this->get('/api/documents/' . $this->document('contracts/contract_hanlan.pdf') . '/file')
+        $this->actingAs($this->createUser());
+        $this->get('/api/documents/' . $this->findDocument('contracts/contract_hanlan.pdf') . '/file')
             ->assertOk()
             ->assertHeader('Content-Type', 'application/pdf');
-        $disposition = $this->get('/api/documents/' . $this->document('emails/2025-05-19_1.eml') . '/file')
+        $disposition = $this->get('/api/documents/' . $this->findDocument('emails/2025-05-19_1.eml') . '/file')
             ->assertOk()
             ->headers->get('Content-Disposition');
         $this->assertStringStartsWith('attachment', $disposition);
         DB::table('docs.documents')
-            ->where('id', $id = $this->document('contracts/contract_hanlan.pdf'))
+            ->where('id', $id = $this->findDocument('contracts/contract_hanlan.pdf'))
             ->update(['path' => '../database/company.sql']);
         $this->get("/api/documents/$id/file")->assertNotFound();
     }
@@ -180,7 +180,7 @@ class AccessTest extends TestCase
 
     public function test_a_new_password_ends_sessions_and_keeps_the_rights(): void
     {
-        $user = $this->user(admin: true);
+        $user = $this->createUser(admin: true);
         DB::table('sessions')->insert(['id' => 'old', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
         $this->artisan('demo:user', ['name' => $user->name, '--password' => 'another-password'])->assertSuccessful();
         $this->assertDatabaseMissing('sessions', ['id' => 'old']);
@@ -202,7 +202,7 @@ class AccessTest extends TestCase
 
     public function test_wrong_filters_are_refused(): void
     {
-        $this->actingAs($this->user());
+        $this->actingAs($this->createUser());
         foreach (
             [
                 ['types' => ['secret']],
@@ -219,7 +219,7 @@ class AccessTest extends TestCase
 
     public function test_a_conversation_is_not_deleted_while_it_is_answered(): void
     {
-        $user = $this->user();
+        $user = $this->createUser();
         $id = $this->ask($user, 'Hello?')['start'][0]['conversation_id'];
         $runs = DB::table('agent_runs')->where('conversation_id', $id);
         $status = $runs->value('status');
@@ -231,7 +231,7 @@ class AccessTest extends TestCase
 
     public function test_strange_addresses_do_not_cause_errors(): void
     {
-        $this->actingAs($this->user());
+        $this->actingAs($this->createUser());
         $this->getJson('/api/documents?name[]=x&types[][]=b&language[]=en&supplier_id[]=1&date_from[]=x')->assertOk();
         $this->getJson('/api/documents?page=99999999999999999999')->assertOk();
         $this->getJson('/api/documents/99999999999999999999')->assertNotFound();
@@ -239,7 +239,7 @@ class AccessTest extends TestCase
 
     public function test_the_same_decision_can_be_saved_twice(): void
     {
-        $user = $this->user();
+        $user = $this->createUser();
         $id = DB::table('findings')->insertGetId([
             'user_id' => $user->id,
             'title' => 'x',
@@ -250,6 +250,6 @@ class AccessTest extends TestCase
         foreach ([1, 2] as $time) {
             $this->patchJson("/api/findings/$id", ['comment' => 'same'])->assertOk();
         }
-        $this->actingAs($this->user())->patchJson("/api/findings/$id", ['comment' => 'other'])->assertNotFound();
+        $this->actingAs($this->createUser())->patchJson("/api/findings/$id", ['comment' => 'other'])->assertNotFound();
     }
 }

@@ -25,20 +25,20 @@ class Search
      */
     public function find(string $query, Filters $filters, ?int $limit = null, ?string $validOn = null): Collection
     {
-        $lists = $this->keywordLists($query, $filters);
+        $lists = $this->getKeywordLists($query, $filters);
         $this->keywordsOnly = false;
         try {
-            array_unshift($lists, [config('demo.search.weights.meaning'), $this->byMeaning($query, $filters)]);
+            array_unshift($lists, [config('demo.search.weights.meaning'), $this->findByMeaning($query, $filters)]);
         } catch (Throwable $e) {
             report($e);
             $this->keywordsOnly = true;
         }
 
-        return $this->details($this->merge($lists), $limit ?? config('demo.search.results'), $validOn);
+        return $this->getDetails($this->merge($lists), $limit ?? config('demo.search.results'), $validOn);
     }
 
     /** @return list<int> */
-    public function byMeaning(string $query, Filters $filters): array
+    public function findByMeaning(string $query, Filters $filters): array
     {
         $vector = $this->embedder->embed([$query], config('demo.embeddings.search_seconds'))[0];
         $passages = DB::table(config('demo.embeddings.table') . ' as e')
@@ -50,7 +50,7 @@ class Search
         return $filters
             ->apply($passages)
             ->orderByRaw('VEC_DISTANCE_COSINE(e.embedding, UNHEX(?))', [bin2hex($vector)])
-            ->limit($this->candidates())
+            ->limit($this->getCandidateCount())
             ->pluck('c.id')
             ->all();
     }
@@ -60,10 +60,10 @@ class Search
      *
      * @return list<array{float, list<int>}> weight and passage IDs, best first
      */
-    public function keywordLists(string $query, Filters $filters): array
+    public function getKeywordLists(string $query, Filters $filters): array
     {
         $index = new FullText($filters);
-        $lists = [[config('demo.search.weights.codes'), $this->byCode($query, $index)]];
+        $lists = [[config('demo.search.weights.codes'), $this->findByCode($query, $index)]];
         foreach ($this->languages->all as $language) {
             $lists[] = [config('demo.search.weights.words'), $language->find($query, $index)];
         }
@@ -72,7 +72,7 @@ class Search
     }
 
     /** Codes such as "PO-2024-4667" are searched as a phrase. */
-    private function byCode(string $query, FullText $index): array
+    private function findByCode(string $query, FullText $index): array
     {
         preg_match_all('/[\p{L}\d]+(?:[-\/.][\p{L}\d]+)+/u', Language::normalise($query), $codes);
         $phrases = array_map(
@@ -83,7 +83,7 @@ class Search
         return $phrases ? $index->find('body', implode(' ', $phrases)) : [];
     }
 
-    private function candidates(): int
+    private function getCandidateCount(): int
     {
         return config('demo.search.candidates');
     }
@@ -106,7 +106,7 @@ class Search
     }
 
     /** @param array<int, float> $scores */
-    public function details(array $scores, int $limit, ?string $validOn): Collection
+    public function getDetails(array $scores, int $limit, ?string $validOn): Collection
     {
         $rows = DB::table('docs.chunks as c')
             ->join('docs.documents as d', 'd.id', '=', 'c.document_id')

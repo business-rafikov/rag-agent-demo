@@ -19,7 +19,7 @@ final class Layout
      * @param  bool  $scan  scans have no useful order across table cells, so whole rows are used
      * @return array{string, list<array{int, int}>, list<int>} text, place of each word in it, number of each word
      */
-    public static function text(array $words, bool $scan = false): array
+    public static function getText(array $words, bool $scan = false): array
     {
         $lines = [];
         if ($scan) {
@@ -29,7 +29,7 @@ final class Layout
         $line = [];
         foreach ($words as $word) {
             $last = end($line);
-            if ($last && !(self::sameRow($last, $word) && self::continues($line, $word))) {
+            if ($last && !(self::isSameRow($last, $word) && self::continues($line, $word))) {
                 $lines[] = $line;
                 $line = [];
             }
@@ -43,7 +43,7 @@ final class Layout
         $positions = $numbers = [];
         foreach ($lines as $line) {
             $text .= $text === '' ? '' : "\n";
-            foreach (self::cells($line) as $n => $cell) {
+            foreach (self::splitCells($line) as $n => $cell) {
                 $text .= $n ? ' | ' : '';
                 foreach ($cell as $i => $word) {
                     $text .= $i ? ' ' : '';
@@ -62,7 +62,7 @@ final class Layout
      *
      * @return list<list<array{text: string, left: float, right: float, top: float, bottom: float}>>
      */
-    public static function rows(array $words): array
+    public static function getRows(array $words): array
     {
         return array_map(
             fn($row) => array_map(
@@ -73,7 +73,7 @@ final class Layout
                     'top' => min(array_column($cell, 2)),
                     'bottom' => max(array_column($cell, 4)),
                 ],
-                self::cells($row),
+                self::splitCells($row),
             ),
             self::groupRows($words),
         );
@@ -106,7 +106,7 @@ final class Layout
         return $rows;
     }
 
-    private static function sameRow(array $a, array $b): bool
+    private static function isSameRow(array $a, array $b): bool
     {
         $overlap = min($a[4], $b[4]) - max($a[2], $b[2]);
 
@@ -130,7 +130,7 @@ final class Layout
      *
      * @return list<list<array>>
      */
-    private static function cells(array $row): array
+    private static function splitCells(array $row): array
     {
         $rtl = 0;
         foreach ($row as $word) {
@@ -150,7 +150,7 @@ final class Layout
             $cells[count($cells) - 1][] = $word;
         }
         $cells = array_map(
-            fn($cell) => array_filter($cell, fn($w) => self::isRtl($w[0])) ? self::rightToLeft($cell) : $cell,
+            fn($cell) => array_filter($cell, fn($w) => self::isRtl($w[0])) ? self::orderRightToLeft($cell) : $cell,
             $cells,
         );
 
@@ -158,7 +158,7 @@ final class Layout
     }
 
     /** Right-to-left order in which neighbouring Latin words and numbers keep their own order. */
-    private static function rightToLeft(array $cell): array
+    private static function orderRightToLeft(array $cell): array
     {
         $result = [];
         $run = [];
@@ -177,20 +177,20 @@ final class Layout
     }
 
     /** Pattern for a letter of a script that is written from right to left. Digits run from left to right there too. */
-    private static function rtlLetters(): string
+    private static function getRtlLetters(): string
     {
         static $pattern = null;
 
         return $pattern ??=
             '/(?![' .
-            implode('', Language::digits()) .
+            implode('', Language::getDigits()) .
             '])' .
-            Language::letterOf(array_filter(config('languages'), fn($l) => $l['direction'] === 'rtl')) .
+            Language::getLetterOf(array_filter(config('languages'), fn($l) => $l['direction'] === 'rtl')) .
             '/u';
     }
 
     public static function isRtl(string $text): bool
     {
-        return (bool) preg_match(self::rtlLetters(), $text);
+        return (bool) preg_match(self::getRtlLetters(), $text);
     }
 }

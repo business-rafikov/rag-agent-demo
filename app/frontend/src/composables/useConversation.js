@@ -1,5 +1,5 @@
 import { reactive, ref } from 'vue'
-import { api, ask } from '../api'
+import { sendRequest, ask } from '../api'
 import { AnswerStatus, MessageRole, StepState, StreamEvent } from '../enums'
 
 /**
@@ -16,7 +16,7 @@ export function useConversation({ onOpen, onText, onDone }) {
   let cancel
 
   async function loadList() {
-    conversations.value = await api('conversations').catch(() => conversations.value)
+    conversations.value = await sendRequest('conversations').catch(() => conversations.value)
   }
 
   function show(id, list) {
@@ -29,7 +29,7 @@ export function useConversation({ onOpen, onText, onDone }) {
   async function open(id) {
     if (running.value) return
     try {
-      const conversation = await api(`conversations/${id}`)
+      const conversation = await sendRequest(`conversations/${id}`)
       show(id, conversation.messages)
     } catch (e) {
       error.value = e
@@ -42,7 +42,7 @@ export function useConversation({ onOpen, onText, onDone }) {
 
   async function openSaved(position) {
     try {
-      const { conversation_id: id } = await api(`saved/${position}`, 'POST')
+      const { conversation_id: id } = await sendRequest(`saved/${position}`, 'POST')
       await loadList()
       await open(id)
     } catch (e) {
@@ -51,7 +51,7 @@ export function useConversation({ onOpen, onText, onDone }) {
   }
 
   async function remove(id) {
-    await api(`conversations/${id}`, 'DELETE').catch((e) => (error.value = e))
+    await sendRequest(`conversations/${id}`, 'DELETE').catch((e) => (error.value = e))
     if (current.value === id) start()
     loadList()
   }

@@ -16,12 +16,12 @@ enum DocumentFormat: string
     case Email = 'eml';
     case Xml = 'xml';
 
-    public static function ofFile(string $path): ?self
+    public static function findByFile(string $path): ?self
     {
         return self::tryFrom(strtolower(pathinfo($path, PATHINFO_EXTENSION)));
     }
 
-    public function mime(): string
+    public function getMime(): string
     {
         return match ($this) {
             self::Pdf => 'application/pdf',
