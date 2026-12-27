@@ -20,7 +20,7 @@ class FindingController extends Controller
             ->leftJoin('messages as m', 'm.id', '=', 'f.message_id')
             ->where('f.user_id', $request->user()->id)
             ->orderByDesc('f.id')
-            ->limit(config('demo.interface.findings'))
+            ->limit(config('interface.findings'))
             ->get([
                 'f.id',
                 'f.title',
@@ -48,7 +48,7 @@ class FindingController extends Controller
     {
         $values = $request->validate([
             'status' => Rule::enum(FindingStatus::class),
-            'comment' => 'nullable|string|max:' . config('demo.interface.comment_chars'),
+            'comment' => 'nullable|string|max:' . config('interface.comment_chars'),
         ]);
         $change = array_intersect_key($values, array_flip(['status', 'comment']));
         if (isset($change['status'])) {

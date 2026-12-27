@@ -19,7 +19,7 @@ final class Importer
 
     public static function getRoot(): string
     {
-        return config('demo.import.dataset') . '/documents';
+        return config('import.dataset') . '/documents';
     }
 
     private static function getType(string $path): DocumentType
@@ -33,7 +33,7 @@ final class Importer
         return [
             'path' => $path,
             'hash' => hash_file('sha256', self::getRoot() . '/' . $path),
-            'reader_version' => config('demo.import.version'),
+            'reader_version' => config('import.version'),
             'type' => self::getType($path),
             'format' => strtolower(pathinfo($path, PATHINFO_EXTENSION)),
         ];
@@ -98,7 +98,7 @@ final class Importer
             if ($fields['totals']) {
                 DB::table('docs.doc_totals')->insert($fields['totals'] + ['document_id' => $id]);
             }
-        }, attempts: config('demo.database.attempts'));
+        }, attempts: config('storage.database.attempts'));
 
         return true;
     }
@@ -110,7 +110,7 @@ final class Importer
             ->join('docs.documents as d', 'd.id', '=', 'c.document_id')
             ->where('d.path', $path)
             ->pluck('c.id');
-        DB::table(config('demo.embeddings.table'))->whereIn('chunk_id', $chunks)->delete();
+        DB::table(config('embeddings.table'))->whereIn('chunk_id', $chunks)->delete();
         DB::table('docs.documents')->where('path', $path)->delete();
     }
 
@@ -120,8 +120,8 @@ final class Importer
         DB::transaction(function () use ($path, $error): void {
             self::remove($path);
             DB::table('docs.documents')->insert(
-                self::getFileDetails($path) + ['status' => DocumentStatus::Failed, 'error' => mb_substr(mb_scrub($error), 0, config('demo.lengths.error'))],
+                self::getFileDetails($path) + ['status' => DocumentStatus::Failed, 'error' => mb_substr(mb_scrub($error), 0, config('storage.lengths.error'))],
             );
-        }, attempts: config('demo.database.attempts'));
+        }, attempts: config('storage.database.attempts'));
     }
 }

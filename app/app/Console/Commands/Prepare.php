@@ -17,7 +17,7 @@ class Prepare extends Command
 
     public function handle(): int
     {
-        $file = config('demo.import.dataset') . '/database/company.sql';
+        $file = config('import.dataset') . '/database/company.sql';
         $hash = hash_file('sha256', $file);
         if (DB::table('docs.import_state')->where('name', 'company_records')->value('value') !== $hash) {
             $this->info('Loading the company records');
@@ -36,7 +36,7 @@ class Prepare extends Command
                     'company',
                 ],
                 env: ['MYSQL_PWD' => $config['password']],
-                timeout: config('demo.dump_seconds'),
+                timeout: config('storage.dump_seconds'),
             );
             $process->setInput(fopen($file, 'r'));
             $process->mustRun();

@@ -51,7 +51,7 @@ final class StepGuard
         $bytes = $this->countBytes($step);
         // A token is at least one byte long, so the number of bytes is never too low.
         $tokens = $this->last ? $this->last['tokens'] + max(0, $bytes - $this->last['bytes']) : $bytes;
-        $output = $this->budget->calculateCost(new TextUsage(0, (int) config('demo.limits.output_tokens')));
+        $output = $this->budget->calculateCost(new TextUsage(0, (int) config('limits.output_tokens')));
         $highest = $this->budget->calculateInputCost($tokens) + $output;
         $limit = $this->connector->getLimit('cost_per_question');
         if (!$this->connector->isFree() && $this->run->cost + $highest > $limit) {
@@ -66,7 +66,7 @@ final class StepGuard
             || (!$this->connector->isFree()
                 && $this->run->cost +
                     2 * $highest +
-                    $this->budget->calculateInputCost((int) config('demo.limits.tool_result_chars')) >
+                    $this->budget->calculateInputCost((int) config('limits.tool_result_chars')) >
                     $limit);
         if ($isLast && $step->tools) {
             $step = $step->withMessages([
@@ -153,7 +153,7 @@ final class StepGuard
             null,
             [],
             (microtime(true) - $start) * 1000,
-            mb_substr(class_basename($e) . ': ' . $e->getMessage(), 0, config('demo.lengths.error')),
+            mb_substr(class_basename($e) . ': ' . $e->getMessage(), 0, config('storage.lengths.error')),
         );
         report($e);
 
@@ -161,8 +161,8 @@ final class StepGuard
             !($e instanceof InvalidApiKeyException)
             && !($e instanceof InsufficientCreditsException)
             && ($status === null || intdiv($status, 100) === 5 || $status === Response::HTTP_TOO_MANY_REQUESTS);
-        if ($canRepeat && $attempt < config('demo.limits.retries')) {
-            Sleep::for(config('demo.ai.retry_wait'))->seconds();
+        if ($canRepeat && $attempt < config('limits.retries')) {
+            Sleep::for(config('connector.retry_wait'))->seconds();
 
             return;
         }
@@ -181,7 +181,7 @@ final class StepGuard
     private function countBytes(PendingStep $step): int
     {
         ['call' => $forCall, 'tool' => $forTool, 'message' => $forMessage, 'tool_call' => $forToolCall] = config(
-            'demo.ai.overhead',
+            'connector.overhead',
         );
         $tools = 0;
         foreach ($step->tools as $tool) {

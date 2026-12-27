@@ -15,10 +15,10 @@ final class SavedEmbeddings
     /** @return array<string, string> hash => vector */
     public function load(): array
     {
-        if ($this->getModel() !== config('demo.embeddings.model')) {
+        if ($this->getModel() !== config('embeddings.model')) {
             return [];
         }
-        $size = 32 + 4 * config('demo.embeddings.dimensions');
+        $size = 32 + 4 * config('embeddings.dimensions');
         $result = [];
         foreach (File::glob($this->getDirectory() . '/part-*.gz') as $file) {
             foreach (str_split((string) gzdecode(File::get($file)), $size) as $record) {
@@ -46,10 +46,10 @@ final class SavedEmbeddings
         foreach ($vectors as $hash => $vector) {
             $buffer .= hex2bin($hash) . $vector;
             $count++;
-            strlen($buffer) >= config('demo.embeddings.part_bytes') && $write();
+            strlen($buffer) >= config('embeddings.part_bytes') && $write();
         }
         $buffer !== '' && $write();
-        File::put($this->getDirectory() . '/model.txt', config('demo.embeddings.model') . "\n");
+        File::put($this->getDirectory() . '/model.txt', config('embeddings.model') . "\n");
 
         return $count;
     }
@@ -63,6 +63,6 @@ final class SavedEmbeddings
 
     private function getDirectory(): string
     {
-        return config('demo.embeddings.path');
+        return config('embeddings.path');
     }
 }

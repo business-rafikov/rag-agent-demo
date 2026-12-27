@@ -35,7 +35,7 @@ class SessionController extends Controller
                 'problem' => $problem,
                 'simulated' => $connector->isSimulated(),
                 'local' => $connector->isLocal(),
-                'question_chars' => config('demo.limits.question_chars'),
+                'question_chars' => config('limits.question_chars'),
             ],
             'documents' => [
                 'ready' => $ready,
@@ -60,7 +60,7 @@ class SessionController extends Controller
         return [
             'company' => config('company.name'),
             'currency' => config('company.currency'),
-            'comment_chars' => config('demo.interface.comment_chars'),
+            'comment_chars' => config('interface.comment_chars'),
             'languages' => Language::getNames(),
             'directions' => Language::getAll('direction'),
             'document_types' => DocumentType::getChoices(),
@@ -76,8 +76,8 @@ class SessionController extends Controller
     public function login(Request $request): array
     {
         $values = $request->validate([
-            'name' => 'required|string|max:' . config('demo.lengths.user_name'),
-            'password' => 'required|string|max:' . config('demo.password.longest'),
+            'name' => 'required|string|max:' . config('storage.lengths.user_name'),
+            'password' => 'required|string|max:' . config('interface.password.longest'),
         ]);
         if (!Auth::attempt($values)) {
             abort(422, 'The name or the password is wrong.');

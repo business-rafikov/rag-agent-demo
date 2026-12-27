@@ -42,7 +42,7 @@ final class Budget
     /** Reservations left open by a crash count as spent. */
     public function closeStale(): void
     {
-        $limit = now()->subMinutes(config('demo.limits.stale_minutes'));
+        $limit = now()->subMinutes(config('limits.stale_minutes'));
         foreach (
             DB::table('budget_reservations')
                 ->where('status', ReservationStatus::Open)
@@ -97,7 +97,7 @@ final class Budget
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
-        }, attempts: config('demo.database.attempts'));
+        }, attempts: config('storage.database.attempts'));
     }
 
     /** Replaces the reserved amount by the real cost. */
@@ -138,7 +138,7 @@ final class Budget
             DB::table('budget_reservations')
                 ->where('id', $id)
                 ->update(['status' => $status, 'actual' => $spent, 'updated_at' => now()]);
-        }, attempts: config('demo.database.attempts'));
+        }, attempts: config('storage.database.attempts'));
     }
 
     /** @return array{day: array{spent: float, limit: float}, month: array{spent: float, limit: float}} reserved amounts count as spent */

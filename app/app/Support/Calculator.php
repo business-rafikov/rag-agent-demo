@@ -35,12 +35,12 @@ final class Calculator
         }
 
         // Removes the tiny errors of binary numbers, such as 0.30000000000000004.
-        return round($value, config('demo.calculator.decimals')) + 0.0;
+        return round($value, config('tools.calculator.decimals')) + 0.0;
     }
 
     private function calculateSum(): float
     {
-        if (++$this->depth > config('demo.calculator.depth')) {
+        if (++$this->depth > config('tools.calculator.depth')) {
             throw new InvalidArgumentException('Too many brackets.');
         }
         $value = $this->calculateProduct();

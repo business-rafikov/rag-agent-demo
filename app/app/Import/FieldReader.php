@@ -35,7 +35,7 @@ final class FieldReader
             default => $this->readAgreement($content, $type, $firstLine, $path),
         };
         $document = $found['document'] + [
-            'title' => mb_substr($content->title ?? $firstLine, 0, config('demo.lengths.title')),
+            'title' => mb_substr($content->title ?? $firstLine, 0, config('storage.lengths.title')),
             'doc_number' => null,
             'doc_date' => null,
             'valid_from' => null,
@@ -154,7 +154,7 @@ final class FieldReader
     /** Files can contain texts that are longer than their column in the database. */
     private function cut(?string $value, string $length): ?string
     {
-        return $value === null ? null : mb_substr($value, 0, config("demo.lengths.$length"));
+        return $value === null ? null : mb_substr($value, 0, config("storage.lengths.$length"));
     }
 
     /** @param array<string, mixed> $fields */

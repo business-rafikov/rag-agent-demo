@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * How the import recognises text, tables and values. These numbers were measured on the sample; they are not in .env,
- * because every change needs a new import (increase import.version in demo.php) and a new check: evaluation/README.md.
+ * because every change needs a new import (increase "version" in import.php) and a new check: evaluation/README.md.
  */
 return [
     // Length of a passage in characters

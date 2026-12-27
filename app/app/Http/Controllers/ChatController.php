@@ -28,7 +28,7 @@ class ChatController extends Controller
         return DB::table('conversations')
             ->where('user_id', $request->user()->id)
             ->orderByDesc('updated_at')
-            ->limit(config('demo.interface.conversations'))
+            ->limit(config('interface.conversations'))
             ->get(['id', 'title', 'updated_at'])
             ->all();
     }
@@ -112,7 +112,7 @@ class ChatController extends Controller
                     $mayRecord,
                 );
                 $message = self::getMessage($id);
-                foreach (mb_str_split($message['content'], config('demo.interface.stream_chars')) as $part) {
+                foreach (mb_str_split($message['content'], config('interface.stream_chars')) as $part) {
                     self::send(StreamEvent::Text, ['text' => $part]);
                 }
                 self::send(StreamEvent::Done, ['message' => $message]);
@@ -179,7 +179,7 @@ class ChatController extends Controller
                                     array_slice(
                                         json_decode($s->documents ?? '[]'),
                                         0,
-                                        config('demo.interface.step_documents'),
+                                        config('interface.step_documents'),
                                     ),
                                 )
                                 ->get(['id', 'path'])

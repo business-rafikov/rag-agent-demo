@@ -28,20 +28,20 @@ class Search
         $lists = $this->getKeywordLists($query, $filters);
         $this->keywordsOnly = false;
         try {
-            array_unshift($lists, [config('demo.search.weights.meaning'), $this->findByMeaning($query, $filters)]);
+            array_unshift($lists, [config('search.weights.meaning'), $this->findByMeaning($query, $filters)]);
         } catch (Throwable $e) {
             report($e);
             $this->keywordsOnly = true;
         }
 
-        return $this->getDetails($this->merge($lists), $limit ?? config('demo.search.results'), $validOn);
+        return $this->getDetails($this->merge($lists), $limit ?? config('search.results'), $validOn);
     }
 
     /** @return list<int> */
     public function findByMeaning(string $query, Filters $filters): array
     {
-        $vector = $this->embedder->embed([$query], config('demo.embeddings.search_seconds'))[0];
-        $passages = DB::table(config('demo.embeddings.table') . ' as e')
+        $vector = $this->embedder->embed([$query], config('embeddings.search_seconds'))[0];
+        $passages = DB::table(config('embeddings.table') . ' as e')
             ->join('docs.chunks as c', 'c.id', '=', 'e.chunk_id')
             ->join('docs.documents as d', 'd.id', '=', 'c.document_id');
 
@@ -63,9 +63,9 @@ class Search
     public function getKeywordLists(string $query, Filters $filters): array
     {
         $index = new FullText($filters);
-        $lists = [[config('demo.search.weights.codes'), $this->findByCode($query, $index)]];
+        $lists = [[config('search.weights.codes'), $this->findByCode($query, $index)]];
         foreach ($this->languages->all as $language) {
-            $lists[] = [config('demo.search.weights.words'), $language->find($query, $index)];
+            $lists[] = [config('search.weights.words'), $language->find($query, $index)];
         }
 
         return $lists;
@@ -85,7 +85,7 @@ class Search
 
     private function getCandidateCount(): int
     {
-        return config('demo.search.candidates');
+        return config('search.candidates');
     }
 
     /**
@@ -97,7 +97,7 @@ class Search
         $scores = [];
         foreach ($lists as [$weight, $ids]) {
             foreach ($ids as $rank => $id) {
-                $scores[$id] = ($scores[$id] ?? 0) + $weight / (config('demo.search.rank_constant') + $rank + 1);
+                $scores[$id] = ($scores[$id] ?? 0) + $weight / (config('search.rank_constant') + $rank + 1);
             }
         }
         arsort($scores);
@@ -111,7 +111,7 @@ class Search
         $rows = DB::table('docs.chunks as c')
             ->join('docs.documents as d', 'd.id', '=', 'c.document_id')
             ->leftJoin('company.suppliers as s', 's.id', '=', 'd.supplier_id')
-            ->whereIn('c.id', array_slice(array_keys($scores), 0, config('demo.search.merged')))
+            ->whereIn('c.id', array_slice(array_keys($scores), 0, config('search.merged')))
             ->get([
                 'c.id',
                 'c.document_id',
@@ -138,7 +138,7 @@ class Search
             $row->notes = [];
             if ($row->is_draft) {
                 $row->notes[] = 'draft, not signed';
-                $row->score *= config('demo.search.doubtful');
+                $row->score *= config('search.doubtful');
             }
             if (
                 $validOn
@@ -146,7 +146,7 @@ class Search
                 && ($row->valid_from > $validOn || ($row->valid_to && $row->valid_to < $validOn))
             ) {
                 $row->notes[] = "not valid on $validOn";
-                $row->score *= config('demo.search.doubtful');
+                $row->score *= config('search.doubtful');
             }
             if ($row->ocr_confidence !== null) {
                 $row->notes[] = "scan, text recognised with {$row->ocr_confidence}% confidence";
@@ -177,7 +177,7 @@ class Search
                     fn($q) => $q->where('supplier_id', $row->supplier_id),
                     fn($q) => $q->where('title', $row->title),
                 )
-                ->limit(config('demo.search.versions'))
+                ->limit(config('search.versions'))
                 ->get(['id', 'path', 'valid_from']);
             foreach ($others as $other) {
                 $row->notes[] =

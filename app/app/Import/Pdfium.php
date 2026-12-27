@@ -79,7 +79,7 @@ final class Pdfium
 
     public function __construct(string $file)
     {
-        $this->lib = FFI::cdef(self::HEADER, config('demo.import.pdfium'));
+        $this->lib = FFI::cdef(self::HEADER, config('import.pdfium'));
         $this->lib->FPDF_InitLibrary();
         $document = $this->lib->FPDF_LoadDocument($file, null);
         if ($document === null || FFI::isNull($document)) {

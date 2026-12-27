@@ -83,10 +83,10 @@ class ConfigurationTest extends TestCase
     {
         $connector = new Connector();
         config([
-            'demo.ai.provider' => 'example',
-            'demo.ai.key' => '',
-            'demo.ai.model' => 'm',
-            'demo.ai.base_url' => '',
+            'connector.provider' => 'example',
+            'connector.key' => '',
+            'connector.model' => 'm',
+            'connector.base_url' => '',
         ]);
         $this->assertSame('AI_PROVIDER has an unknown value.', $connector->findProblem());
         config([
@@ -99,7 +99,7 @@ class ConfigurationTest extends TestCase
                 ] + config('providers.anthropic'),
         ]);
         $this->assertSame('No key for the AI system is set.', $connector->findProblem());
-        config(['demo.ai.key' => 'k']);
+        config(['connector.key' => 'k']);
         $this->assertNull($connector->findProblem());
         $connector->register();
         $this->assertSame(

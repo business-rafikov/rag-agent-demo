@@ -129,7 +129,7 @@ class Simulator
             return '<not_found/>';
         }
         $text = "These passages fit the question best:\n";
-        foreach (array_slice($passages, 0, config('demo.simulator.passages')) as $p) {
+        foreach (array_slice($passages, 0, config('connector.simulator.passages')) as $p) {
             $text .= "\n- {$p['file']}: " . $this->createCitation($p['passage_id'], $this->getFirstLine($p['text']));
         }
 
@@ -198,9 +198,9 @@ class Simulator
 
     private function getFirstLine(string $text): string
     {
-        $lines = array_filter(array_map(trim(...), explode("\n", $text)), fn($l) => mb_strlen($l) >= config('demo.simulator.quote_min'));
+        $lines = array_filter(array_map(trim(...), explode("\n", $text)), fn($l) => mb_strlen($l) >= config('connector.simulator.quote_min'));
 
-        return mb_substr(array_values($lines)[0] ?? trim($text), 0, config('demo.simulator.quote_max'));
+        return mb_substr(array_values($lines)[0] ?? trim($text), 0, config('connector.simulator.quote_max'));
     }
 
     private function createCitation(int $id, string $quote): string

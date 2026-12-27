@@ -64,7 +64,7 @@ final class ComparedDocuments
             DB::table('docs.documents')
                 ->whereIn('type', DocumentType::getInvoices())
                 ->where('doc_number', $number)
-                ->limit(config('demo.tools.compare_same_number'))
+                ->limit(config('tools.compare_same_number'))
                 ->pluck('id'),
         );
     }

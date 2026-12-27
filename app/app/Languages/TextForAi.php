@@ -31,8 +31,8 @@ final class TextForAi
             $words = array_values(Language::getAll('text_for_ai'));
             $names = implode('|', array_column($words, 'names'));
             $orders = implode('|', array_column($words, 'orders'));
-            $near = config('demo.text_for_ai.distance');
-            $rest = config('demo.text_for_ai.shown');
+            $near = config('import.text_for_ai.distance');
+            $rest = config('import.text_for_ai.shown');
             self::$pattern = Text::clean("/(?:(?:$names).{0,$near}?(?:$orders)|(?:$orders).{0,$near}?(?:$names)).{0,$rest}/isu");
         }
 
