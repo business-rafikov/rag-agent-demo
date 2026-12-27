@@ -7,7 +7,7 @@ namespace Tests;
 use App\Ai\Connector;
 use App\Company\AgentViews;
 use App\Enums\FormLabel;
-use App\Enums\TableColumn;
+use App\Enums\ProductTableColumn;
 use App\Languages\Keywords\KeywordSearch;
 use App\Languages\Keywords\KeywordSearches;
 use App\Languages\Keywords\SpacelessPieces;
@@ -128,6 +128,6 @@ class ConfigurationTest extends TestCase
     public function test_the_words_on_forms_fit_the_enums(): void
     {
         $this->assertSame(FormLabel::getValues(), array_keys(config('forms.labels')));
-        $this->assertSame(TableColumn::getValues(), array_keys(config('forms.columns')));
+        $this->assertSame(ProductTableColumn::getValues(), array_keys(config('forms.columns')));
     }
 }

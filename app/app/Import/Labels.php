@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Import;
 
 use App\Enums\FormLabel;
-use App\Enums\TableColumn;
+use App\Enums\ProductTableColumn;
 use App\Languages\Language;
 use App\Support\Text;
 
@@ -38,9 +38,9 @@ final class Labels
         );
     }
 
-    public function findColumn(string $text, bool $scan): ?TableColumn
+    public function findColumn(string $text, bool $scan): ?ProductTableColumn
     {
-        return TableColumn::tryFrom((string) $this->findMeaning($text, $scan, $this->columns));
+        return ProductTableColumn::tryFrom((string) $this->findMeaning($text, $scan, $this->columns));
     }
 
     /**
