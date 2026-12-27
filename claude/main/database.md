@@ -54,7 +54,7 @@ Employees:
 - `doc_parties`: people and companies named in a document, with their role.
 - `doc_lines`: products, quantities and prices read from a document.
 - `doc_totals`: totals, order number, delivery note number and service period read from a document.
-- `import_state`: small notes of the import, such as the number of files and the hash of the company records.
+- `import_state`: small notes of the import, such as the number of files, how many are still to be read, and the hash of the company records.
 
 Every row in `doc_parties`, `doc_lines` and `doc_totals` also stores the source page, the method (code or OCR) and whether the value is uncertain (`is_uncertain`).
 

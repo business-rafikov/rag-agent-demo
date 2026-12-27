@@ -157,8 +157,14 @@ class SpendingTest extends TestCase
 
     public function test_an_unknown_result_stays_charged_and_retries_are_limited(): void
     {
-        $before = $this->getSpent();
         Http::fake(fn() => throw new ConnectionException('timeout'));
+        // The first call may have been charged. With the usual limit there is no money for a second one.
+        $before = $this->getSpent();
+        $message = $this->ask($this->createUser(), 'Hello?')['done'][0]['message'];
+        $this->assertSame('failed', $message['status']);
+        $this->assertLessThanOrEqual((float) config('limits.cost_per_question'), $this->getSpent() - $before);
+        config(['limits.cost_per_question' => 1]);
+        $before = $this->getSpent();
         $message = $this->ask($this->createUser(), 'Hello?')['done'][0]['message'];
         $this->assertSame('failed', $message['status']);
         $rows = DB::table('budget_reservations')->orderByDesc('id')->limit(2)->get();

@@ -30,6 +30,7 @@ return [
         'tax_number' => 40,
         'version' => 20,
         'user_name' => 60,
+        'record_table' => 40,
     ],
 
     // Longest time for a backup or for loading the records of the company

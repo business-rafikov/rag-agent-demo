@@ -16,6 +16,7 @@ Status: built and covered by automated tests (`app/tests`), except the settings 
 | `AI_MONTHLY_BUDGET_USD` | 30 | Financial limit, whole system |
 | `AI_MAX_QUESTION_CHARS` | 1000 | |
 | `AI_MAX_OUTPUT_TOKENS` | 8000 | Per AI call, thinking included |
+| `AI_MIN_OUTPUT_TOKENS` | 1500 | Smallest size of the last answer. If the money for the question allows less, no answer is given |
 | `AI_MAX_STEPS` | 12 | AI calls per question |
 | `AI_MAX_TOOL_RESULT_CHARS` | 12000 | |
 | `AI_MAX_CONVERSATION_QUESTIONS` | 10 | |
@@ -34,6 +35,7 @@ Status: built and covered by automated tests (`app/tests`), except the settings 
 A local model costs $0, so the financial limits never trigger; the other limits still apply.
 
 - Before each call, the maximum cost is reserved in one locked database transaction: input bound by byte count at the cache-write price, plus full output. The real cost replaces it afterwards. A reservation whose call result is unknown stays charged; after `AI_STALE_MINUTES` (120) it counts as real cost.
+- A failed call is repeated only if the limit for the question allows the highest cost once more, because the failed call may have been charged. With the default model this means: no second try after a timeout, but one after "too many requests", which costs nothing.
 - Request limits are checked before anything else happens. A question over the limit is rejected without an AI call or cost, and the user sees when to try again.
 - `AI_ENABLED=false` stops all agent and embedding calls. Saved answers to the 10 example questions still work.
 - Import, embedding and tests are command-line only, with no web route.
@@ -101,3 +103,13 @@ What remains possible: the topic is judged by an AI model, so it can be wrong in
 ## Audits
 
 Code and security were checked in repeated rounds before stage 7: own review of every file, PHPStan, Pint, ESLint, `composer audit`, `npm audit`, a search for keys in the whole git history, and hostile requests against the running app. Found and fixed, among others: `/up` was public, wrong filter values caused server errors, an XML file in UTF-16 could hide a document type definition, the administrator right could be set together with other user fields. This was not an external audit.
+
+Repeated on 2026-12-27: `app/app`, the frontend, settings, Docker files and documents were read again; known faults of dependencies, keys in the git history, forbidden SQL, very long answers and a manipulated backup were tested. Problems of security and cost, all fixed:
+
+| Problem | Effect |
+|---|---|
+| The forecast of cost assumed the worst case twice | With the default paid model every first step counted as the last one, so the agent could not search at all. Not noticed, because only free and very cheap models had been used |
+| A repeated call was not checked against the limit for the question | After a timeout one question could cost more than `AI_MAX_COST_PER_QUESTION_USD`; the daily and monthly budgets were never exceeded |
+| A quote of many thousand characters broke the check of sources | The whole answer was lost |
+| A manipulated backup file could start programs in the container `worker` | Now refused by the sandbox of the MariaDB program |
+| Two base images had no exact version | A build could change unnoticed |

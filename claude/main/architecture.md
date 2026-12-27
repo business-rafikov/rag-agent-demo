@@ -79,7 +79,7 @@ Exact dependency versions are fixed by lock files.
 
 1. Apply metadata filters in SQL.
 2. Vector search and keyword search, each top 30.
-3. Merge by reciprocal rank fusion. Meaning has weight 2, codes such as order numbers 3, each keyword list 1. Then prefer the version valid on the relevant date and flag drafts and other versions.
+3. Merge by reciprocal rank fusion. Codes such as order numbers have weight 3, meaning and each keyword list 1. Then prefer the version valid on the relevant date and flag drafts and other versions.
 
 - Vector search compares the question with every passage (about 17 ms for 5,700 passages) and uses no vector index. Reason and measurements: [../decisions/001-database.md](../decisions/001-database.md).
 - Keyword search in Asian spaceless languages (Chinese, Khmer) uses Mroonga, Amharic uses our own preparation, all others the Snowball library: [../features/language-search.md](../features/language-search.md).

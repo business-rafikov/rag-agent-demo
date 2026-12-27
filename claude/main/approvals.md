@@ -2,6 +2,10 @@
 
 | Date | Approved by owner |
 |---|---|
+| 2026-12-27 | Audits of security, quality and documents, repeated until nothing is found, with all fixes: [security.md](security.md#audits) |
+| 2026-12-27 | MUST rules in [coding.md](coding.md#names-of-booleans): names of boolean columns and variables. The whole project was renamed |
+| 2026-12-27 | The term "agent" instead of "assistant" everywhere |
+| 2026-12-27 | Amounts in words for all languages; settings split into one file per topic and one per language |
 | 2026-12-27 | Snowball library for word endings in all languages it knows: [language-search.md](../features/language-search.md#languages-with-spaces-between-words-snowball) |
 | 2026-12-27 | MUST rule in [coding.md](coding.md#names-of-methods-and-functions): names of methods begin with a verb. The whole project was renamed |
 | 2026-12-27 | New rule in [coding.md](coding.md#broken-results): no processing of broken results |

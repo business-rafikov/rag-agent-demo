@@ -58,13 +58,17 @@ class Import extends Command
             ),
         );
         $this->saveState('documents_total', count($files));
+        // An import that was interrupted after its last file has still to connect the products.
+        $isUnfinished = $todo || DB::table('docs.import_state')->where('name', 'documents_left')->value('value') > 0;
+        $this->saveState('documents_left', count($todo) ?: (int) $isUnfinished);
         $this->info(count($files) . ' documents, ' . count($todo) . ' to read');
 
         $failed = $this->readAll($todo, $importer);
         $this->saveState('documents_read_with_records', (string) $records);
-        if ($todo) {
+        if ($isUnfinished) {
             $this->info(new ProductLinker()->linkProducts() . ' product lines connected');
         }
+        $this->saveState('documents_left', 0);
         $index->refreshRules();
         $changes = $languages->synchronise();
         $this->info(
@@ -117,6 +121,8 @@ class Import extends Command
                 }
                 unset($running[$path]);
                 $failed += (int) $this->isFailed($path, $process, $error, $importer);
+                // The last one is ready only when the products are connected.
+                $this->saveState('documents_left', count($todo) + count($running) ?: 1);
                 if (++$done % config('import.progress_files') === 0) {
                     $this->line("$done files read");
                 }

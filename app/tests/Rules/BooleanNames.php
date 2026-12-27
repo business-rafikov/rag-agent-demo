@@ -62,10 +62,10 @@ final class BooleanNames implements Rule
         };
     }
 
-    /** Keys in capital letters are names of environment variables. A setting such as "agent.is_on" counts by its last part. */
+    /** Environment variables (in capital letters) and options of commands ("--admin") have their own style. A setting such as "agent.is_on" counts by its last part. */
     private static function findKey(?Expr $key): ?string
     {
-        return $key instanceof String_ && $key->value !== strtoupper($key->value)
+        return $key instanceof String_ && $key->value !== strtoupper($key->value) && !str_starts_with($key->value, '-')
             ? array_last(explode('.', $key->value))
             : null;
     }

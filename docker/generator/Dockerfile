@@ -16,6 +16,6 @@ RUN --mount=type=secret,id=proxy_ca,required=false set -eux; \
     docker-php-ext-install -j"$(nproc)" gd intl pdo_mysql zip; \
     rm -rf /var/lib/apt/lists/*
 
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2.11.4 /usr/bin/composer /usr/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1 HOME=/tmp
 WORKDIR /project

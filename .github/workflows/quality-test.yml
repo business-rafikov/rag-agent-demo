@@ -94,7 +94,7 @@ jobs:
             json_encode(mb_substr(json_decode($s->input)->reply ?? "", -40), JSON_UNESCAPED_UNICODE), "\n"; } echo "\n";'
           # The tables that the AI model was told about
           docker compose exec -T app php -r 'require "vendor/autoload.php"; (require "bootstrap/app.php")
-            ->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Company\AgentViews::description();'
+            ->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Company\AgentViews::getDescription();'
 
       - name: Show the answers
         if: always()

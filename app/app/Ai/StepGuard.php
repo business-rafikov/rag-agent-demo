@@ -19,7 +19,6 @@ use Laravel\Ai\Gateway\StepResponse;
 use Laravel\Ai\Gateway\StepResult;
 use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\PendingStep;
-use Laravel\Ai\Responses\Data\TextUsage;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -27,8 +26,12 @@ use Throwable;
 /** Runs before and after every AI call: off switch, budget, retries, log. No AI call can go around it. */
 final class StepGuard
 {
-    /** Real size of the last call in tokens, and the size in bytes it had. */
+    private const string LAST_STEP = 'This is the last step. Do not call a tool. Answer now with the evidence you have, in the format described.';
+
+    /** @var array{instructions: ?string, tokens: int, bytes: int}|null real size of the last call in tokens, and its size in bytes */
     private ?array $last = null;
+
+    private float $lastCost = 0.0;
 
     public function __construct(
         private Run $run,
@@ -49,38 +52,62 @@ final class StepGuard
             throw new RunStopped(AnswerStatus::Incomplete, 'The question was cancelled.');
         }
         $bytes = $this->countBytes($step);
+        // Another agent, such as the check of the topic, has other instructions. Its size says nothing about this call.
+        $last = $this->last && $this->last['instructions'] === $step->instructions ? $this->last : null;
+        $growth = $last ? max(0, $bytes - $last['bytes']) : 0;
         // A token is at least one byte long, so the number of bytes is never too low.
-        $tokens = $this->last ? $this->last['tokens'] + max(0, $bytes - $this->last['bytes']) : $bytes;
-        $output = $this->budget->calculateCost(new TextUsage(0, (int) config('limits.output_tokens')));
-        $highest = $this->budget->calculateInputCost($tokens) + $output;
-        $limit = $this->connector->getLimit('cost_per_question');
-        if (!$this->connector->isFree() && $this->run->cost + $highest > $limit) {
+        $input = $this->budget->calculateInputCost($last ? $last['tokens'] + $growth : $bytes);
+        $output = $this->budget->calculateOutputCost((int) config('limits.output_tokens'));
+        $isLast = $step->isFinalStep || !$this->hasMoneyForNextStep($input + $output, $growth);
+        if ($isLast && $step->tools) {
+            $step = $this->announceLastStep($step);
+        }
+        $highest = $input + $output;
+        $left = $this->connector->getLimit('cost_per_question') - $this->run->cost;
+        if (!$this->connector->isFree() && $highest > $left) {
+            $step = $step->withMaxTokens($this->getAffordableTokens($left - $input));
+            $highest = $left;
+        }
+        $this->run->steps++;
+
+        return $this->call($step, $next, $highest, $bytes);
+    }
+
+    /**
+     * A forecast: this step costs about as much as the one before, and the next one can cost the most possible.
+     *
+     * @param  float  $highest  highest possible cost of this step
+     * @param  int  $growth  bytes added since the step before; the next step can add as much again
+     */
+    private function hasMoneyForNextStep(float $highest, int $growth): bool
+    {
+        $results = $this->budget->calculateInputCost(max((int) config('limits.tool_result_chars'), $growth));
+
+        return $this->connector->isFree()
+            || $this->run->cost + $this->lastCost + $highest + $results <= $this->connector->getLimit('cost_per_question');
+    }
+
+    /** No tool can be used in the last step. The answer must be given with what was found. */
+    private function announceLastStep(PendingStep $step): PendingStep
+    {
+        $step = $step->withMessages([...$step->messages, new UserMessage(self::LAST_STEP)]);
+
+        // The list of tools is kept where possible, because the model needs it to understand the earlier steps.
+        return $this->connector->canForbidTools() ? $step->withToolChoice('none') : $step->withTools([]);
+    }
+
+    /** A shorter answer is better than none after the searches were paid for. */
+    private function getAffordableTokens(float $money): int
+    {
+        $tokens = (int) floor($money / $this->budget->calculateOutputCost(1));
+        if ($tokens < config('limits.short_output_tokens')) {
             throw new RunStopped(
                 AnswerStatus::Incomplete,
                 'The cost limit for one question was reached. The answer is incomplete.',
             );
         }
-        // If the money would not be enough for one more step after this one, the answer must be given now.
-        $isLast =
-            $step->isFinalStep
-            || (!$this->connector->isFree()
-                && $this->run->cost +
-                    2 * $highest +
-                    $this->budget->calculateInputCost((int) config('limits.tool_result_chars')) >
-                    $limit);
-        if ($isLast && $step->tools) {
-            $step = $step->withMessages([
-                ...$step->messages,
-                new UserMessage(
-                    'This is the last step. Do not call a tool. Answer now with the evidence you have, in the format described.',
-                ),
-            ]);
-            // The list of tools is kept where possible, because the model needs it to understand the earlier steps.
-            $step = $this->connector->canForbidTools() ? $step->withToolChoice('none') : $step->withTools([]);
-        }
-        $this->run->steps++;
 
-        return $this->call($step, $next, $highest, $bytes);
+        return $tokens;
     }
 
     private function call(PendingStep $step, Closure $next, float $highest, int $bytes): StepResult
@@ -97,25 +124,26 @@ final class StepGuard
                     throw new RuntimeException('The AI system gave no reply');
                 }
             } catch (Throwable $e) {
-                $this->handleFailure($e, $reservation, $start, $attempt);
+                $this->handleFailure($e, $reservation, $start, $attempt, $highest);
 
                 continue;
             }
-            $this->saveSuccess($response, $reservation, $start, $bytes);
+            $this->saveSuccess($response, $reservation, $start);
+            if ($response->usage->inputTokens > 0) {
+                $this->last = ['instructions' => $step->instructions, 'tokens' => $response->usage->inputTokens, 'bytes' => $bytes];
+            }
 
             return $result;
         }
     }
 
-    private function saveSuccess(StepResponse $response, int $reservation, float $start, int $bytes): void
+    private function saveSuccess(StepResponse $response, int $reservation, float $start): void
     {
         $usage = $response->usage;
         $cost = $this->budget->calculateCost($usage);
         $this->budget->settle($reservation, $cost);
         $this->run->cost += $cost;
-        if ($usage->inputTokens > 0) {
-            $this->last = ['tokens' => $usage->inputTokens, 'bytes' => $bytes];
-        }
+        $this->lastCost = $cost;
         $calls = implode(', ', array_map(fn($c) => $c->name, $response->toolCalls));
         // The unchecked reply is kept for the admin page.
         $this->run->saveStep(
@@ -134,7 +162,7 @@ final class StepGuard
     }
 
     /** Returns if the call can be repeated, otherwise ends the run. */
-    private function handleFailure(Throwable $e, int $reservation, float $start, int $attempt): void
+    private function handleFailure(Throwable $e, int $reservation, float $start, int $attempt, float $highest): void
     {
         $status = $e instanceof RequestException ? $e->response->status() : null;
         $isRejected =
@@ -157,8 +185,10 @@ final class StepGuard
         );
         report($e);
 
+        // A call with an unknown result may have been charged, so there can be too little money for another one.
         $canRepeat =
-            !($e instanceof InvalidApiKeyException)
+            ($this->connector->isFree() || $this->run->cost + $highest <= $this->connector->getLimit('cost_per_question') + 1e-9)
+            && !($e instanceof InvalidApiKeyException)
             && !($e instanceof InsufficientCreditsException)
             && ($status === null || intdiv($status, 100) === 5 || $status === Response::HTTP_TOO_MANY_REQUESTS);
         if ($canRepeat && $attempt < config('limits.retries')) {
@@ -200,6 +230,7 @@ final class StepGuard
             $messages += strlen((string) json_encode($message->replayBlocks ?? []));
         }
 
-        return $forCall + strlen((string) $step->instructions) + $tools + $messages;
+        // The announcement of the last step can still be added.
+        return $forCall + strlen((string) $step->instructions) + $tools + $messages + strlen(self::LAST_STEP);
     }
 }

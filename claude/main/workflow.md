@@ -45,11 +45,17 @@ docker compose exec app php artisan demo:user anna --admin
 3. It stores the document's details and the text of each page with word positions.
 4. It splits the text into passages, such as a clause, a table or an email.
 5. It copies parties, products, quantities, prices and totals into database tables and marks uncertain values.
-6. It gets the embedding of each passage: from `embeddings/` if saved there, otherwise from `models`.
-7. It saves everything belonging to the file in one database transaction. If something fails, nothing of this file is stored.
-8. After that it fills the search table for Chinese and Khmer, because Mroonga cannot take part in a transaction: [../features/language-search.md](../features/language-search.md).
+6. It saves everything belonging to the file in one database transaction. If something fails, nothing of this file is stored.
+
+After all files:
+
+7. It connects the product lines of the documents with the products of the company.
+8. It fills the search table for Chinese and Khmer, because Mroonga cannot take part in a transaction: [../features/language-search.md](../features/language-search.md).
+9. It gets the embedding of each new passage: from `embeddings/` if saved there, otherwise from `models`.
 
 A damaged file is marked as failed with its error, and the import continues with the next one. If the import is interrupted, the next start continues with the files that are missing.
+
+Until the products are connected, the page shows a warning that answers can be incomplete, also when documents are read again after an update.
 
 ## 4. Login
 
@@ -106,7 +112,7 @@ If the evidence is missing, the answer is "not found in the available documents"
 ## 8. When something does not work
 
 - **Budget used up, AI switched off or no key:** no AI calls. The user sees a clear message and can open the saved answers to the example questions.
-- **AI system slow or unavailable:** one retry, then a message. If it is unknown whether a call was charged, the reserved cost stays counted.
+- **AI system slow or unavailable:** one retry if the limit for the question allows it, then a message. If it is unknown whether a call was charged, the reserved cost stays counted.
 - **Agent repeats itself or reaches the step limit:** `app` stops the run and says that the answer is incomplete.
 - **`models` unavailable:** search uses keywords only, and the user is told so.
 - **`db` unavailable:** the app shows an error page. Nothing works without it.

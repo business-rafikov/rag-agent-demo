@@ -57,7 +57,7 @@ class SaveFinding extends BaseTool
             'evidence' => "required|array|min:1|max:{$limits['evidence']}",
             'evidence.*.passage_id' => 'nullable|integer',
             'evidence.*.quote' => "nullable|string|max:{$limits['quote']}",
-            'evidence.*.table' => 'nullable|string|max:40',
+            'evidence.*.table' => 'nullable|string|max:' . config('storage.lengths.record_table'),
             'evidence.*.record_id' => 'nullable|integer',
         ];
     }

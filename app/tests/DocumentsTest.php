@@ -33,6 +33,22 @@ class DocumentsTest extends TestCase
         $this->assertSame(DB::table('docs.chunks')->count(), DB::table('docs.embeddings_bge_m3')->count());
     }
 
+    public function test_the_progress_is_shown_and_an_interrupted_import_is_finished(): void
+    {
+        $this->actingAs($this->createUser());
+        $getProgress = fn() => array_values($this->getJson('/api/state')->json('documents'));
+        $total = DB::table('docs.documents')->count();
+        $this->assertSame([$total, $total], $getProgress());
+        $connected = DB::table('docs.doc_lines')->whereNotNull('product_id')->count();
+        // As if the import had stopped after the last file, before the products were connected
+        DB::table('docs.doc_lines')->update(['product_id' => null]);
+        DB::table('docs.import_state')->where('name', 'documents_left')->update(['value' => 1]);
+        $this->assertSame([$total - 1, $total], $getProgress());
+        $this->artisan('demo:import', ['--no-embeddings' => true])->assertSuccessful();
+        $this->assertSame([$total, $total], $getProgress());
+        $this->assertSame($connected, DB::table('docs.doc_lines')->whereNotNull('product_id')->count());
+    }
+
     public function test_every_passage_is_an_exact_part_of_its_page(): void
     {
         foreach (
@@ -202,6 +218,9 @@ class DocumentsTest extends TestCase
         foreach (
             [
                 '1,234.50' => 1234.5,
+                '0.500' => 0.5,
+                '-0,125' => -0.125,
+                '1.250' => 1250.0,
                 '1 234,50' => 1234.5,
                 '12,34,567.50' => 1234567.5,
                 '៤៧.៦០' => 47.6,

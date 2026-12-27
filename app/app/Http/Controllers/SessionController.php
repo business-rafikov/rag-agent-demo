@@ -8,7 +8,6 @@ use App\Ai\Budget;
 use App\Ai\Connector;
 use App\Ai\SavedAnswers;
 use App\Enums\AnswerStatus;
-use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Enums\FindingStatus;
 use App\Enums\StepKind;
@@ -27,7 +26,9 @@ class SessionController extends Controller
             return ['user' => null];
         }
         $problem = $connector->findProblem() ?? ($budget->isUsedUp() ? 'The budget for AI answers is used up.' : null);
-        $ready = DB::table('docs.documents')->where('status', DocumentStatus::Ready)->count();
+        // Also while documents are read again after an update; files that cannot be read count as finished.
+        $import = DB::table('docs.import_state')->pluck('value', 'name');
+        $total = (int) ($import['documents_total'] ?? 0);
 
         return [
             'user' => ['name' => $user->name, 'is_admin' => $user->is_admin],
@@ -38,11 +39,8 @@ class SessionController extends Controller
                 'question_chars' => config('limits.question_chars'),
             ],
             'documents' => [
-                'ready' => $ready,
-                'total' => max(
-                    $ready,
-                    (int) DB::table('docs.import_state')->where('name', 'documents_total')->value('value'),
-                ),
+                'ready' => $total - (int) ($import['documents_left'] ?? 0),
+                'total' => $total,
             ],
             'examples' => $saved->getQuestions(),
             'labels' => $this->getLabels(),

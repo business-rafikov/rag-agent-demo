@@ -51,8 +51,12 @@ export function useConversation({ onOpen, onText, onDone }) {
   }
 
   async function remove(id) {
-    await sendRequest(`conversations/${id}`, 'DELETE').catch((e) => (error.value = e))
-    if (current.value === id) start()
+    try {
+      await sendRequest(`conversations/${id}`, 'DELETE')
+      if (current.value === id) start()
+    } catch (e) {
+      error.value = e
+    }
     loadList()
   }
 

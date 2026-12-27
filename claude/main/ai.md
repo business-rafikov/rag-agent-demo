@@ -21,7 +21,7 @@ The agent talks to one connector in the backend and does not know which AI syste
 
 **How the `AI_PRICE_*` values are used:** they are our own copy of the provider's price list and are never sent to the provider. A reply reports the tokens used, not the cost, so the backend calculates it:
 
-- Before each call: the highest possible cost, checked against the financial limits in [security.md](security.md). If it could exceed one, the call is not made.
+- Before each call: the highest possible cost, checked against the financial limits in [security.md](security.md). If it could exceed one, the call is not made. Only the last answer may instead become shorter, but not below `AI_MIN_OUTPUT_TOKENS`.
 - After each call: the real cost, tokens used × price ÷ 1,000,000 for each of the four kinds, added to the recorded spending.
 - "Cache" is text the provider remembers from an earlier call. Writing it costs slightly more than normal input, reading it again much less. `AI_PRICE_INPUT` applies to new text that is not cached.
 - If a value is lower than the real price, the limits stop too late. Update the values when the model or its prices change. The spend limit in the provider's console is the second protection.
@@ -58,7 +58,7 @@ docker compose exec models ollama pull MODEL_NAME
 - "Not found" is accepted only if at least one search or query worked. Otherwise the user is told that the search failed.
 - `save_finding` is offered to the model only after the user presses "Record as finding": [security.md](security.md#hostile-input). It only creates a proposal. The record is saved when the user clicks approve; the model cannot do that.
 - Prompts and tool descriptions are in `app/resources/prompts/`, because each model may need changes.
-- The last permitted step, or the last one that the money allows, is announced to the model, and it cannot use tools in it. So a long search still ends with an answer.
+- The last permitted step, or the last one that the money allows, is announced to the model, and it cannot use tools in it. So a long search still ends with an answer. The forecast: this step costs about as much as the one before, and the next one can cost the most possible. With the default model and limit, 3 to 6 tool calls fit into one question if every result has the greatest size (calculated in `PaidStepsTest`, not measured with the real model).
 - The model ends every answer with the mark "answered" or "not found". Why this is not JSON: [strange-solutions.md](strange-solutions.md#tags-in-the-text-instead-of-json). If the mark is missing, or an answer marked "not found" has sources, one small extra call decides. It counts towards the same limits, and the answer is kept if this call fails.
 - Saved answers to the example questions are in `app/resources/data/examples.php`. They were written during development, not by an AI call in the app. A test checks every quote and record.
 

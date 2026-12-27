@@ -10,7 +10,7 @@ use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
-/** Checks the MUST rules of CLAUDE.md that a program can check. */
+/** Checks the depth of nested code: claude/main/coding.md. */
 class CodeRulesTest extends TestCase
 {
     private const MAX_LEVELS = 3;

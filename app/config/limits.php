@@ -9,6 +9,8 @@ return [
     'monthly_budget' => env('AI_MONTHLY_BUDGET_USD', 30),
     'question_chars' => (int) env('AI_MAX_QUESTION_CHARS', 1000),
     'output_tokens' => (int) env('AI_MAX_OUTPUT_TOKENS', 8000),
+    // If the money for a question allows less than this for its last answer, no answer is given.
+    'short_output_tokens' => (int) env('AI_MIN_OUTPUT_TOKENS', 1500),
     'steps' => (int) env('AI_MAX_STEPS', 12),
     'tool_result_chars' => (int) env('AI_MAX_TOOL_RESULT_CHARS', 12000),
     'conversation_questions' => (int) env('AI_MAX_CONVERSATION_QUESTIONS', 10),

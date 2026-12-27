@@ -6,9 +6,9 @@ What is checked, how, and what is not. Commands are in the linked documents. Res
 
 **Do not start `.github/workflows/quality-test.yml`.** The owner stopped all test runs on GitHub Actions and removed the keys on 2026-12-26.
 
-- **Open problem:** after a run, the workflow pushes the answers straight to `main`. This breaks the rule that every change goes through a pull request which the owner reviews and merges. The correction is in [pull request 5](https://github.com/business-rafikov/rag-agent-demo/pull/5): the answers become a file to download, and the workflow can only read the repository.
+- Since [pull request 5](https://github.com/business-rafikov/rag-agent-demo/pull/5) it no longer pushes anything: the answers are a file to download, and the workflow can only read the repository. It has not run since then.
 - It never starts by itself: not after a push, not for a pull request, only by hand under "Actions".
-- Merging the correction does not permit new runs. That needs a new decision of the owner.
+- New runs need a new decision of the owner.
 
 **What it does:** starts the complete demo, waits for the import, asks questions with a real AI model and compares the answers with the known right ones. The same test can run on any computer with Docker: [evaluation/README.md](../../evaluation/README.md). With a paid model it costs money (Claude Haiku 5.5: about $0.25 for 100 questions, [costs.md](costs.md)); above $5 the owner must agree first.
 
@@ -49,4 +49,5 @@ Nothing starts automatically: no check on GitHub blocks a pull request. The auth
 - The final test was not blind: its questions were known from two earlier runs.
 - The five documents with hidden instructions have no test question of their own. In the final test the agent met four of them.
 - The user interface has no automated tests, only a style check.
+- The default paid model was never used. Its cost and steps are only calculated and tested with imitated replies.
 - Tried on Linux only.
