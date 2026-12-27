@@ -25,6 +25,17 @@ The only place for coding rules. They come from the owner and apply to all code:
 - **NEVER** use a noun alone (`history`, `price`) or a word that can be misread as storing (`recordQuestion`).
 - Exception: names that a framework or library requires or that are its convention, such as `handle`, `index`, `instructions`, `maxTokens` or `useConversation`.
 
+## Names of booleans
+
+A boolean is a value that is only true or false. Its name must read like a statement:
+
+- **MUST** begin the name of every boolean **database column** with `is_`, `has_`, `can_`, `in_` or a similar word, in snake case: `is_draft`, `is_uncertain`.
+- **MUST** begin the name of every boolean **variable, parameter and property** with the same words, in camel case, in PHP and JavaScript: `isScan`, `hasSources`, `mayRecord`.
+- **MUST** do the same for keys of arrays, settings in `app/config/` and values sent to the browser, in snake case like the columns: `is_free`, `can_forbid_tools`.
+- Allowed first words: `is`, `has`, `can`, `may`, `must`, `should`, `was`, `in`.
+- **NEVER** use a negative name such as `isNotFree` if a positive one exists. `isNotFound` is allowed, because "not found" is a name of its own here.
+- Exception: names that a framework, library or provider prescribes, such as `http_only`, and names in `.env`.
+
 ## Lists and settings
 
 - **MUST** use enums (`app/app/Enums/`) for fixed lists of values that the code decides on, such as statuses, types, roles and kinds.
@@ -58,9 +69,9 @@ The only place for coding rules. They come from the owner and apply to all code:
 | Check | Rules |
 |---|---|
 | Pint (`app/pint.json`) | PHP style |
-| PHPStan with Larastan (`app/phpstan.neon`) | Types, unknown methods |
+| PHPStan with Larastan (`app/phpstan.neon`) | Types, unknown methods, names of booleans in the app (`app/tests/Rules/BooleanNames.php`) |
 | `CodeRulesTest` | Nested levels in PHP |
-| ESLint and Prettier (`app/frontend`) | Vue and JavaScript style, nested levels |
-| `ConfigurationTest` | Every language and provider works from its entry in the configuration; the browser uses the same enum values |
+| ESLint and Prettier (`app/frontend`) | Vue and JavaScript style, nested levels, names of booleans whose value or type is written |
+| `ConfigurationTest` | Every language and provider works from its entry in the configuration; the browser uses the same enum values; names of boolean columns |
 
 Commands: [../dev/tests.md](../dev/tests.md). The other rules cannot be checked by a program and are checked by reading.

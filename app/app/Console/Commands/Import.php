@@ -45,12 +45,12 @@ class Import extends Command
         }
         // Records of the company can change which supplier a document belongs to, so their hash counts too.
         $records = DB::table('docs.import_state')->where('name', 'company_records')->value('value');
-        $sameRecords =
+        $hasSameRecords =
             $records === DB::table('docs.import_state')->where('name', 'documents_read_with_records')->value('value');
         $todo = array_values(
             array_filter(
                 $files,
-                fn($path) => !$sameRecords
+                fn($path) => !$hasSameRecords
                     || !isset($known[$path])
                     || $known[$path]->status === DocumentStatus::Failed->value
                     || (int) $known[$path]->reader_version !== config('import.version')
@@ -70,10 +70,10 @@ class Import extends Command
         $this->info(
             "Keyword search for languages without spaces: {$changes['added']} passages added, {$changes['removed']} removed",
         );
-        $ok = $this->option('no-embeddings') || $this->embed();
+        $isComplete = $this->option('no-embeddings') || $this->embed();
         $this->info('Import finished' . ($failed ? ", $failed files could not be read" : ''));
 
-        return $failed || !$ok ? self::FAILURE : self::SUCCESS;
+        return $failed || !$isComplete ? self::FAILURE : self::SUCCESS;
     }
 
     /** @return list<string> paths relative to the folder with the documents */
@@ -143,12 +143,12 @@ class Import extends Command
         if ($process->isSuccessful()) {
             return false;
         }
-        $stored = DB::table('docs.documents')
+        $isStored = DB::table('docs.documents')
             ->where('path', $path)
             ->where('status', DocumentStatus::Failed)
             ->where('hash', hash_file('sha256', Importer::getRoot() . '/' . $path))
             ->exists();
-        if (!$stored || $error) {
+        if (!$isStored || $error) {
             $importer->saveError(
                 $path,
                 $error ??

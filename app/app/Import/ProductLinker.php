@@ -93,11 +93,11 @@ final class ProductLinker
 
     private function fits(stdClass $line, stdClass $ordered): bool
     {
-        $samePrice =
+        $hasSamePrice =
             $line->unit_price !== null
             && abs($ordered->unit_price - $line->unit_price) < config('tools.rounding.total');
 
-        return $samePrice
+        return $hasSamePrice
             || abs($ordered->quantity - ($line->quantity_ordered ?? ($line->quantity ?? -1))) <
                 config('tools.rounding.quantity');
     }

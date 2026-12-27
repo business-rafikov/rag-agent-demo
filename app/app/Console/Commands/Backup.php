@@ -17,9 +17,9 @@ class Backup extends Command
     {
         $config = config('database.connections.app');
         $connect = ['--ssl=0', '-h', $config['host'], '-P', (string) $config['port'], '-u', $config['username']];
-        $restore = $this->option('restore');
+        $isRestore = $this->option('restore');
         $process = new Process(
-            $restore
+            $isRestore
                 ? ['mariadb', ...$connect, 'app']
                 : [
                     'mariadb-dump',
@@ -36,7 +36,7 @@ class Backup extends Command
             env: ['MYSQL_PWD' => $config['password']],
             timeout: config('storage.dump_seconds'),
         );
-        if ($restore) {
+        if ($isRestore) {
             $input = stream_get_contents(STDIN);
             if (!str_contains($input, 'REPLACE') || !str_contains($input, '-- Dump completed')) {
                 $this->error('This is not a complete backup. Nothing was changed.');
@@ -52,7 +52,7 @@ class Backup extends Command
         $process->run(function (string $type, string $data): void {
             fwrite($type === Process::ERR ? STDERR : STDOUT, $data);
         });
-        $restore && $process->isSuccessful() && $this->info('The backup was restored.');
+        $isRestore && $process->isSuccessful() && $this->info('The backup was restored.');
 
         return $process->getExitCode() ?? self::FAILURE;
     }

@@ -110,7 +110,7 @@ final class InvoiceComparison
             'invoiced_quantity' => $line->quantity,
             'invoiced_price' => $line->unit_price,
         ];
-        if ($line->uncertain) {
+        if ($line->is_uncertain) {
             $row['uncertain'] = 'Read from a scan with doubt';
         }
         $same = fn($other) => $line->product_id !== null && $other->product_id === $line->product_id;
@@ -125,7 +125,7 @@ final class InvoiceComparison
         }
         $row['agreed_prices'] = $this->getAgreedPrices($same);
         // The latest valid source counts, so an amendment replaces the first contract.
-        $agreed = array_find($row['agreed_prices'], fn($price) => $price['valid']);
+        $agreed = array_find($row['agreed_prices'], fn($price) => $price['is_valid']);
         if (!$agreed) {
             return $row + ['note' => 'No agreed price was found for this product and date.'];
         }
@@ -172,7 +172,7 @@ final class InvoiceComparison
             'file' => $source->path,
             'valid_from' => $source->valid_from,
             'valid_to' => $source->valid_to,
-            'valid' => $isValid,
+            'is_valid' => $isValid,
             'status' => match (true) {
                 (bool) $source->is_draft => 'draft, not valid',
                 $isValid => "valid on {$this->date}",
@@ -191,7 +191,7 @@ final class InvoiceComparison
     private function checkSums(): void
     {
         $invoice = $this->invoice;
-        if ($invoice->uncertain || $invoice->subtotal === null) {
+        if ($invoice->is_uncertain || $invoice->subtotal === null) {
             return;
         }
         $sum = round($invoice->lines->sum('amount'), 2);
@@ -219,7 +219,7 @@ final class InvoiceComparison
         $total = $this->invoice->total;
         if (
             $total !== null
-            && !$this->invoice->uncertain
+            && !$this->invoice->is_uncertain
             && abs($record->total - $total) > $this->rounding['total']
         ) {
             $this->differences[] = "The document states a total of $total, the record in the table invoices {$record->total}.";

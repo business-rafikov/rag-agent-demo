@@ -15,7 +15,7 @@ return [
     'currency' => 'क्राउन|क्रोन[ाे]?',
     'digits' => ['०१२३४५६७८९'],
     'sentence_end' => '।',
-    'wide_letters' => true,
+    'has_wide_letters' => true,
     'messages' => [
         'record' => 'अपने पिछले उत्तर के संभावित उल्लंघनों को निष्कर्षों के रूप में दर्ज करें।',
         'not_found' => 'उपलब्ध दस्तावेज़ों में नहीं मिला।',

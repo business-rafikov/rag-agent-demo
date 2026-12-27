@@ -64,7 +64,7 @@ final class Html
             self::escape($l['supplier']) .
             '</b><br>' .
             self::wrapLtr($p['name']) .
-            ($p['name'] !== $p['latin'] && ($d['bilingual'] ?? false) ? '<br>' . self::wrapLtr($p['latin']) : '') .
+            ($p['name'] !== $p['latin'] && ($d['is_bilingual'] ?? false) ? '<br>' . self::wrapLtr($p['latin']) : '') .
             '<br>' .
             self::wrapLtr($p['address']) .
             '<br>' .
@@ -96,7 +96,7 @@ final class Html
         return $html;
     }
 
-    private static function renderInvoice(array $d, bool $scan): string
+    private static function renderInvoice(array $d, bool $isScan): string
     {
         $l = $d['labels'];
         $n = fn(float $v) => self::wrapLtr(Format::formatNumber($v, $d['lang'], 2, $d['digits']));
@@ -105,7 +105,7 @@ final class Html
         foreach ($d['lines'] as $line) {
             $name =
                 self::escape($line['description']) .
-                ($d['bilingual'] ? '<br><span class="small">' . self::escape($line['en']) . '</span>' : '');
+                ($d['is_bilingual'] ? '<br><span class="small">' . self::escape($line['en']) . '</span>' : '');
             $rows .=
                 "<tr><td>$name</td><td class=\"n\">" .
                 self::wrapLtr(Format::formatQuantity($line['qty'], $d['lang'], $d['digits'])) .
@@ -154,7 +154,7 @@ final class Html
             ($d['footnote']
                 ? '<p class="small" style="font-size:8px;margin-top:60px">' . self::escape($d['footnote']) . '</p>'
                 : '');
-        if ($scan) {
+        if ($isScan) {
             $body =
                 '<div style="padding:60px">' .
                 $body .

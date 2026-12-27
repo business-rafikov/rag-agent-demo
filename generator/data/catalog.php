@@ -15,7 +15,7 @@ return [
         'domain' => 'meridian-habitat.example',
     ],
 
-    // look: layout of the PDF forms, format of the XML invoices, English next to the own language (bilingual),
+    // look: layout of the PDF forms, format of the XML invoices, English next to the own language (is_bilingual),
     // digits of the own script, handwritten remarks of the site manager on delivery notes (hand)
     'suppliers' => [
         'bramholt' => [
@@ -41,7 +41,7 @@ return [
             'source' => 'contract',
             'kind' => 'goods',
             'invoices' => 4,
-            'look' => ['layout' => 'banner', 'xml' => 'nested', 'hand' => true],
+            'look' => ['layout' => 'banner', 'xml' => 'nested', 'has_hand_note' => true],
             'products' => ['cement', 'mortar'],
         ],
         'stalmeria' => [
@@ -67,7 +67,7 @@ return [
             'source' => 'price_list',
             'kind' => 'goods',
             'invoices' => 4,
-            'look' => ['layout' => 'banner', 'xml' => 'attributes', 'hand' => true, 'scan_digits' => 'arab'],
+            'look' => ['layout' => 'banner', 'xml' => 'attributes', 'has_hand_note' => true, 'scan_digits' => 'arab'],
             'products' => ['cable', 'switch'],
         ],
         'hanlan' => [
@@ -80,7 +80,7 @@ return [
             'source' => 'contract',
             'kind' => 'goods',
             'invoices' => 3,
-            'look' => ['layout' => 'boxed', 'xml' => 'attributes', 'hand' => true, 'bilingual' => true],
+            'look' => ['layout' => 'boxed', 'xml' => 'attributes', 'has_hand_note' => true, 'is_bilingual' => true],
             'products' => ['tile', 'door'],
         ],
         'suvarnika' => [
@@ -106,7 +106,7 @@ return [
             'source' => 'contract',
             'kind' => 'service',
             'invoices' => 4,
-            'look' => ['layout' => 'classic', 'xml' => 'flat', 'bilingual' => true, 'digits' => 'khmr'],
+            'look' => ['layout' => 'classic', 'xml' => 'flat', 'is_bilingual' => true, 'digits' => 'khmr'],
             'products' => ['scaffold'],
         ],
         'selamget' => [
@@ -119,7 +119,7 @@ return [
             'source' => 'price_list',
             'kind' => 'service',
             'invoices' => 4,
-            'look' => ['layout' => 'plain', 'xml' => 'flat', 'bilingual' => true],
+            'look' => ['layout' => 'plain', 'xml' => 'flat', 'is_bilingual' => true],
             'products' => ['guard'],
         ],
         'fennick' => [

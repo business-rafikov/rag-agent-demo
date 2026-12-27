@@ -30,7 +30,7 @@ final class AnswerCheck implements Agent, HasMiddleware, HasProviderOptions
         preg_match_all(self::TAGS, $raw, $tags);
         $tag = end($tags[1]);
         $isMarked = $tag === 'not_found';
-        if ($tag === 'answered' || ($isMarked && !$hasSources) || !$this->run->searched) {
+        if ($tag === 'answered' || ($isMarked && !$hasSources) || !$this->run->hasSearched) {
             return $isMarked;
         }
         $text = self::removeTags($raw);

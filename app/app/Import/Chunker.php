@@ -63,10 +63,10 @@ final class Chunker
                 default => null,
             };
             $length = mb_strlen($line);
-            $short = $last >= 0 && $blocks[$last][2] < $this->min;
+            $isShort = $last >= 0 && $blocks[$last][2] < $this->min;
             if ($last < 0) {
                 $blocks[] = [$kind ?? PassageKind::Text, $position, $length];
-            } elseif ($kind === PassageKind::Clause && !($short && $blocks[$last][0] === PassageKind::Clause)) {
+            } elseif ($kind === PassageKind::Clause && !($isShort && $blocks[$last][0] === PassageKind::Clause)) {
                 $blocks[] = [PassageKind::Clause, $position, $length];
             } elseif (
                 $kind === PassageKind::Table

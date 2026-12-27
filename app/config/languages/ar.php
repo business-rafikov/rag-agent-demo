@@ -13,7 +13,7 @@ return [
     'stemmer' => 'arabic',
     'ocr' => 'ara',
     'currency' => 'كرون(?:ة|ات|تان|تين)(?:فالدورية)?',
-    'ocr_numbers' => false,
+    'can_read_numbers' => false,
     'digits' => ['٠١٢٣٤٥٦٧٨٩', '۰۱۲۳۴۵۶۷۸۹'],
     'same_letters' => ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ى' => 'ي', 'ة' => 'ه'],
     // Short vowels and the line that stretches a word

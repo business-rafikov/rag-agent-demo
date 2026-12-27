@@ -89,7 +89,7 @@ class SearchDocuments extends BaseTool
 
         return new ToolResult(
             ['passages' => $passages] +
-                ($search->keywordsOnly
+                ($search->isKeywordsOnly
                     ? [
                         'warning' =>
                             'Search by meaning is not available at the moment, only keywords were used. Use words that stand in the documents.',
@@ -99,7 +99,7 @@ class SearchDocuments extends BaseTool
                 ' passages in ' .
                 count($documents) .
                 ' documents' .
-                ($search->keywordsOnly ? ' (keywords only)' : ''),
+                ($search->isKeywordsOnly ? ' (keywords only)' : ''),
             $documents,
             'passages',
         );

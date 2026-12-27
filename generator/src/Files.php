@@ -152,7 +152,7 @@ final class Files
     {
         $d = $doc['data'];
         $lang = $d['lang'] ?? 'en';
-        $rtl = Languages::isRtl($lang);
+        $isRtl = Languages::isRtl($lang);
         $word = new PhpWord();
         $word->setDefaultFontName(Languages::getFont($lang));
         $word->setDefaultFontSize(11);
@@ -163,8 +163,8 @@ final class Files
             ->setTitle('Synthetic demo document')
             ->setCreated(self::TIME)
             ->setModified(self::TIME);
-        $font = fn(array $more = []) => $more + ($rtl ? ['rtl' => true] : []);
-        $line = fn(array $more = []) => $more + ($rtl ? ['bidi' => true] : []);
+        $font = fn(array $more = []) => $more + ($isRtl ? ['rtl' => true] : []);
+        $line = fn(array $more = []) => $more + ($isRtl ? ['bidi' => true] : []);
         $word->addTitleStyle(1, $font(['bold' => true, 'size' => 18]), $line(['spaceAfter' => 200]));
         $word->addTitleStyle(
             2,
@@ -182,7 +182,7 @@ final class Files
             }
         }
         $style =
-            ['borderSize' => 6, 'borderColor' => '888888', 'cellMargin' => 80] + ($rtl ? ['bidiVisual' => true] : []);
+            ['borderSize' => 6, 'borderColor' => '888888', 'cellMargin' => 80] + ($isRtl ? ['bidiVisual' => true] : []);
         $prices = function ($container) use ($d, $style, $font, $line): void {
             $table = $container->addTable($style);
             foreach ([$d['prices']['head'], ...$d['prices']['rows']] as $i => $row) {
@@ -231,7 +231,7 @@ final class Files
             ->setTitle('Synthetic demo document')
             ->setCreated(self::TIME)
             ->setModified(self::TIME);
-        $sheet = $book->getActiveSheet()->setTitle('Prices')->setRightToLeft($d['rtl']);
+        $sheet = $book->getActiveSheet()->setTitle('Prices')->setRightToLeft($d['is_rtl']);
         $sheet->fromArray([[$d['supplier']], [$d['latin']], ['Valid from', $d['from']], [], $d['head'], ...$d['rows']]);
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
         $sheet->getStyle('A5:D5')->getFont()->setBold(true);

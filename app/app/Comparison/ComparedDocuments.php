@@ -42,7 +42,7 @@ final class ComparedDocuments
                 't.subtotal',
                 't.vat',
                 't.total',
-                't.uncertain',
+                't.is_uncertain',
             ]);
         $lines = DB::table('docs.doc_lines')
             ->whereIn('document_id', $documents->pluck('id'))

@@ -101,7 +101,7 @@ final class Language
     /** Pattern for letters that can stand far apart inside a word of a PDF file */
     public static function getWideLetters(): string
     {
-        return '/' . self::getLetterOf(array_filter(config('languages'), fn($l) => $l['wide_letters'] ?? false)) . '/u';
+        return '/' . self::getLetterOf(array_filter(config('languages'), fn($l) => $l['has_wide_letters'] ?? false)) . '/u';
     }
 
     /** Characters that end a sentence, for use inside [] of a pattern */

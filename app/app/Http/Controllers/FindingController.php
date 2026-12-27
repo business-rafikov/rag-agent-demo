@@ -59,7 +59,7 @@ class FindingController extends Controller
         abort_unless($finding->exists(), 404);
         $finding->update($change + ['updated_at' => now()]);
 
-        return ['ok' => true];
+        return ['is_done' => true];
     }
 
     public function startExport(Request $request): array

@@ -16,13 +16,13 @@ final class Layout
      * Text in the order of the file, which follows columns and table cells correctly.
      *
      * @param  list<array>  $words  the sixth value of a word is its number
-     * @param  bool  $scan  scans have no useful order across table cells, so whole rows are used
+     * @param  bool  $isScan  scans have no useful order across table cells, so whole rows are used
      * @return array{string, list<array{int, int}>, list<int>} text, place of each word in it, number of each word
      */
-    public static function getText(array $words, bool $scan = false): array
+    public static function getText(array $words, bool $isScan = false): array
     {
         $lines = [];
-        if ($scan) {
+        if ($isScan) {
             $lines = self::groupRows($words);
             $words = [];
         }
@@ -86,7 +86,7 @@ final class Layout
         ['row_distance' => $distance, 'row_height' => $highest] = config('reading.layout');
         $rows = [];
         foreach ($words as $word) {
-            $placed = false;
+            $isPlaced = false;
             for ($i = count($rows) - 1; $i >= max(0, count($rows) - 3); $i--) {
                 // Compared with the average of the row, because letters and digits have different heights.
                 $middle =
@@ -96,11 +96,11 @@ final class Layout
                 $height = max($word[4] - $word[2], $rows[$i][0][4] - $rows[$i][0][2]);
                 if (abs(($word[2] + $word[4]) / 2 - $middle) < $distance * min($height, $highest)) {
                     $rows[$i][] = $word;
-                    $placed = true;
+                    $isPlaced = true;
                     break;
                 }
             }
-            $placed || ($rows[] = [$word]);
+            $isPlaced || ($rows[] = [$word]);
         }
 
         return $rows;

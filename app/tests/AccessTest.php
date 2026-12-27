@@ -180,7 +180,7 @@ class AccessTest extends TestCase
 
     public function test_a_new_password_ends_sessions_and_keeps_the_rights(): void
     {
-        $user = $this->createUser(admin: true);
+        $user = $this->createUser(isAdmin: true);
         DB::table('sessions')->insert(['id' => 'old', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
         $this->artisan('demo:user', ['name' => $user->name, '--password' => 'another-password'])->assertSuccessful();
         $this->assertDatabaseMissing('sessions', ['id' => 'old']);

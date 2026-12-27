@@ -12,13 +12,13 @@ return [
     'keywords' => SpacelessPieces::class,
     'ocr' => 'khm',
     'currency' => 'ក្រ[ោូ][នណ]ា?',
-    'ocr_numbers' => false,
+    'can_read_numbers' => false,
     // Whole letter groups; cutting inside a group would create other words.
     'piece' => '/\X(?:\x{17D2}\X)*/u',
     'piece_length' => 3,
     'digits' => ['០១២៣៤៥៦៧៨៩'],
     'sentence_end' => '។',
-    'wide_letters' => true,
+    'has_wide_letters' => true,
     'messages' => [
         'record' => 'សូមកត់ត្រាការរំលោភដែលអាចកើតមានក្នុងចម្លើយចុងក្រោយ ជារបកគំហើញ។',
         'not_found' => 'រកមិនឃើញក្នុងឯកសារដែលមានទេ។',

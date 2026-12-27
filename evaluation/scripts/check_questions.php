@@ -31,14 +31,14 @@ foreach ($data['questions'] as $q) {
                     'text',
                 ),
             );
-            $found = match ($q['expect']['kind']) {
+            $isFound = match ($q['expect']['kind']) {
                 'number' => isset($q['expect']['written'])
                     ? is_mentioned($text, $q['expect']['written'])
                     : in_array($values[0], find_numbers($text), true),
                 'date' => (bool) array_filter(get_date_spellings($values[0], $q['lang']), fn($d) => str_contains(convert_digits($text), $d)),
                 'text' => is_mentioned($text, $values[0]),
             };
-            $found || ($mistakes[] = "{$q['id']}: {$values[0]} is not in {$q['expect']['file']}");
+            $isFound || ($mistakes[] = "{$q['id']}: {$values[0]} is not in {$q['expect']['file']}");
         }
     } else {
         $answer = '(not in the documents)';

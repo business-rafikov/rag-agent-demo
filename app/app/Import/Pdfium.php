@@ -329,7 +329,7 @@ final class Pdfium
         foreach ($run as $i => $piece) {
             $gap = $right === null ? INF : $piece[1] - $right;
             // Thousands are separated by a narrow gap in French and Russian: "5 404,00" is one number.
-            $number =
+            $isNumber =
                 $right !== null
                 && $gap < $layout['thousands_gap'] * $piece[7]
                 && ctype_digit($piece[0])
@@ -339,9 +339,9 @@ final class Pdfium
             $limit = preg_match($wide, $piece[0] . ($run[$i - 1][0] ?? ''))
                 ? $layout['word_gap_wide']
                 : $layout['word_gap'];
-            if ($gap > $limit * $piece[7] && !$number) {
+            if ($gap > $limit * $piece[7] && !$isNumber) {
                 $groups[] = [];
-            } elseif ($number && $gap > $limit * $piece[7]) {
+            } elseif ($isNumber && $gap > $limit * $piece[7]) {
                 $groups[count($groups) - 1][] = [' ', ...array_slice($piece, 1)];
             }
             $groups[count($groups) - 1][] = $piece;

@@ -7,7 +7,7 @@ import { render } from '../text'
 const props = defineProps({
   message: { type: Object, required: true },
   source: { type: Object, default: null },
-  recordable: { type: Boolean, default: false },
+  canRecord: { type: Boolean, default: false },
 })
 const emit = defineEmits(['open', 'record'])
 
@@ -75,11 +75,11 @@ const getDetail = (step) => {
       </ol>
     </details>
 
-    <p v-if="message.simulated" class="tag">Simulated answer, not from an AI model</p>
+    <p v-if="message.is_simulated" class="tag">Simulated answer, not from an AI model</p>
     <p v-if="status.note" class="tag" :class="{ warn: message.status !== AnswerStatus.Saved }">{{ status.note }}</p>
     <p v-if="message.text_for_ai?.length" class="notice bad">
-      Warning: documents read for this answer contain text addressed to AI systems. The agent is told not to follow
-      it, but check the answer with care:
+      Warning: documents read for this answer contain text addressed to AI systems. The agent is told not to follow it,
+      but check the answer with care:
       <template v-for="(d, i) in message.text_for_ai" :key="d.id">
         <template v-if="i">{{ ', ' }}</template>
         <button type="button" class="plain" @click="emit('open', { document: d.id })">{{ d.path }}</button>
@@ -110,7 +110,7 @@ const getDetail = (step) => {
       Proposed for the findings list: {{ message.findings.map((f) => f.title).join('; ') }}. Approve or reject it on the
       page “Findings”.
     </p>
-    <button v-if="recordable" type="button" @click="emit('record')">Record as finding</button>
+    <button v-if="canRecord" type="button" @click="emit('record')">Record as finding</button>
     <p v-if="message.milliseconds" class="soft small">
       {{ (message.milliseconds / 1000).toFixed(1) }} s · ${{ message.cost.toFixed(4) }}
     </p>

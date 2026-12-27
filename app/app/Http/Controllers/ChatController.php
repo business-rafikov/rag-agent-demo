@@ -60,17 +60,17 @@ class ChatController extends Controller
         // The record of a run belongs to the conversation, but its cost stays counted in the budget.
         DB::table('conversations')->where('id', $id)->where('user_id', $request->user()->id)->delete() ?: abort(404);
 
-        return ['ok' => true];
+        return ['is_done' => true];
     }
 
     /** Answers with a stream of events: the steps of the agent, then the checked answer. */
     public function ask(Request $request, AskQuestion $ask): StreamedResponse|JsonResponse
     {
         $values = $request->validate([
-            'question' => 'required_without:record|missing_with:record|string',
+            'question' => 'required_without:is_recording|missing_with:is_recording|string',
             // Sent by the button "Record as finding" instead of a question
-            'record' => 'sometimes|accepted',
-            'conversation_id' => 'required_with:record|nullable|integer',
+            'is_recording' => 'sometimes|accepted',
+            'conversation_id' => 'required_with:is_recording|nullable|integer',
             'filters' => 'array:types,date_from,date_to,language,supplier_id,property_id',
             'filters.types' => 'array',
             'filters.types.*' => Rule::enum(DocumentType::class),
@@ -82,7 +82,7 @@ class ChatController extends Controller
         ]);
         $filterValues = $values['filters'] ?? [];
         $user = $request->user();
-        $mayRecord = isset($values['record']);
+        $mayRecord = isset($values['is_recording']);
         try {
             [$question, $conversation] = $ask->accept(
                 $user,
@@ -155,7 +155,7 @@ class ChatController extends Controller
             'content' => $message->content,
             'lang' => $message->lang,
             'status' => $message->status,
-            'simulated' => (bool) $message->simulated,
+            'is_simulated' => (bool) $message->is_simulated,
             'citations' => DB::table('citations')
                 ->where('message_id', $id)
                 ->orderBy('number')

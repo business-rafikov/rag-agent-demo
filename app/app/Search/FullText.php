@@ -12,12 +12,12 @@ final readonly class FullText
     public function __construct(private Filters $filters) {}
 
     /**
-     * @param  bool  $natural  prefers rare words and knows no operators
+     * @param  bool  $isNatural  prefers rare words and knows no operators
      * @return list<int> passages, best first
      */
-    public function find(string $column, string $against, bool $natural = false): array
+    public function find(string $column, string $against, bool $isNatural = false): array
     {
-        $mode = $natural ? 'NATURAL LANGUAGE' : 'BOOLEAN';
+        $mode = $isNatural ? 'NATURAL LANGUAGE' : 'BOOLEAN';
 
         // Raw SQL: Laravel can filter by a full-text match, but not sort by it.
         return $this->filters

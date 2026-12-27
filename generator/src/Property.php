@@ -240,7 +240,7 @@ class Property
     {
         $w = $this->world;
         $late = null;
-        $first = !isset($w->tables['cash_ledger']);
+        $isFirst = !isset($w->tables['cash_ledger']);
         foreach ($w->tables['payments'] as $key => $p) {
             if (
                 $p['method'] !== 'cash'
@@ -250,7 +250,7 @@ class Property
                 continue;
             }
             $date = $p['payment_date'];
-            if ($first && $late === null && $p['purpose'] === 'rent' && new DateTimeImmutable($date)->format('N') === '5') {
+            if ($isFirst && $late === null && $p['purpose'] === 'rent' && new DateTimeImmutable($date)->format('N') === '5') {
                 $late = $key;
                 $date = World::shiftDate($date, '+3 days');
             }
@@ -262,7 +262,7 @@ class Property
                 'description' => ucfirst($p['purpose']) . ', ' . $p['counterparty'],
             ]);
         }
-        if (!$first) {
+        if (!$isFirst) {
             return;
         }
         $w->plant('harmless', [

@@ -29,7 +29,7 @@ set_error_handler(
 );
 
 $root = rtrim($argv[1] ?? exit("Usage: php bin/generate.php <project folder> [full|sample] [seed]\n"), '/');
-$full = match ($argv[2] ?? 'full') {
+$isFull = match ($argv[2] ?? 'full') {
     'full' => true,
     'sample' => false,
 };
@@ -57,7 +57,7 @@ $create(
 );
 $texts = array_combine($names = ['labels', 'contracts', 'emails', 'rules', 'laws'], array_map($load, $names));
 new Documents($world, $purchasing, $texts)->build();
-if ($full) {
+if ($isFull) {
     $world->sort(Schema::ORDER_BY);
     $more = $load('full/catalog');
     $world->extend($more);
@@ -113,9 +113,9 @@ $files = array_map(
         'path' => $doc['path'],
         'type' => $doc['type'],
         // The draft has no date of signature.
-        'date' => $doc['expected']['signed'] ?? true ? $doc['date'] : null,
+        'date' => $doc['expected']['is_signed'] ?? true ? $doc['date'] : null,
         'languages' => $doc['langs'],
-        'scan' => $doc['render'] === 'scan',
+        'is_scan' => $doc['render'] === 'scan',
         'expected' => $doc['expected'] ?? null,
     ],
     array_values($world->docs),

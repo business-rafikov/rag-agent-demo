@@ -22,7 +22,7 @@ final class FormValues
     /** Pattern for "label: value" */
     private string $labelled;
 
-    public function __construct(private Labels $labels, private bool $scan)
+    public function __construct(private Labels $labels, private bool $isScan)
     {
         $length = config('reading.label.before_colon');
         $this->labelled = "/^(.{1,$length}?)\\s*[" . config('forms.colons') . ']\s*(.+)$/u';
@@ -58,7 +58,7 @@ final class FormValues
     private function readPartyBelow(array $cells): void
     {
         $this->values[$this->next] ??= $cells[0];
-        if (!isset($cells[1]) || !$this->labels->findLabel($cells[0], $this->scan)) {
+        if (!isset($cells[1]) || !$this->labels->findLabel($cells[0], $this->isScan)) {
             $this->party = $this->next;
             $this->next = null;
         }
@@ -67,18 +67,18 @@ final class FormValues
     private function readCell(string $cell): void
     {
         if (preg_match(config('forms.two_directions'), $cell, $m)) {
-            $label = $this->labels->findLabel($m[1], $this->scan) ?? $this->labels->findLabel($m[3], $this->scan);
+            $label = $this->labels->findLabel($m[1], $this->isScan) ?? $this->labels->findLabel($m[3], $this->isScan);
             $label && $this->readValue($label, $m[2]);
 
             return;
         }
         if (preg_match($this->labelled, $cell, $m)) {
-            $label = $this->labels->findLabel($m[1], $this->scan);
+            $label = $this->labels->findLabel($m[1], $this->isScan);
             $label && $this->readValue($label, $m[2]);
 
             return;
         }
-        $label = $this->labels->findLabel($cell, $this->scan);
+        $label = $this->labels->findLabel($cell, $this->isScan);
         if ($label?->isParty()) {
             $this->next = $this->party = $label->value;
         }
@@ -130,7 +130,7 @@ final class FormValues
     {
         if (preg_match('/([\p{L}\d]{1,3})\s?[-–—]\s?(\d{4})\s?[-–—]\s?(\d{3,5})/u', Text::convertDigits($text), $m)) {
             $prefix = config('company.number_prefixes')[$label->value];
-            $this->values['uncertain'] = ($this->values['uncertain'] ?? false) || $m[1] !== $prefix;
+            $this->values['is_uncertain'] = ($this->values['is_uncertain'] ?? false) || $m[1] !== $prefix;
             $this->values[$label->value] ??= "$prefix-$m[2]-$m[3]";
         }
     }
@@ -138,8 +138,8 @@ final class FormValues
     private function readTotal(array $cells, int $page): void
     {
         $label =
-            $this->labels->findLabel($cells[count($cells) - 2], $this->scan, FormLabel::getTotals()) ??
-            $this->labels->findLabel($cells[0], $this->scan, FormLabel::getTotals());
+            $this->labels->findLabel($cells[count($cells) - 2], $this->isScan, FormLabel::getTotals()) ??
+            $this->labels->findLabel($cells[0], $this->isScan, FormLabel::getTotals());
         $number = Text::parseNumber(end($cells));
         if ($label && $number !== null && !isset($this->values[$label->value])) {
             $this->values[$label->value] = $number;

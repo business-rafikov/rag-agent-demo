@@ -16,7 +16,7 @@ return [
     'prompt' => 'agent',
 
     // Blocks questions that do not concern the company, and answers for which nothing was read: claude/main/security.md
-    'business_only' => true,
+    'is_business_only' => true,
 
     'tools' => [
         SearchDocuments::class,
@@ -73,7 +73,7 @@ return [
             ],
             'only' => ['status' => DocumentStatus::Ready],
         ],
-        'doc_parties' => ['columns' => ['id', 'document_id', 'page', 'role', 'name', 'tax_number', 'uncertain']],
+        'doc_parties' => ['columns' => ['id', 'document_id', 'page', 'role', 'name', 'tax_number', 'is_uncertain']],
         'doc_lines' => [
             'columns' => [
                 'id',
@@ -87,7 +87,7 @@ return [
                 'quantity',
                 'unit_price',
                 'amount',
-                'uncertain',
+                'is_uncertain',
             ],
         ],
         'doc_totals' => [
@@ -101,7 +101,7 @@ return [
                 'subtotal',
                 'vat',
                 'total',
-                'uncertain',
+                'is_uncertain',
             ],
         ],
     ],

@@ -52,7 +52,7 @@ class QueryDatabase extends BaseTool
         $pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
         $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
         $rows = [];
-        $more = false;
+        $hasMore = false;
         try {
             $pdo->exec("SET SESSION max_statement_time = $seconds, SESSION sql_select_limit = " . ($limit + 1));
             $pdo->exec('SET SESSION TRANSACTION READ ONLY');
@@ -60,7 +60,7 @@ class QueryDatabase extends BaseTool
             $statement->execute();
             while ($row = $statement->fetch(PDO::FETCH_ASSOC)) {
                 if (count($rows) === $limit) {
-                    $more = true;
+                    $hasMore = true;
                     break;
                 }
                 $rows[] = array_map(
@@ -101,9 +101,9 @@ class QueryDatabase extends BaseTool
 
         return new ToolResult(
             ['rows' => $rows, 'row_count' => count($rows)] +
-                ($more ? ['more' => "Only the first $limit rows are shown."] : []),
+                ($hasMore ? ['more' => "Only the first $limit rows are shown."] : []),
             count($rows) .
-                ($more ? ' or more' : '') .
+                ($hasMore ? ' or more' : '') .
                 ' rows from ' .
                 (implode(', ', array_unique($tables[1])) ?: 'the database'),
             array_values(array_unique($documents)),

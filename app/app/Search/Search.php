@@ -16,7 +16,7 @@ use Throwable;
 class Search
 {
     /** Set if the last search had to work without embeddings. */
-    public bool $keywordsOnly = false;
+    public bool $isKeywordsOnly = false;
 
     public function __construct(private Embedder $embedder, private KeywordSearches $languages) {}
 
@@ -26,12 +26,12 @@ class Search
     public function find(string $query, Filters $filters, ?int $limit = null, ?string $validOn = null): Collection
     {
         $lists = $this->getKeywordLists($query, $filters);
-        $this->keywordsOnly = false;
+        $this->isKeywordsOnly = false;
         try {
             array_unshift($lists, [config('search.weights.meaning'), $this->findByMeaning($query, $filters)]);
         } catch (Throwable $e) {
             report($e);
-            $this->keywordsOnly = true;
+            $this->isKeywordsOnly = true;
         }
 
         return $this->getDetails($this->merge($lists), $limit ?? config('search.results'), $validOn);

@@ -137,14 +137,14 @@ final class StepGuard
     private function handleFailure(Throwable $e, int $reservation, float $start, int $attempt): void
     {
         $status = $e instanceof RequestException ? $e->response->status() : null;
-        $notProcessed =
+        $isRejected =
             $e instanceof RateLimitedException
             || $e instanceof ProviderOverloadedException
             || $e instanceof InvalidApiKeyException
             || $e instanceof InsufficientCreditsException
             || ($status !== null && intdiv($status, 100) === 4);
-        $notProcessed ? $this->budget->release($reservation) : $this->budget->markUnknown($reservation);
-        if (!$notProcessed && !$this->connector->isFree()) {
+        $isRejected ? $this->budget->release($reservation) : $this->budget->markUnknown($reservation);
+        if (!$isRejected && !$this->connector->isFree()) {
             $this->run->cost += (float) DB::table('budget_reservations')->where('id', $reservation)->value('actual');
         }
         $this->run->saveStep(

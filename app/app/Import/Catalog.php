@@ -72,12 +72,12 @@ final class Catalog
         $key = Text::getKey($text);
         $found = [];
         foreach ($this->suppliers as $id => $supplier) {
-            $hit =
+            $isFound =
                 ($supplier['tax'] && str_contains($key, Text::getKey($supplier['tax'])))
                 || ($supplier['domain'] && str_contains(mb_strtolower($text), '@' . $supplier['domain']))
                 || $this->mentions($key, $supplier['names']);
             // Two records with the same tax number are one company.
-            $hit && ($found[$supplier['tax'] ?: "id$id"] ??= $id);
+            $isFound && ($found[$supplier['tax'] ?: "id$id"] ??= $id);
         }
 
         return count($found) === 1 ? reset($found) : null;

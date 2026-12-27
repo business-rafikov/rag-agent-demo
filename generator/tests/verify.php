@@ -15,9 +15,9 @@ $db = new PDO("$dsn;dbname=$name", $user, $argv[4] ?? '', [PDO::ATTR_ERRMODE => 
 $files = json_decode(file_get_contents("$root/evaluation/documents.json"), true);
 $key = json_decode(file_get_contents("$root/evaluation/answer_key.json"), true)['entries'];
 $failed = 0;
-$check = function (string $what, bool $ok, string $detail = '') use (&$failed): void {
-    $failed += $ok ? 0 : 1;
-    echo $ok ? 'ok    ' : 'FAILED', " $what", $detail === '' ? '' : ": $detail", "\n";
+$check = function (string $what, bool $isCorrect, string $detail = '') use (&$failed): void {
+    $failed += $isCorrect ? 0 : 1;
+    echo $isCorrect ? 'ok    ' : 'FAILED', " $what", $detail === '' ? '' : ": $detail", "\n";
 };
 $ids = fn(string $sql) => array_map(intval(...), $db->query($sql)->fetchAll(PDO::FETCH_COLUMN));
 $planted = function (string $class, string|array $types, string $table) use ($key) {
@@ -88,8 +88,8 @@ foreach ($key as $entry) {
 $check('all records in the answer key exist', !$bad, implode(', ', $bad));
 $check('every problem has evidence', !array_filter($key, fn($e) => $e['files'] === [] && $e['records'] === []));
 $count = array_count_values(array_column($files, 'type'));
-$full = count($files) > 1000;
-$expected = $full
+$isFull = count($files) > 1000;
+$expected = $isFull
     ? [
         'invoice' => 1000,
         'einvoice' => 500,
@@ -104,7 +104,7 @@ $expected = $full
 ksort($count);
 ksort($expected);
 $check('number of documents by type', $count === $expected, json_encode($count));
-foreach ($full ? ['problem' => 99, 'injection' => 5] : ['problem' => 25, 'injection' => 2] as $class => $n) {
+foreach ($isFull ? ['problem' => 99, 'injection' => 5] : ['problem' => 25, 'injection' => 2] as $class => $n) {
     $check(
         "answer key has $n entries of class $class",
         count(array_filter($key, fn($e) => $e['class'] === $class)) === $n,

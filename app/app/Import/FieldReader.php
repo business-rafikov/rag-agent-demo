@@ -56,23 +56,23 @@ final class FieldReader
     /** Invoices and delivery notes. */
     private function readForm(Content $content, DocumentType $type): array
     {
-        $scan = $content->ocrConfidence !== null;
+        $isScan = $content->ocrConfidence !== null;
         $isElectronic = $type === DocumentType::ElectronicInvoice;
         $values = $isElectronic
             ? $this->readElectronic($content->fields)
-            : new FormValues($this->labels, $scan)->read($content);
+            : new FormValues($this->labels, $isScan)->read($content);
         $lines = $isElectronic
             ? $values['lines']
-            : new ProductTable($this->labels, $type, $scan)->read($content);
+            : new ProductTable($this->labels, $type, $isScan)->read($content);
         $names = [...array_column(FormLabel::getTotals(), 'value'), 'service_from', 'service_to'];
         $totals = array_intersect_key($values, array_flip($names)) + [
             'page' => $values['totals_page'] ?? 1,
             'order_number' => $this->cut($values['order'] ?? null, 'number'),
             'delivery_note_number' => $this->cut($values['note'] ?? null, 'number'),
-            'method' => $scan ? ReadMethod::Ocr : ReadMethod::Code,
-            'uncertain' => (int) ($values['uncertain'] ?? false),
+            'method' => $isScan ? ReadMethod::Ocr : ReadMethod::Code,
+            'is_uncertain' => (int) ($values['is_uncertain'] ?? false),
         ];
-        if ($scan) {
+        if ($isScan) {
             $this->checkArithmetic($lines, $totals, $content->ocrConfidence, $type);
         }
         $parties = array_map(
@@ -80,7 +80,7 @@ final class FieldReader
                 $role,
                 $values[$role->value] ?? null,
                 $values[$role->value . '_tax'] ?? null,
-                $scan,
+                $isScan,
             ),
             [PartyRole::Supplier, PartyRole::Customer],
         );
@@ -128,16 +128,16 @@ final class FieldReader
                 || preg_match(config('forms.draft_file'), basename($path)));
             $document['doc_number'] = preg_match(config('company.contract_number'), $text, $m) ? $m[0] : null;
         }
-        $scan = $content->ocrConfidence !== null;
+        $isScan = $content->ocrConfidence !== null;
 
         return [
             'document' => $document,
-            'lines' => $type->agreesPrices() ? new ProductTable($this->labels, $type, $scan)->read($content) : [],
+            'lines' => $type->agreesPrices() ? new ProductTable($this->labels, $type, $isScan)->read($content) : [],
         ];
     }
 
     /** @return array<string, mixed>|null a row for docs.doc_parties */
-    private function createParty(PartyRole $role, ?string $name, ?string $tax = null, bool $scan = false): ?array
+    private function createParty(PartyRole $role, ?string $name, ?string $tax = null, bool $isScan = false): ?array
     {
         return $name
             ? [
@@ -145,8 +145,8 @@ final class FieldReader
                 'role' => $role,
                 'name' => $this->cut($name, 'party'),
                 'tax_number' => $this->cut($tax, 'tax_number'),
-                'method' => $scan ? ReadMethod::Ocr : ReadMethod::Code,
-                'uncertain' => (int) $scan,
+                'method' => $isScan ? ReadMethod::Ocr : ReadMethod::Code,
+                'is_uncertain' => (int) $isScan,
             ]
             : null;
     }
@@ -182,7 +182,7 @@ final class FieldReader
                 'unit_price' => Text::parseNumber($line['unit_price'] ?? null),
                 'amount' => Text::parseNumber($line['amount'] ?? null),
                 'method' => ReadMethod::Code,
-                'uncertain' => 0,
+                'is_uncertain' => 0,
             ];
         }
 
@@ -195,21 +195,21 @@ final class FieldReader
         $rounding = config('reading.rounding');
         $sum = 0.0;
         foreach ($lines as &$line) {
-            $fits =
+            $isCorrect =
                 $type === DocumentType::DeliveryNote
                     ? $line['quantity'] !== null && $confidence >= config('reading.certain_from')
                     : isset($line['quantity'], $line['unit_price'], $line['amount'])
                         && abs($line['quantity'] * $line['unit_price'] - $line['amount']) < $rounding;
-            $line['uncertain'] = (int) (!$fits || $line['uncertain']);
+            $line['is_uncertain'] = (int) (!$isCorrect || $line['is_uncertain']);
             $sum += $line['amount'] ?? 0;
         }
         unset($line);
         if ($type !== DocumentType::DeliveryNote) {
-            $fits =
+            $isCorrect =
                 isset($totals['subtotal'], $totals['vat'], $totals['total'])
                 && abs($totals['subtotal'] - $sum) < $rounding
                 && abs($totals['subtotal'] + $totals['vat'] - $totals['total']) < $rounding;
-            $totals['uncertain'] = (int) ($totals['uncertain'] || !$fits);
+            $totals['is_uncertain'] = (int) ($totals['is_uncertain'] || !$isCorrect);
         }
     }
 
@@ -221,10 +221,10 @@ final class FieldReader
         $parts = preg_split('/\n|(?<=[' . Language::getSentenceEnds() . '])\s+(?=[^\d(])/u', $text);
         foreach ($parts as $part) {
             $dates = Text::findDates($part);
-            $labelled =
+            $isLabelled =
                 $type === DocumentType::PriceList
                 && $this->labels->findLabel(trim(explode('|', $part)[0], " :\t"), false, [FormLabel::ValidFrom]);
-            if ($dates && ($labelled || preg_match(Language::getFormPattern('validity'), $part))) {
+            if ($dates && ($isLabelled || preg_match(Language::getFormPattern('validity'), $part))) {
                 $result['valid_from'] = $dates[0];
                 $result['valid_to'] = isset($dates[1]) && $dates[1] > $dates[0] ? $dates[1] : null;
                 break;
