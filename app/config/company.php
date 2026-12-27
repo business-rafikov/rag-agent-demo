@@ -5,7 +5,7 @@ declare(strict_types=1);
 /** The invented company of the dataset. */
 return [
     'name' => 'Meridian Habitat Group',
-    // Its names in words are in languages.php.
+    // Its names in words are in languages/.
     'currency' => 'VCR',
     // Beginning of the numbers of orders and delivery notes, as in "PO-2024-4667"
     'number_prefixes' => ['order' => 'PO', 'note' => 'DN'],
