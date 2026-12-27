@@ -21,7 +21,7 @@ final class Chunker
     public function __construct()
     {
         ['max' => $this->max, 'min' => $this->min] = config('reading.passage');
-        $this->clause = str_replace('{digits}', '\d' . implode('', Language::getDigits()), config('forms.clause'));
+        $this->clause = str_replace('{digits}', '\d' . implode('', Language::getDigits()), Language::getFormPattern('clause'));
     }
 
     /** @return list<array{page: int, position: int, kind: PassageKind, text: string, start_char: int}> */
