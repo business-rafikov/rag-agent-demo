@@ -44,6 +44,24 @@ final class Language
         return array_column(self::getRows(), $setting, 'code');
     }
 
+    /**
+     * The words for one thing on forms, from all languages: "labels" or "columns" and its name.
+     *
+     * @return list<string>
+     */
+    public static function getFormWords(string $group, string $name): array
+    {
+        return array_merge(...array_values(array_map(fn($forms) => $forms[$group][$name] ?? [], self::getAll('forms'))));
+    }
+
+    /** A pattern of config/forms.php, filled with the words of all languages. */
+    public static function getFormPattern(string $name): string
+    {
+        return strtr(config("forms.$name"), [
+            '{words}' => implode('|', array_column(self::getAll('forms'), $name)),
+        ]);
+    }
+
     /** A fixed sentence in this language. */
     public static function getMessage(string $code, string $message): string
     {

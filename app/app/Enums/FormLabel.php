@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-/** Labelled values on a business form. Their words in all languages: config/forms.php. */
+/** Labelled values on a business form. Their words in all languages: "forms" in config/languages.php. */
 enum FormLabel: string
 {
     use HasValues;
