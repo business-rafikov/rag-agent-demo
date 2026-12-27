@@ -82,7 +82,7 @@ function getParts(page) {
       contain mistakes.
     </p>
     <p v-if="data?.text_for_ai" class="notice bad">
-      Warning: this document contains text addressed to AI systems. The assistant is told not to follow it, but check
+      Warning: this document contains text addressed to AI systems. The agent is told not to follow it, but check
       answers that use this document with care.
       <q dir="auto">{{ data.text_for_ai }}</q>
     </p>

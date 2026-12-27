@@ -10,5 +10,5 @@ enum MessageRole: string
     use HasValues;
 
     case User = 'user';
-    case Assistant = 'assistant';
+    case Agent = 'agent';
 }

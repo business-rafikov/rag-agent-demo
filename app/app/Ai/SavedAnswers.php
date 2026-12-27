@@ -58,7 +58,7 @@ final class SavedAnswers
             $message = DB::table('messages')->insertGetId(
                 [
                     'conversation_id' => $id,
-                    'role' => MessageRole::Assistant,
+                    'role' => MessageRole::Agent,
                     'content' => $text,
                     'lang' => $entry['lang'],
                     'status' => AnswerStatus::Saved,

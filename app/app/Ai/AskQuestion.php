@@ -90,7 +90,7 @@ final class AskQuestion
             ->orderByDesc('m.id')
             ->first(['m.role', 'm.status', 'm.lang']);
         if (
-            $last?->role !== MessageRole::Assistant->value
+            $last?->role !== MessageRole::Agent->value
             || !AnswerStatus::tryFrom((string) $last->status)?->canBeRecorded()
         ) {
             throw new RunStopped(AnswerStatus::Limit, 'There is no answer that can be recorded as a finding.');
@@ -252,7 +252,7 @@ final class AskQuestion
         return DB::transaction(function () use ($run, $conversationId, $text, $status, $error, $citations, $start) {
             $id = DB::table('messages')->insertGetId([
                 'conversation_id' => $conversationId,
-                'role' => MessageRole::Assistant,
+                'role' => MessageRole::Agent,
                 'content' => $text,
                 'lang' => $error ? app()->getLocale() : $run->language,
                 'status' => $status,

@@ -92,7 +92,7 @@ export function useConversation({ onOpen, onText, onDone }) {
   async function send(text, filters) {
     error.value = null
     running.value = reactive({
-      role: MessageRole.Assistant,
+      role: MessageRole.Agent,
       content: '',
       steps: [],
       citations: [],
