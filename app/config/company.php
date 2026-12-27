@@ -5,9 +5,8 @@ declare(strict_types=1);
 /** The invented company of the dataset. */
 return [
     'name' => 'Meridian Habitat Group',
+    // Its names in words are in languages.php.
     'currency' => 'VCR',
-    // Other ways to write the currency after an amount, as parts of a search pattern
-    'currency_words' => ['crowns?', 'крон\w*', '元'],
     // Beginning of the numbers of orders and delivery notes, as in "PO-2024-4667"
     'number_prefixes' => ['order' => 'PO', 'note' => 'DN'],
     // Patterns of tax numbers and of contract numbers

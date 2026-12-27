@@ -15,6 +15,8 @@ use App\Languages\Keywords\SpacelessPieces;
  * script         Unicode name of the script; null for the Latin script, where common words decide
  * keywords       class that searches words: SpacedWords, SpacelessPieces, or an own one in app/Languages/Custom
  * ocr            name of the Tesseract model; its package must be in docker/app/Dockerfile
+ * currency       the currency of the company in words, before or after an amount, as a pattern without spaces;
+ *                not checked by native speakers
  * messages       fixed answers; not checked by native speakers
  * text_for_ai    patterns for the warning about text for AI systems: names of such systems, and orders given to them
  *
@@ -44,6 +46,7 @@ return [
         'keywords' => SpacedWords::class,
         'stemmer' => 'english',
         'ocr' => 'eng',
+        'currency' => 'crowns?',
         'words' =>
             'the and of to is are was were for with by not this that which what who from all any been has have paid invoice customer supplier quantity unit price amount number item valid please how many did does',
         'months' => [
@@ -81,6 +84,7 @@ return [
         'keywords' => SpacedWords::class,
         'stemmer' => 'french',
         'ocr' => 'fra',
+        'currency' => 'couronnes?',
         'words' =>
             'le la les des du de et est sont pour avec sur par pas ce cette qui que quel quelle quels quelles une un aux au dans facture prix montant quantité client fournisseur vous nous votre été combien',
         'letters' => 'éèêàçùôî',
@@ -116,6 +120,7 @@ return [
         'keywords' => SpacedWords::class,
         'stemmer' => 'arabic',
         'ocr' => 'ara',
+        'currency' => 'كرون(?:ة|ات|تان|تين)(?:فالدورية)?',
         'ocr_numbers' => false,
         'digits' => ['٠١٢٣٤٥٦٧٨٩', '۰۱۲۳۴۵۶۷۸۹'],
         'same_letters' => ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ى' => 'ي', 'ة' => 'ه'],
@@ -143,6 +148,7 @@ return [
         'keywords' => SpacedWords::class,
         'stemmer' => 'hindi',
         'ocr' => 'hin',
+        'currency' => 'क्राउन|क्रोन[ाे]?',
         'digits' => ['०१२३४५६७८९'],
         'sentence_end' => '।',
         'wide_letters' => true,
@@ -167,6 +173,7 @@ return [
         'stemmer' => 'russian',
         'same_letters' => ['ё' => 'е', 'Ё' => 'Е'],
         'ocr' => 'rus',
+        'currency' => 'крон\w*',
         'messages' => [
             'record' => 'Внесите возможные нарушения из последнего ответа в список находок.',
             'not_found' => 'Не найдено в доступных документах.',
@@ -186,6 +193,7 @@ return [
         'script' => 'Han',
         'keywords' => SpacelessPieces::class,
         'ocr' => 'chi_sim',
+        'currency' => '元|克朗',
         'piece' => '/./u',
         'piece_length' => 2,
         // One Chinese character carries about as much as three letters, and three characters can be a full name.
@@ -213,6 +221,7 @@ return [
         'script' => 'Khmer',
         'keywords' => SpacelessPieces::class,
         'ocr' => 'khm',
+        'currency' => 'ក្រ[ោូ][នណ]ា?',
         'ocr_numbers' => false,
         // Whole letter groups; cutting inside a group would create other words.
         'piece' => '/\X(?:\x{17D2}\X)*/u',
@@ -239,6 +248,7 @@ return [
         'script' => 'Ethiopic',
         'keywords' => Amharic::class,
         'ocr' => 'amh',
+        'currency' => 'ክሮ[ንና]|ዘውድ',
         'ignored_dates' => '#\d{1,2}/\d{1,2}/\d{4}\s*ዓ\s*[.፡]?\s*ም\s*\.?#u',
         'sentence_end' => '።',
         'messages' => [
