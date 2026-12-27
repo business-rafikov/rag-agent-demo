@@ -21,9 +21,10 @@ final class Citations
     /** Replaces the citation tags by markers such as [[1]] and collects the verified citations. */
     public function replaceTags(string $answer): string
     {
-        // Small models forget to close the tag.
+        // Small models forget to close the tag. Texts are read in whole pieces up to the next "<": letter by letter, PHP runs
+        // out of memory for patterns at long quotes.
         $answer = preg_replace(
-            '#(<cite\s[^>]*>\s*<q>(?:(?!<cite|</cite>).)*?</q>(?:\s*<t>(?:(?!<cite|</cite>).)*?</t>)?)(?!\s*(?:<t>|</cite>))#su',
+            '#(<cite\s[^>]*>\s*<q>[^<]*+(?:<(?!cite|/cite>|/q>)[^<]*+)*+</q>(?:\s*<t>[^<]*+(?:<(?!cite|/cite>|/t>)[^<]*+)*+</t>)?)(?!\s*(?:<t>|</cite>))#su',
             '$1</cite>',
             $answer,
         );
@@ -45,7 +46,7 @@ final class Citations
         );
 
         // Whatever is left of the tags is damaged.
-        $answer = preg_replace('#<t>(?:(?!<t>).)*?</t>#su', '', $answer);
+        $answer = preg_replace('#<t>[^<]*+(?:<(?!t>|/t>)[^<]*+)*+</t>#su', '', $answer);
 
         $answer = preg_replace('#</?(?:cite|record|q|t)\b[^>]*>#u', '', $answer);
 
@@ -56,7 +57,7 @@ final class Citations
     /** @return array{chunk_id: int, document_id: int, document_path: string, quote: string}|null */
     public function findPassage(int $id, string $quote): ?array
     {
-        if (mb_strlen(trim($quote)) < 2) {
+        if (mb_strlen(trim($quote)) < config('tools.quote_min')) {
             return null;
         }
         // Models sometimes name a neighbouring passage. The quote decides, but only among passages seen in this run.

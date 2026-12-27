@@ -34,7 +34,7 @@ A boolean is a value that is only true or false. Its name must read like a state
 - **MUST** do the same for keys of arrays, settings in `app/config/` and values sent to the browser, in snake case like the columns: `is_free`, `can_forbid_tools`.
 - Allowed first words: `is`, `has`, `can`, `may`, `must`, `should`, `was`, `in`.
 - **NEVER** use a negative name such as `isNotFree` if a positive one exists. `isNotFound` is allowed, because "not found" is a name of its own here.
-- Exception: names that a framework, library or provider prescribes, such as `http_only`, and names in `.env`.
+- Exception: names that a framework, library or provider prescribes, such as `http_only`, names in `.env`, and options of commands such as `--admin`.
 
 ## Lists and settings
 

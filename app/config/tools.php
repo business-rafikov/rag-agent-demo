@@ -18,6 +18,8 @@ return [
     'compare_chars' => 700,
     // save_finding
     'finding' => ['title' => 300, 'explanation' => 3000, 'law' => 200, 'amount' => 100_000_000, 'evidence' => 20, 'quote' => 2000],
+    // Shorter texts are not accepted as a quote.
+    'quote_min' => 2,
     // Shorter quotes stand in many passages, so they count only with the right passage number.
     'quote_chars' => 12,
     // Differences up to these values come from rounding and are not reported.

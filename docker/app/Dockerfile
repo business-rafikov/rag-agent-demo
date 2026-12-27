@@ -1,5 +1,5 @@
 # Two images from one code base: "app" answers the browser, "worker" reads files and runs background jobs.
-FROM composer:2 AS vendor
+FROM composer:2.11.4 AS vendor
 WORKDIR /src
 COPY app/composer.json app/composer.lock ./
 RUN --mount=type=secret,id=proxy_ca,required=false,mode=0444 set -eu; \
@@ -55,7 +55,7 @@ CMD ["worker"]
 # Only for the automated tests, see compose.test.yaml. Never part of the running demo.
 FROM worker AS tests
 USER root
-COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+COPY --from=composer:2.11.4 /usr/bin/composer /usr/local/bin/composer
 RUN --mount=type=secret,id=proxy_ca,required=false,mode=0444 set -eu; \
     if [ -s /run/secrets/proxy_ca ]; then export COMPOSER_CAFILE=/run/secrets/proxy_ca SSL_CERT_FILE=/run/secrets/proxy_ca; fi; \
     composer install --no-scripts --no-interaction --prefer-dist --no-progress

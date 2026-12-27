@@ -39,6 +39,11 @@ final class Budget
         return ($tokens * max($prices['input'], $prices['cache_write'])) / self::PRICED_TOKENS;
     }
 
+    public function calculateOutputCost(int $tokens): float
+    {
+        return ($tokens * $this->connector->getPrices()['output']) / self::PRICED_TOKENS;
+    }
+
     /** Reservations left open by a crash count as spent. */
     public function closeStale(): void
     {

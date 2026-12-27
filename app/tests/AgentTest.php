@@ -108,6 +108,22 @@ class AgentTest extends TestCase
         $this->assertSame('Not closed [[1]]. Line break [[2]].', $message['content']);
     }
 
+    public function test_a_very_long_quote_does_not_destroy_the_answer(): void
+    {
+        $id = $this->findPassage(self::CONTRACT, 'Washed sand');
+        $long = str_repeat('é word ', 6000);
+        $this->setReplies(
+            Simulator::createCall(StepKind::GetDocument, ['document_id' => $this->findDocument(self::CONTRACT)]),
+            Simulator::createText(
+                "Closed <cite id=\"$id\"><q>$long</q><t>$long</t></cite>, right <cite id=\"$id\"><q>Washed sand 0-4 mm | t | 21.00 VCR</q></cite>, " .
+                    "never closed <cite id=\"$id\"><q>$long",
+            ),
+        );
+        $message = $this->ask($this->createUser(), 'What does sand cost?')['done'][0]['message'];
+        $this->assertSame('complete', $message['status']);
+        $this->assertSame([1, 1], [count($message['citations']), $message['rejected']]);
+    }
+
     public function test_the_simulated_mode_can_propose_a_finding(): void
     {
         $user = $this->createUser();

@@ -20,7 +20,8 @@ class Backup extends Command
         $isRestore = $this->option('restore');
         $process = new Process(
             $isRestore
-                ? ['mariadb', ...$connect, 'app']
+                // Without the sandbox a manipulated file could start programs.
+                ? ['mariadb', '--sandbox', ...$connect, 'app']
                 : [
                     'mariadb-dump',
                     ...$connect,

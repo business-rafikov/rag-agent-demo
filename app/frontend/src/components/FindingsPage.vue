@@ -70,7 +70,7 @@ async function exportAll() {
     </div>
     <p v-if="error" class="notice bad" role="alert">{{ error }}</p>
     <p v-if="findings && !findings.length" class="soft">
-      No findings yet. Ask the agent in the chat to record one, for example: “Record this as a finding.”
+      No findings yet. Ask a question in the chat, then press “Record as finding” below the answer.
     </p>
     <article v-for="f in visible" :key="f.id" class="card finding">
       <header>

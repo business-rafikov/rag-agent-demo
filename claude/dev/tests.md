@@ -22,8 +22,9 @@ docker compose -f compose.test.yaml down
 
 - `AgentTest`: answers, citations, invented sources, step limit, repeated calls, hidden instructions, findings.
 - `SpendingTest`: cost calculation, reservations, parallel requests, off switch, missing prices, provider failures.
+- `PaidStepsTest`: with the default paid model and limits, the agent can search several times and always has money for its answer. The provider is imitated.
 - `AccessTest`: login, rights of the database accounts, forbidden SQL, request limits, no access to the answer key.
-- `ConfigurationTest`: every language is complete and its OCR model installed; a new language or provider needs only configuration; the browser uses the same values as the enums.
+- `ConfigurationTest`: every language is complete and its OCR model installed; a new language or provider needs only configuration; the browser uses the same values as the enums; names of boolean columns.
 - `CodeRulesTest`: depth of nested code. Rules: [../main/coding.md](../main/coding.md).
 - `DocumentsTest`: import, search, highlighting, saved answers.
 

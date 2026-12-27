@@ -1,7 +1,7 @@
 # Ollama without the NVIDIA libraries of the official image. The first build downloads that image (several GB) once.
 FROM ollama/ollama:0.40.26 AS official
 
-FROM debian:trixie-slim
+FROM debian:trixie-20261218-slim
 RUN --mount=type=secret,id=proxy_ca,required=false,mode=0444 set -eux; \
     ca=""; if [ -s /run/secrets/proxy_ca ]; then ca="-o Acquire::https::CAInfo=/run/secrets/proxy_ca"; \
       sed -i 's#http://#https://#' /etc/apt/sources.list.d/debian.sources; fi; \

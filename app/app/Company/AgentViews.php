@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\DB;
 /** The only tables that SQL written by the AI model can read: views in the schema "agent". Which ones: config/agent.php. */
 final class AgentViews
 {
+    /** Name of the stored description */
+    private const string CACHE = 'agent-views';
+
     /** @return list<string> */
     public static function getNames(): array
     {
@@ -37,12 +40,14 @@ final class AgentViews
             // Laravel has no method to create a view.
             DB::unprepared("CREATE OR REPLACE SQL SECURITY DEFINER VIEW agent.$name AS " . $query->toRawSql());
         }
+        // The columns can have changed.
+        cache()->forget(self::CACHE);
     }
 
     /** Tables with their columns and meaning, as shown to the model. The meaning: resources/prompts/tables.php. */
     public static function getDescription(): string
     {
-        return cache()->remember('agent-views', config('storage.database.agent_views_seconds'), function () {
+        return cache()->remember(self::CACHE, config('storage.database.agent_views_seconds'), function () {
             $columns = DB::connection('agent')
                 ->table('information_schema.columns')
                 ->where('table_schema', 'agent')
