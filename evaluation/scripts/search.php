@@ -16,9 +16,9 @@ foreach ($runs['questions'] as $name => $results) {
         $ranks = array_filter(array_map(fn($f) => array_search($f, $documents, true), $q['files']), is_int(...));
         $rank = $ranks ? min($ranks) + 1 : null;
         $first[] = $rank === 1;
-        $five[] = $hit = $rank !== null && $rank <= 5;
-        $by[$q['lang']][] = $hit;
-        $hit || ($missed[] = "$name | {$q['lang']} | {$q['text']} | place " . ($rank ?? 'none'));
+        $five[] = $isFound = $rank !== null && $rank <= 5;
+        $by[$q['lang']][] = $isFound;
+        $isFound || ($missed[] = "$name | {$q['lang']} | {$q['text']} | place " . ($rank ?? 'none'));
     }
     $out[] = [
         $name,

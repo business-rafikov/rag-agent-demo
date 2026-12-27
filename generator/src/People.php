@@ -32,13 +32,13 @@ class People
         $w = $this->world;
         foreach ($this->people as $department => $people) {
             foreach ($people as $key => $person) {
-                $onSite = $department === 'site' || $key === 'site';
+                $isOnSite = $department === 'site' || $key === 'site';
                 $start = $this->getStart($key);
                 $w->add('employees', $key, [
                     'name' => $person['name'],
                     'native_name' => $person['native'],
                     'job_title' => $person['role'],
-                    'department' => $onSite ? 'site' : 'office',
+                    'department' => $isOnSite ? 'site' : 'office',
                     'start_date' => $start,
                     'end_date' => null,
                 ]);
@@ -53,7 +53,7 @@ class People
                     'monthly_salary' => $salary,
                     'overtime_factor' => self::OVERTIME_FACTOR,
                 ]);
-                if ($onSite) {
+                if ($isOnSite) {
                     $this->addTrainings($key, $start);
                 }
                 $this->addMonths($key, $start, $rate, $salary);

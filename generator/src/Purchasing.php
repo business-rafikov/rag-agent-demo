@@ -152,17 +152,17 @@ class Purchasing
         }
     }
 
-    public function addPayment(string $key, ?bool $cash = null): void
+    public function addPayment(string $key, ?bool $isCash = null): void
     {
         $w = $this->world;
         $f = $w->facts['invoices'][$key];
-        $cash ??= $f['total'] <= 4500 && $this->random->isDrawn(45);
+        $isCash ??= $f['total'] <= 4500 && $this->random->isDrawn(45);
         $w->tables['payments']["inv-$key"] = [
             'reference' => null,
             'payment_date' => World::getWeekday($f['date'], $this->random->getInt(10, 26)),
             'direction' => 'out',
             'purpose' => 'invoice',
-            'method' => $cash ? 'cash' : 'bank',
+            'method' => $isCash ? 'cash' : 'bank',
             'amount' => $f['total'],
             'counterparty' => $w->catalog['suppliers'][$f['supplier']]['latin'],
             'invoice_id' => "@invoices:$key",
@@ -187,9 +187,9 @@ class Purchasing
         $sequence = $r->getInt(20, 200);
         for ($i = 0; $i < $s['invoices']; $i++) {
             $id = "$key-" . ($i + 1);
-            $service = $s['kind'] === 'service';
+            $isService = $s['kind'] === 'service';
             [$date, $period] = $this->getDates($s, $i);
-            $orderDate = World::getWeekday($date, -$r->getInt($service ? 40 : 14, $service ? 50 : 20));
+            $orderDate = World::getWeekday($date, -$r->getInt($isService ? 40 : 14, $isService ? 50 : 20));
             $year = substr($date, 0, 4);
             $sequence += $r->getInt(5, 60);
             $number = $s['prefix'] . $year . (str_ends_with($s['prefix'], '-') ? '-' : '') . sprintf('%04d', $sequence);
@@ -226,7 +226,7 @@ class Purchasing
             }
 
             $notes = [];
-            if (!$service) {
+            if (!$isService) {
                 $notes[] = [
                     'number' => $this->getUnusedNumber('DN', $year),
                     'date' => World::getWeekday($orderDate, $r->getInt(5, 9)),
@@ -246,7 +246,7 @@ class Purchasing
                 'notes' => $notes,
                 'service' => $period,
                 'format' => 'pdf',
-                'scan' => false,
+                'is_scan' => false,
             ];
             $this->bySupplier[$key][] = $id;
         }
@@ -451,7 +451,7 @@ class Purchasing
     protected function plantMissingNote(string $key): void
     {
         $f = &$this->world->facts['invoices'][$key];
-        $f['note_missing'] = true;
+        $f['is_note_missing'] = true;
         $this->world->plant('problem', [
             'type' => 'missing_delivery_note',
             'title' => "Delivery note {$f['notes'][0]['number']} is missing",
@@ -720,7 +720,7 @@ class Purchasing
         foreach (
             ['orvelle' => 3, 'hanlan' => 3, 'rawasen' => 4, 'suvarnika' => 3, 'samnang' => 2, 'selamget' => 1] as $supplier => $i
         ) {
-            $f[$this->getInvoices($supplier)[$i - 1]]['scan'] = true;
+            $f[$this->getInvoices($supplier)[$i - 1]]['is_scan'] = true;
         }
     }
 }

@@ -19,11 +19,11 @@ final class SafeXml
             throw new RuntimeException(self::REFUSED);
         }
         $dom = new DOMDocument();
-        $previous = libxml_use_internal_errors(true);
-        $ok = $dom->loadXML($xml, LIBXML_NONET);
+        $wasCollecting = libxml_use_internal_errors(true);
+        $isLoaded = $dom->loadXML($xml, LIBXML_NONET);
         libxml_clear_errors();
-        libxml_use_internal_errors($previous);
-        if (!$ok || !$dom->documentElement) {
+        libxml_use_internal_errors($wasCollecting);
+        if (!$isLoaded || !$dom->documentElement) {
             throw new RuntimeException('The XML is damaged');
         }
         // In another encoding, such as UTF-16, the check above does not see it.

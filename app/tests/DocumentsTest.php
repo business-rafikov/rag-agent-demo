@@ -62,7 +62,7 @@ class DocumentsTest extends TestCase
             ] as $word => $path
         ) {
             $this->assertContains($path, $search->find($word, Filters::make([]))->pluck('path')->all(), $word);
-            $this->assertTrue($search->keywordsOnly);
+            $this->assertTrue($search->isKeywordsOnly);
         }
     }
 

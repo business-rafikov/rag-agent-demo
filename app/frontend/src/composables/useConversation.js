@@ -67,7 +67,7 @@ export function useConversation({ onOpen, onText, onDone }) {
       current.value = data.conversation_id
       running.value.lang = data.lang
       messages.value.at(-1).content = data.question
-      if (!running.value.recording) question.value = ''
+      if (!running.value.isRecording) question.value = ''
     },
     [StreamEvent.Step]: addStep,
     [StreamEvent.Text](data) {
@@ -75,7 +75,7 @@ export function useConversation({ onOpen, onText, onDone }) {
     },
     [StreamEvent.Done](data) {
       messages.value.push(data.message)
-      running.value.finished = true
+      running.value.isFinished = true
     },
   }
 
@@ -97,22 +97,22 @@ export function useConversation({ onOpen, onText, onDone }) {
       steps: [],
       citations: [],
       status: AnswerStatus.Running,
-      finished: false,
-      recording: !text,
+      isFinished: false,
+      isRecording: !text,
     })
     messages.value.push({ role: MessageRole.User, content: text ?? '…' })
     onText()
     cancel = new AbortController()
     try {
       await ask(
-        { ...(text ? { question: text } : { record: true }), conversation_id: current.value, filters },
+        { ...(text ? { question: text } : { is_recording: true }), conversation_id: current.value, filters },
         (event, data) => {
           handlers[event]?.(data)
           onText()
         },
         cancel.signal,
       )
-      if (!running.value.finished) {
+      if (!running.value.isFinished) {
         throw new Error(
           'The connection was interrupted. Open the conversation again to see whether the answer was stored.',
         )

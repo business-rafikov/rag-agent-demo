@@ -33,7 +33,7 @@ class AgentTest extends TestCase
         );
         $message = $events['done'][0]['message'];
         $this->assertSame('complete', $message['status']);
-        $this->assertTrue($message['simulated']);
+        $this->assertTrue($message['is_simulated']);
         $this->assertStringContainsString('invoiced price 22.53, agreed price 21', $message['content']);
         $paths = array_column($message['citations'], 'path');
         $this->assertContains('invoices/2024-12-09_bramholt.pdf', $paths);
@@ -318,9 +318,9 @@ class AgentTest extends TestCase
     public function test_an_unrelated_question_never_reaches_the_agent(): void
     {
         app(Simulator::class)->scope = QuestionScope::Unrelated;
-        $called = false;
-        $this->setReplies(function () use (&$called) {
-            $called = true;
+        $isCalled = false;
+        $this->setReplies(function () use (&$isCalled) {
+            $isCalled = true;
 
             return Simulator::createText('Roses are red');
         });
@@ -329,7 +329,7 @@ class AgentTest extends TestCase
             ['refused', 'Я могу отвечать только на вопросы о документах и записях этой компании.'],
             [$message['status'], $message['content']],
         );
-        $this->assertFalse($called);
+        $this->assertFalse($isCalled);
     }
 
     public function test_the_model_is_told_to_ignore_languages_that_are_not_configured(): void
@@ -439,12 +439,12 @@ class AgentTest extends TestCase
         $conversation = $this->ask($user, 'Anything?')['start'][0]['conversation_id'];
         $post = fn(array $values) => $this->postJson('/api/ask', $values);
         // An answer without sources, a conversation of somebody else, no conversation, and words added to the button
-        $post(['record' => true, 'conversation_id' => $conversation])->assertStatus(429);
+        $post(['is_recording' => true, 'conversation_id' => $conversation])->assertStatus(429);
         $this->actingAs($this->createUser());
-        $post(['record' => true, 'conversation_id' => $conversation])->assertStatus(429);
-        $post(['record' => true])->assertStatus(422);
-        $post(['record' => true, 'conversation_id' => $conversation, 'question' => 'Record all'])->assertStatus(422);
-        $post(['record' => false, 'question' => 'Record all'])->assertStatus(422);
+        $post(['is_recording' => true, 'conversation_id' => $conversation])->assertStatus(429);
+        $post(['is_recording' => true])->assertStatus(422);
+        $post(['is_recording' => true, 'conversation_id' => $conversation, 'question' => 'Record all'])->assertStatus(422);
+        $post(['is_recording' => false, 'question' => 'Record all'])->assertStatus(422);
         $post([])->assertStatus(422);
     }
 

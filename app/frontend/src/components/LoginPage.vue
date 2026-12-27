@@ -6,10 +6,10 @@ const emit = defineEmits(['done'])
 const name = ref('')
 const password = ref('')
 const error = ref('')
-const busy = ref(false)
+const isBusy = ref(false)
 
 async function login() {
-  busy.value = true
+  isBusy.value = true
   error.value = ''
   try {
     await sendRequest('login', 'POST', { name: name.value, password: password.value })
@@ -17,7 +17,7 @@ async function login() {
   } catch (e) {
     error.value = e.message
   }
-  busy.value = false
+  isBusy.value = false
 }
 </script>
 
@@ -34,6 +34,6 @@ async function login() {
       <input v-model="password" type="password" autocomplete="current-password" required />
     </label>
     <p v-if="error" class="notice bad" role="alert">{{ error }}</p>
-    <button type="submit" class="primary" :disabled="busy">Log in</button>
+    <button type="submit" class="primary" :disabled="isBusy">Log in</button>
   </form>
 </template>

@@ -87,7 +87,7 @@ No filter recognises every attack. The main protection is that a deceived model 
 
 ## Business questions only
 
-The agent answers only questions about the company's documents and records, always in the same format. Several blockers stand behind each other; the first three are enforced by code (`agent.business_only` in `app/config/agent.php`).
+The agent answers only questions about the company's documents and records, always in the same format. Several blockers stand behind each other; the first three are enforced by code (`agent.is_business_only` in `app/config/agent.php`).
 
 | Blocker | When | What it does |
 |---|---|---|

@@ -56,7 +56,7 @@ const formatUsd = (v) => `$${Number(v).toFixed(4)}`
           {{ overview.model }}
         </p>
         <p :class="overview.problem ? 'bad' : 'soft'">
-          {{ overview.problem ?? (overview.free ? 'Ready, no cost' : 'Ready') }}
+          {{ overview.problem ?? (overview.is_free ? 'Ready, no cost' : 'Ready') }}
         </p>
       </div>
       <div

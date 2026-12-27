@@ -8,7 +8,7 @@ return [
     'model' => env('AI_MODEL', 'claude-opus-5-6'),
     'key' => env('AI_API_KEY'),
     'base_url' => env('AI_BASE_URL'),
-    'enabled' => env('AI_ENABLED', true),
+    'is_enabled' => env('AI_ENABLED', true),
     'timeout' => env('AI_TIMEOUT_SECONDS', 180),
     // Seconds before a failed call is repeated
     'retry_wait' => (int) env('AI_RETRY_WAIT_SECONDS', 2),

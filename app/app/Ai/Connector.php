@@ -59,7 +59,7 @@ final class Connector
     /** Only a clear "true" switches the AI system on. */
     public function isOn(): bool
     {
-        return filter_var(config('connector.enabled'), FILTER_VALIDATE_BOOL);
+        return filter_var(config('connector.is_enabled'), FILTER_VALIDATE_BOOL);
     }
 
     public function getProvider(): string
@@ -75,19 +75,19 @@ final class Connector
     /** Programs on the own computer cost nothing; no price can make them stop. */
     public function isFree(): bool
     {
-        return (bool) $this->getSetting('free');
+        return (bool) $this->getSetting('is_free');
     }
 
     /** Runs on the own computer, so nothing is sent to others. */
     public function isLocal(): bool
     {
-        return (bool) $this->getSetting('local');
+        return (bool) $this->getSetting('is_local');
     }
 
     /** Fixed rules answer instead of an AI system. */
     public function isSimulated(): bool
     {
-        return (bool) $this->getSetting('simulated');
+        return (bool) $this->getSetting('is_simulated');
     }
 
     /** Whether a request can say that no tool may be used. */
@@ -108,7 +108,7 @@ final class Connector
         $prices = [];
         foreach (['input', 'output', 'cache_read', 'cache_write'] as $kind) {
             $price = $this->isFree() ? 0.0 : $this->parseAmount(config("connector.prices.$kind"));
-            if ($price === null || ($price <= 0 && $this->getSetting('always_paid'))) {
+            if ($price === null || ($price <= 0 && $this->getSetting('is_always_paid'))) {
                 return null;
             }
             $prices[$kind] = $price;

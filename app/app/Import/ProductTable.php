@@ -22,7 +22,7 @@ final class ProductTable
     /** @var list<array{float, string}> rows without numbers: height on the page and text */
     private array $texts = [];
 
-    public function __construct(private Labels $labels, private DocumentType $type, private bool $scan) {}
+    public function __construct(private Labels $labels, private DocumentType $type, private bool $isScan) {}
 
     /** @return list<array<string, mixed>> */
     public function read(Content $content): array
@@ -64,7 +64,7 @@ final class ProductTable
             return true;
         }
         // The totals below the table end it.
-        if (count($row) >= 2 && $this->labels->findLabel($row[0]['text'], $this->scan, FormLabel::getTotals())) {
+        if (count($row) >= 2 && $this->labels->findLabel($row[0]['text'], $this->isScan, FormLabel::getTotals())) {
             return false;
         }
         $values = $this->getValues($row);
@@ -106,7 +106,7 @@ final class ProductTable
             return true;
         }
 
-        return count($row) <= 2 || $this->scan;
+        return count($row) <= 2 || $this->isScan;
     }
 
     /** @return list<array{ProductTableColumn, float, float}>|null the columns if this row contains headings */
@@ -122,11 +122,11 @@ final class ProductTable
     /** @return list<array{ProductTableColumn, float, float}> */
     private function findHeadingsIn(array $cell): array
     {
-        if ($name = $this->labels->findColumn($cell['text'], $this->scan)) {
+        if ($name = $this->labels->findColumn($cell['text'], $this->isScan)) {
             return [[$name, $cell['left'], $cell['right']]];
         }
         // Two narrow headings can be read as one cell in a scan.
-        $words = $this->scan ? explode(' ', $cell['text']) : [];
+        $words = $this->isScan ? explode(' ', $cell['text']) : [];
         if (count($words) !== 2) {
             return [];
         }
@@ -181,8 +181,8 @@ final class ProductTable
             'quantity' => $numbers[$this->type === DocumentType::DeliveryNote ? 'delivered' : 'quantity'] ?? null,
             'unit_price' => $numbers['price'] ?? null,
             'amount' => $numbers['amount'] ?? null,
-            'method' => $this->scan ? ReadMethod::Ocr : ReadMethod::Code,
-            'uncertain' => 0,
+            'method' => $this->isScan ? ReadMethod::Ocr : ReadMethod::Code,
+            'is_uncertain' => 0,
         ];
     }
 
@@ -205,7 +205,7 @@ final class ProductTable
     {
         unset($line['middle']);
         $line['description'] = mb_substr($line['description'], 0, config('storage.lengths.description'));
-        $line['uncertain'] = (int) ($line['uncertain'] || $line['description'] === '');
+        $line['is_uncertain'] = (int) ($line['is_uncertain'] || $line['description'] === '');
 
         return $line;
     }

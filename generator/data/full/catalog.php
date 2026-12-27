@@ -88,8 +88,8 @@ return [
             'look' => [
                 'layout' => $layouts[$n % count($layouts)],
                 'xml' => $formats[$n % count($formats)],
-                'bilingual' => in_array($s[0], $bilingual, true),
-                'hand' => $n % 3 === 0 && $s[0] !== 'ru',
+                'is_bilingual' => in_array($s[0], $bilingual, true),
+                'has_hand_note' => $n % 3 === 0 && $s[0] !== 'ru',
             ],
             'products' => $s[8],
         ],

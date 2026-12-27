@@ -78,9 +78,9 @@ foreach (array_slice($argv, 1) as $argument) {
         arsort($scores);
         $top = array_slice(array_keys($scores), 0, 5);
         $first += (int) in_array($top[0], $q['files'], true);
-        $hit = (int) (bool) array_intersect($top, $q['files']);
-        $five += $hit;
-        $by[$q['lang']] += $hit;
+        $isFound = (int) (bool) array_intersect($top, $q['files']);
+        $five += $isFound;
+        $by[$q['lang']] += $isFound;
     }
     $out[] = [
         $model,

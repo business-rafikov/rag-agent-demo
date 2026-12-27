@@ -47,7 +47,7 @@ final class Amharic extends KeywordSearch
         return array_values(
             array_unique([
                 ...$index->find('amharic_exact', self::getExact($question)),
-                ...$index->find('amharic_loose', self::getLoose($question), natural: true),
+                ...$index->find('amharic_loose', self::getLoose($question), isNatural: true),
             ]),
         );
     }

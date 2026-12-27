@@ -12,8 +12,10 @@ use App\Languages\Keywords\KeywordSearch;
 use App\Languages\Keywords\KeywordSearches;
 use App\Languages\Keywords\SpacelessPieces;
 use App\Languages\Language;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Process\Process;
+use Tests\Rules\BooleanNames;
 
 /** Lists exist once: in app/Enums or in a file of config/. */
 class ConfigurationTest extends TestCase
@@ -97,7 +99,7 @@ class ConfigurationTest extends TestCase
                     'driver' => 'mistral',
                     'url' => 'https://ai.example',
                     'requires' => ['key', 'model'],
-                    'always_paid' => true,
+                    'is_always_paid' => true,
                 ] + config('providers.anthropic'),
         ]);
         $this->assertSame('No key for the AI system is set.', $connector->findProblem());
@@ -126,6 +128,17 @@ class ConfigurationTest extends TestCase
                 $this->assertSame($value, constant("App\\Enums\\$enum::$name")->value);
             }
         }
+    }
+
+    public function test_the_names_of_boolean_columns_show_it(): void
+    {
+        $columns = DB::table('information_schema.columns')
+            ->whereIn('table_schema', ['app', 'docs', 'company', 'agent'])
+            ->where('column_type', 'tinyint(1)')
+            ->get(['table_schema as schema', 'table_name as table', 'column_name as name']);
+        $this->assertNotEmpty($columns);
+        $wrong = $columns->reject(fn($column) => preg_match(BooleanNames::PATTERN, $column->name));
+        $this->assertSame([], $wrong->map(fn($c) => "$c->schema.$c->table.$c->name")->values()->all());
     }
 
     public function test_the_words_on_forms_fit_the_enums(): void

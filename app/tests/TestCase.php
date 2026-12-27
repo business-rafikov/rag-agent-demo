@@ -45,10 +45,10 @@ abstract class TestCase extends BaseTestCase
         ]);
     }
 
-    protected function createUser(bool $admin = false): User
+    protected function createUser(bool $isAdmin = false): User
     {
         $user = new User(['name' => 'test-' . bin2hex(random_bytes(4)), 'password' => 'secret-password']);
-        $user->is_admin = $admin;
+        $user->is_admin = $isAdmin;
         $user->save();
 
         return $user;
@@ -75,7 +75,7 @@ abstract class TestCase extends BaseTestCase
     {
         return self::getEvents(
             $this->actingAs($user)
-                ->postJson('/api/ask', ['record' => true, 'conversation_id' => $conversation])
+                ->postJson('/api/ask', ['is_recording' => true, 'conversation_id' => $conversation])
                 ->assertOk(),
         );
     }

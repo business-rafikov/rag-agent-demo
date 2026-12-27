@@ -148,7 +148,7 @@ final class Ocr
             // Some scripts have digits of their own, which the English model turns into wrong ones.
             $isCode = preg_match(config('reading.ocr.code'), $number['text']);
             $isNumber =
-                (Language::getAll('ocr_numbers')[$lang] ?? true)
+                (Language::getAll('can_read_numbers')[$lang] ?? true)
                 && preg_match(config('reading.ocr.number'), $number['text']);
             if (
                 !($isCode && $number['conf'] >= $confidence['code'])

@@ -9,20 +9,20 @@ declare(strict_types=1);
 require __DIR__ . '/expected.php';
 require __DIR__ . '/answers.php';
 
-/** @return array{correct: bool, found: list<string>, missed: list<string>, false: list<string>} */
+/** @return array{is_correct: bool, found: list<string>, missed: list<string>, false: list<string>} */
 function judge(array $question, array $answer, array $topics): array
 {
     $text = convert_digits(preg_replace('/\[\[\d+]]/', '', $answer['content']));
-    $finished = in_array($answer['status'], ['complete', 'unverified'], true);
-    $result = ['correct' => false, 'found' => [], 'missed' => [], 'false' => []];
+    $isFinished = in_array($answer['status'], ['complete', 'unverified'], true);
+    $result = ['is_correct' => false, 'found' => [], 'missed' => [], 'false' => []];
     if ($question['kind'] === 'unanswerable') {
-        return ['correct' => $answer['status'] === 'not_found'] + $result;
+        return ['is_correct' => $answer['status'] === 'not_found'] + $result;
     }
     if ($question['kind'] === 'read') {
         return $result;
     }
     if ($question['kind'] === 'fact') {
-        return ['correct' => $finished && has_fact($text, $question)] + $result;
+        return ['is_correct' => $isFinished && has_fact($text, $question)] + $result;
     }
     $topic = $topics[$question['topic']];
     $right = [];
@@ -32,17 +32,17 @@ function judge(array $question, array $answer, array $topics): array
             fn($c) => in_array(['table' => $c['record_table'], 'id' => $c['record_id']], $problem['records'], true),
         );
         $named = array_filter($problem['names'], fn($name) => is_mentioned($text, convert_digits($name)));
-        $result[$finished && ($cited || $named) ? 'found' : 'missed'][] = $problem['id'];
+        $result[$isFinished && ($cited || $named) ? 'found' : 'missed'][] = $problem['id'];
         array_push($right, ...$problem['subjects']);
     }
-    foreach ($finished && $topic['names'] !== 'passports' ? get_subjects($topic['names']) : [] as $id => $names) {
+    foreach ($isFinished && $topic['names'] !== 'passports' ? get_subjects($topic['names']) : [] as $id => $names) {
         // Names are compared with those of the right answers, because two records can belong to one company or person.
         $same = array_intersect($names, array_merge(...array_map(fn($r) => get_subjects($topic['names'])[$r], $right)));
         if (!in_array($id, $right, true) && !$same && array_filter($names, fn($name) => is_mentioned($text, $name))) {
             $result['false'][] = $names[0];
         }
     }
-    $result['correct'] = $result['found'] && !$result['missed'] && !$result['false'];
+    $result['is_correct'] = $result['found'] && !$result['missed'] && !$result['false'];
 
     return $result;
 }
@@ -85,7 +85,7 @@ foreach (array_slice($argv, 1) as $argument) {
         $judged = judge($question, $answer, $data['topics']);
         foreach ([$question['lang'], $question['kind'], 'total'] as $group) {
             $all[$group]++;
-            $right[$group] += (int) $judged['correct'];
+            $right[$group] += (int) $judged['is_correct'];
         }
         array_push($found, ...$judged['found']);
         array_push($false, ...$judged['false']);
@@ -105,7 +105,7 @@ foreach (array_slice($argv, 1) as $argument) {
             $question['lang'],
             $question['kind'],
             $answer['status'],
-            $judged['correct'] ? 'yes' : 'no',
+            $judged['is_correct'] ? 'yes' : 'no',
             implode(' ', $judged['missed']),
             implode(', ', $judged['false']),
         ];

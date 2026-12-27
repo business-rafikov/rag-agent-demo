@@ -13,12 +13,12 @@ const props = defineProps({
 const emit = defineEmits(['open', 'changed'])
 
 const filters = ref({})
-const side = ref(false)
+const isSideOpen = ref(false)
 const list = useTemplateRef('list')
 
 const chat = useConversation({
   async onOpen() {
-    side.value = false
+    isSideOpen.value = false
     emit('open', null)
     await nextTick()
     list.value?.scrollTo({ top: 0 })
@@ -33,11 +33,11 @@ const { conversations, current, messages, question, running, error, loadList, op
 onMounted(loadList)
 
 const limit = computed(() => props.state.ai.question_chars)
-const tooLong = computed(() => [...question.value].length > limit.value)
+const isTooLong = computed(() => [...question.value].length > limit.value)
 
 function send() {
   const text = question.value.trim()
-  if (text && !running.value && !tooLong.value) chat.send(text, filters.value)
+  if (text && !running.value && !isTooLong.value) chat.send(text, filters.value)
 }
 
 /** Only the last answer can be recorded, once, and only with verified sources. */
@@ -61,7 +61,7 @@ function choose(example) {
 
 <template>
   <div class="chat-page">
-    <aside :class="{ shown: side }">
+    <aside :class="{ shown: isSideOpen }">
       <button type="button" class="primary" :disabled="!!running" @click="start">New question</button>
       <FilterPanel v-model="filters" @open="emit('open', $event)" />
       <section>
@@ -88,16 +88,16 @@ function choose(example) {
     </aside>
 
     <section class="chat">
-      <button type="button" class="menu" @click="side = !side">
-        {{ side ? 'Close' : 'Filters and conversations' }}
+      <button type="button" class="menu" @click="isSideOpen = !isSideOpen">
+        {{ isSideOpen ? 'Close' : 'Filters and conversations' }}
       </button>
       <div ref="list" class="messages" aria-live="polite">
         <div v-if="!messages.length" class="welcome">
           <h1>What do you want to know?</h1>
           <p>
             You review {{ labels.company }}, an invented construction and property company, after a change of ownership.
-            Ask in {{ getLanguageList() }}. Answers name their sources. The agent reports possible violations; it
-            does not decide who is guilty.
+            Ask in {{ getLanguageList() }}. Answers name their sources. The agent reports possible violations; it does
+            not decide who is guilty.
           </p>
           <p v-if="state.ai.problem" class="notice">
             {{ state.ai.problem }} You can still read the saved answers to the example questions.
@@ -118,7 +118,7 @@ function choose(example) {
           :key="m.id ?? `new-${i}`"
           :message="m"
           :source="source"
-          :recordable="isRecordable(m, i)"
+          :can-record="isRecordable(m, i)"
           @open="emit('open', $event)"
           @record="chat.send(null, filters)"
         />
@@ -141,15 +141,15 @@ function choose(example) {
           @keydown.enter.exact.prevent="!$event.isComposing && send()"
         />
         <button v-if="running" type="button" @click="stop">Stop</button>
-        <button v-else type="submit" class="primary" :disabled="!question.trim() || tooLong || !!state.ai.problem">
+        <button v-else type="submit" class="primary" :disabled="!question.trim() || isTooLong || !!state.ai.problem">
           Ask
         </button>
-        <small :class="{ bad: tooLong }">
+        <small :class="{ bad: isTooLong }">
           {{ state.ai.problem ? state.ai.problem : `${[...question].length} of ${limit} characters` }}
-          <template v-if="state.ai.simulated && !state.ai.problem">
+          <template v-if="state.ai.is_simulated && !state.ai.problem">
             · Simulated answers: fixed rules, no AI model
           </template>
-          <template v-else-if="state.ai.local">· The AI model runs locally and can take several minutes</template>
+          <template v-else-if="state.ai.is_local">· The AI model runs locally and can take several minutes</template>
           <template v-else-if="!state.ai.problem">
             · Questions and passages of documents are sent to an outside AI system, which may keep them for a time
           </template>

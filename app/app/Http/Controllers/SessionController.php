@@ -33,8 +33,8 @@ class SessionController extends Controller
             'user' => ['name' => $user->name, 'is_admin' => $user->is_admin],
             'ai' => [
                 'problem' => $problem,
-                'simulated' => $connector->isSimulated(),
-                'local' => $connector->isLocal(),
+                'is_simulated' => $connector->isSimulated(),
+                'is_local' => $connector->isLocal(),
                 'question_chars' => config('limits.question_chars'),
             ],
             'documents' => [
@@ -84,7 +84,7 @@ class SessionController extends Controller
         }
         $request->session()->regenerate();
 
-        return ['ok' => true];
+        return ['is_done' => true];
     }
 
     public function logout(Request $request): array
@@ -93,7 +93,7 @@ class SessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return ['ok' => true];
+        return ['is_done' => true];
     }
 
     /** Values for the filters. */

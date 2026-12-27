@@ -20,7 +20,7 @@ class SpendingTest extends TestCase
         parent::setUp();
         config(['connector.provider' => 'anthropic', 'connector.key' => 'test-key', 'connector.model' => 'test-model']);
         // One question is one call here, so that the amounts are clear.
-        config(['agent.business_only' => false]);
+        config(['agent.is_business_only' => false]);
     }
 
     private function createReply(string $text = 'Hello', int $input = 1000, int $output = 100): array
@@ -63,7 +63,7 @@ class SpendingTest extends TestCase
 
     public function test_the_check_of_the_topic_is_paid_and_stops_everything_else(): void
     {
-        config(['agent.business_only' => true]);
+        config(['agent.is_business_only' => true]);
         $user = $this->createUser();
         // Only one clear word opens the way. Every other reply blocks the question.
         $replies = ['unrelated', 'Hello', 'business or unrelated'];
@@ -117,8 +117,8 @@ class SpendingTest extends TestCase
         $user = $this->actingAs($this->createUser());
         foreach (
             [
-                ['connector.enabled', 'false', 503],
-                ['connector.enabled', '', 503],
+                ['connector.is_enabled', 'false', 503],
+                ['connector.is_enabled', '', 503],
                 ['connector.key', '', 503],
                 ['connector.model', '', 503],
                 ['connector.provider', 'unknown', 503],

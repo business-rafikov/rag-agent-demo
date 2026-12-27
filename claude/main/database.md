@@ -56,7 +56,7 @@ Employees:
 - `doc_totals`: totals, order number, delivery note number and service period read from a document.
 - `import_state`: small notes of the import, such as the number of files and the hash of the company records.
 
-Every row in `doc_parties`, `doc_lines` and `doc_totals` also stores the source page, the method (code or OCR) and whether the value is uncertain.
+Every row in `doc_parties`, `doc_lines` and `doc_totals` also stores the source page, the method (code or OCR) and whether the value is uncertain (`is_uncertain`).
 
 Differences between documents are calculated when asked. The import never stores a detected error.
 
@@ -66,7 +66,7 @@ Conversations:
 
 - `users`: accounts that can log in.
 - `conversations`: chats of a user.
-- `messages`: questions and answers in a conversation.
+- `messages`: questions and answers in a conversation. `is_simulated` marks answers of the simulated provider.
 - `citations`: sources of an answer: file, passage and exact quote with translation, or table and record.
 
 Agent runs and limits:

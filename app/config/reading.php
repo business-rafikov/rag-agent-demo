@@ -61,7 +61,7 @@ return [
         // Smallest shared height of words in one row, and shared width from which a word stands below another
         'same_row' => 0.5,
         'below' => 0.3,
-        // Gap that begins a new word. Letters of languages with "wide_letters" have larger gaps inside a word.
+        // Gap that begins a new word. Letters of languages with "has_wide_letters" have larger gaps inside a word.
         'word_gap' => 0.17,
         'word_gap_wide' => 0.225,
         // Largest gap between the thousands of one number: "5 404,00"

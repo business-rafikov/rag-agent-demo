@@ -17,7 +17,7 @@ class AdminController extends Controller
             'provider' => $connector->getProvider(),
             'model' => $connector->getModel(),
             'problem' => $connector->findProblem(),
-            'free' => $connector->isFree(),
+            'is_free' => $connector->isFree(),
             'prices' => $connector->getPrices(),
             'budget' => $budget->getStatus(),
             'limits' => ['cost_per_question' => $connector->getLimit('cost_per_question')] + config('limits'),

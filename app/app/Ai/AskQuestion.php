@@ -178,10 +178,10 @@ final class AskQuestion
     private function getAnswer(Run $run, array $history, Citations $citations): array
     {
         $guard = new StepGuard($run, $this->connector, $this->budget, $this->simulator);
-        $businessOnly = config('agent.business_only') && config('agent.tools');
+        $isBusinessOnly = config('agent.is_business_only') && config('agent.tools');
         $unrelated = [Language::getMessage($run->language, 'unrelated'), AnswerStatus::Refused];
         if (
-            $businessOnly
+            $isBusinessOnly
             && new ScopeCheck($run, $guard, $this->connector)->decide($history) === QuestionScope::Unrelated
         ) {
             return $unrelated;
@@ -201,27 +201,27 @@ final class AskQuestion
         }
         // Some models write their thoughts into the answer.
         $raw = preg_replace('#<think(?:ing)?>.*?</think(?:ing)?>#su', '', $response->text);
-        $refused = (bool) preg_match('#<refused\s*/?>#u', $raw);
+        $isRefused = (bool) preg_match('#<refused\s*/?>#u', $raw);
         $text = AnswerFormat::fix(
             $citations->replaceTags(AnswerCheck::removeTags(preg_replace('#</?refused\s*/?>#u', '', $raw))),
         );
-        $notFound =
-            !$refused
+        $isNotFound =
+            !$isRefused
             && new AnswerCheck($run, $guard, $this->connector)->isNotFound($raw, $citations->verified !== []);
-        if ($notFound && !$run->searched && config('agent.tools')) {
+        if ($isNotFound && !$run->hasSearched && config('agent.tools')) {
             // "Not found" is only true if something was searched. Small models also say it after failed queries.
             throw new RunStopped(
                 AnswerStatus::Incomplete,
                 'No search succeeded, so it is not known whether the documents contain the answer. Please ask again or word the question differently.',
             );
         }
-        if ($notFound) {
+        if ($isNotFound) {
             return [trim(Language::getMessage($run->language, 'not_found') . "\n\n" . $text), AnswerStatus::NotFound];
         }
-        if ($refused && $text === '') {
+        if ($isRefused && $text === '') {
             $text = Language::getMessage($run->language, 'refused');
         }
-        if ($businessOnly && !$refused && !$run->searched) {
+        if ($isBusinessOnly && !$isRefused && !$run->hasSearched) {
             // Nothing was read from the company's data, so the answer cannot be about it. The model may have been talked into it.
             return $unrelated;
         }
@@ -232,7 +232,7 @@ final class AskQuestion
         return [
             $text,
             match (true) {
-                $refused => AnswerStatus::Refused,
+                $isRefused => AnswerStatus::Refused,
                 $reason === FinishReason::Length => AnswerStatus::Incomplete,
                 !$citations->verified => AnswerStatus::Unverified,
                 default => AnswerStatus::Complete,
@@ -256,7 +256,7 @@ final class AskQuestion
                 'content' => $text,
                 'lang' => $error ? app()->getLocale() : $run->language,
                 'status' => $status,
-                'simulated' => $this->connector->isSimulated(),
+                'is_simulated' => $this->connector->isSimulated(),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

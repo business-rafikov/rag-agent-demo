@@ -260,9 +260,9 @@ final class Purchasing extends SamplePurchasing
     {
         ['supplier' => $supplier, 'order_date' => $date] = $this->getFacts($key);
         if ($this->more[$supplier]['source'] === 'contract') {
-            $amended = isset(self::AMENDMENTS[$supplier]) && $date >= self::AMENDMENTS[$supplier];
+            $isAmended = isset(self::AMENDMENTS[$supplier]) && $date >= self::AMENDMENTS[$supplier];
 
-            return "contract_$supplier" . ($amended ? '_amendment' : '');
+            return "contract_$supplier" . ($isAmended ? '_amendment' : '');
         }
 
         return "price_list_$supplier" . ($date >= self::NEW_LIST ? '_new' : '');
@@ -340,7 +340,7 @@ final class Purchasing extends SamplePurchasing
             array_splice($free, $i, 1);
         }
         foreach ($free as $key) {
-            $all[$key]['scan'] = $r->isDrawn(self::SCANNED_PERCENT);
+            $all[$key]['is_scan'] = $r->isDrawn(self::SCANNED_PERCENT);
         }
     }
 }

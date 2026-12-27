@@ -25,22 +25,22 @@ final class Labels
     }
 
     /** @param list<FormLabel>|null $only */
-    public function findLabel(string $text, bool $scan, ?array $only = null): ?FormLabel
+    public function findLabel(string $text, bool $isScan, ?array $only = null): ?FormLabel
     {
         $names = $only ? array_column($only, 'value') : FormLabel::getValues();
 
         return FormLabel::tryFrom(
             (string) $this->findMeaning(
                 $text,
-                $scan,
+                $isScan,
                 array_filter($this->labels, fn($pair) => in_array($pair[0], $names, true)),
             ),
         );
     }
 
-    public function findColumn(string $text, bool $scan): ?ProductTableColumn
+    public function findColumn(string $text, bool $isScan): ?ProductTableColumn
     {
-        return ProductTableColumn::tryFrom((string) $this->findMeaning($text, $scan, $this->columns));
+        return ProductTableColumn::tryFrom((string) $this->findMeaning($text, $isScan, $this->columns));
     }
 
     /**
@@ -48,11 +48,11 @@ final class Labels
      *
      * @param  array<array{string, string}>  $pairs
      */
-    private function findMeaning(string $text, bool $scan, array $pairs): ?string
+    private function findMeaning(string $text, bool $isScan, array $pairs): ?string
     {
-        $best = config($scan ? 'reading.similarity.label_in_scan' : 'reading.similarity.label');
+        $best = config($isScan ? 'reading.similarity.label_in_scan' : 'reading.similarity.label');
         $meaning = null;
-        foreach ($this->getParts($text, $scan) as $key) {
+        foreach ($this->getParts($text, $isScan) as $key) {
             foreach ($pairs as [$name, $word]) {
                 $score = $this->calculateScore($key, $word);
                 if ($score > $best) {
@@ -78,10 +78,10 @@ final class Labels
      *
      * @return list<string>
      */
-    private function getParts(string $text, bool $scan): array
+    private function getParts(string $text, bool $isScan): array
     {
         $parts = [$text, ...preg_split('#\s*/\s*#u', $text)];
-        if ($scan) {
+        if ($isScan) {
             // The dash between two languages is often lost in a scan, so both scripts are also tried alone.
             $parts[] = preg_replace(Language::getOtherScripts(), ' ', $text);
             $parts[] = preg_replace(Language::getMainScript(), ' ', $text);

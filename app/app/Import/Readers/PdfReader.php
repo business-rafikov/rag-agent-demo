@@ -68,12 +68,12 @@ final class PdfReader implements FormatReader
      *
      * @return array{string, list<array>} text; start, length and the four edges of each word
      */
-    private function getText(array $words, array $straight, bool $scan): array
+    private function getText(array $words, array $straight, bool $isScan): array
     {
         foreach ($straight as $n => $word) {
             $straight[$n][5] = $n;
         }
-        [$text, $positions, $order] = Layout::getText($straight, $scan);
+        [$text, $positions, $order] = Layout::getText($straight, $isScan);
         $places = [];
         foreach ($positions as $n => [$start, $length]) {
             $edges = array_slice($words[$order[$n]], 1, 4);

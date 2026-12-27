@@ -34,9 +34,9 @@ declare(strict_types=1);
  * same_letters   spellings of one letter that count as equal in a search: from => to
  * ignored_letters  marks left out in a search, as a pattern
  * ignored_dates  dates of another calendar, which stand beside the common one, as a pattern
- * ocr_numbers    false if the English model turns the digits of the script into wrong ones
+ * can_read_numbers  false if the English OCR model turns the digits of the script into wrong ones
  * letter_weight  letters of the Latin script that one letter of this script is worth
- * wide_letters   true if letters inside a word can stand far apart in a PDF file
+ * has_wide_letters  true if letters inside a word can stand far apart in a PDF file
  * name_letters   length from which a name is recognised in a text; 6 if nothing is set
  * piece, piece_length  for SpacelessPieces: what counts as one letter, and how many form a search piece
  */

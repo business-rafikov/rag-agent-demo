@@ -37,7 +37,7 @@ final class Run
     public ?RunStopped $stop = null;
 
     /** True after the first tool call that read documents or records without an error. */
-    public bool $searched = false;
+    public bool $hasSearched = false;
 
     private int $stepNumber = 0;
 
@@ -91,7 +91,7 @@ final class Run
             $result = new ToolResult(['error' => 'The tool failed.'], 'The tool failed');
             $error = mb_substr(class_basename($e) . ': ' . $e->getMessage(), 0, config('storage.lengths.error'));
         }
-        $this->searched = $this->searched || (!$error && $tool->readsSources());
+        $this->hasSearched = $this->hasSearched || (!$error && $tool->readsSources());
         $this->saveStep(
             $tool,
             $input,

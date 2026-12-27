@@ -19,7 +19,7 @@ return [
     'name_letters' => 3,
     'sentence_end' => '。',
     'dates' => '/(?<y>\d{4})\s*年\s*(?<m>\d{1,2})\s*月\s*(?<d>\d{1,2})\s*日/u',
-    'wide_letters' => true,
+    'has_wide_letters' => true,
     'messages' => [
         'record' => '请将上一个回答中的可能违规行为记录为审计发现。',
         'not_found' => '在现有文件中未找到。',
