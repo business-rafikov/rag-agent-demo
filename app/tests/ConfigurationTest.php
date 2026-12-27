@@ -25,6 +25,7 @@ class ConfigurationTest extends TestCase
             $this->assertContains($language['ocr'], $installed, "Text recognition for $code");
             $this->assertNotFalse(preg_match("/{$language['text_for_ai']['names']}/iu", 'a'));
             $this->assertNotFalse(preg_match("/{$language['text_for_ai']['orders']}/iu", 'a'));
+            $this->assertSame(0, preg_match("/^(?:{$language['currency']})$/iu", ''), "Currency for $code");
             $this->assertContains($language['direction'], ['ltr', 'rtl']);
             $this->assertNotFalse(
                 $language['script'] ? preg_match("/\\p{{$language['script']}}/u", 'a') : isset($language['words']),

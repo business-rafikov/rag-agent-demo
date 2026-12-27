@@ -2,7 +2,7 @@
 
 The only list of languages is `app/config/languages.php`. Its first lines explain every setting. The AI model is told to ignore all languages that are not in this list, so a new entry also allows the language there. `messages` also contains the question behind the button "Record as finding" (`record`).
 
-1. Add an entry there: name, script, direction, OCR model, class for keyword search and the three fixed messages ("not found", "refused", "unrelated").
+1. Add an entry there: name, script, direction, OCR model, currency in words, class for keyword search and the three fixed messages ("not found", "refused", "unrelated").
 2. Choose the class for keyword search (`keywords`):
    - `SpacedWords`: words are separated by spaces. This fits most languages. Set `stemmer` if Snowball knows the language.
    - `SpacelessPieces`: no spaces between words, as in Chinese, Khmer or Thai.

@@ -46,7 +46,7 @@ final class Text
         $text = self::convertDigits(trim((string) $text));
         $text = strtr($text, array_merge(...array_values(Language::getAll('number_marks'))));
         $text = preg_replace('/[\s\x{00a0}\x{202f}’\']/u', '', $text);
-        $currency = implode('|', [config('company.currency'), ...config('company.currency_words')]);
+        $currency = implode('|', [config('company.currency'), ...array_values(Language::getAll('currency'))]);
         // A dot after the number is the end of a sentence or a spot on a scan.
         $text = rtrim(preg_replace("/^(?:$currency)|(?:$currency)$/iu", '', $text), '.,');
         if (!preg_match('/^-?\d[\d.,]*$/', $text)) {
