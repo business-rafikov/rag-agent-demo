@@ -218,10 +218,27 @@ Write no code until I allow it.
   approval.
 - Save other generated documentation in claude/, in these folders: data,
   decisions, dev, features, i18n, legal, main.
-- claude/main contains: approvals.md, rejections.md, architecture.md,
-  coding.md, diagram.md, workflow.md, database.md, ui.md, security.md,
-  security-desired.md, ai.md, costs.md, demo.md, progress.md, qa.md,
-  strange-solutions.md.
+- claude/main contains:
+
+  | File                 | Content                                                                       |
+  |----------------------|-------------------------------------------------------------------------------|
+  | progress.md          | Current stage, finished work, open problems, next step                        |
+  | architecture.md      | Components, folders, configuration files, versions, search and citations      |
+  | diagram.md           | Diagram of the components                                                     |
+  | workflow.md          | What happens in which order: installation, import, questions, updates, backup |
+  | database.md          | Every database table                                                          |
+  | ai.md                | AI connector, models, agent loop, embeddings                                  |
+  | ui.md                | User interface                                                                |
+  | security.md          | Spending limits, access rights, protection against hostile input              |
+  | security-desired.md  | Security that a production system would need, not built                       |
+  | costs.md             | Prices and costs of AI models                                                 |
+  | coding.md            | Coding rules; the only place for them                                         |
+  | strange-solutions.md | Solutions that look strange at first sight, with reasons                      |
+  | qa.md                | Quality assurance: every check and what it proves                             |
+  | demo.md              | Presentation in two minutes                                                   |
+  | approvals.md         | What the owner approved, with dates                                           |
+  | rejections.md        | What the owner rejected, with dates                                           |
+
 - database.md describes every database table. Update it with each schema change.
 - progress.md records the current stage, finished work, open problems and the
   next step. Read it at the start of each session and update it at the end.
