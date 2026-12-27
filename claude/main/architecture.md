@@ -32,8 +32,9 @@ Rules for this: [coding.md](coding.md).
 | File in `app/config/` | Content |
 |---|---|
 | `providers.php` | AI systems: code, address and behaviour of each. How to add one: [ai.md](ai.md) |
-| `languages.php` | Languages: name, script, direction, OCR model, class for keyword search, own number and date marks, fixed messages. How to add one: [../i18n/languages.md](../i18n/languages.md) |
-| `forms.php` | General rules for reading forms, such as the characters after a label. The words of each language are in `languages.php` |
+| `languages.php` | Order of the languages, and the meaning of their settings |
+| `languages/` | One file per language: name, script, direction, OCR model, class for keyword search, own number and date marks, words on forms, fixed messages. How to add one: [../i18n/languages.md](../i18n/languages.md) |
+| `forms.php` | General rules for reading forms, such as the characters after a label. The words of each language are in `languages/` |
 | `formats.php` | Structure of Word files and electronic invoices: names of XML elements and attributes |
 | `reading.php` | Thresholds for recognising text, tables and values. Measured on the dataset |
 | `documents.php` | Which folder of `dataset/` contains which document type |

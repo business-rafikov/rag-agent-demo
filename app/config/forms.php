@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /**
- * General rules for reading documents. {words} stands for the words of all languages, which are in "forms" in
- * languages.php.
+ * General rules for reading documents. {words} stands for the words of all languages, which are in "forms" of
+ * each file in languages/.
  */
 return [
     // Characters between a label and its value; Chinese and Arabic forms can use the wide one.

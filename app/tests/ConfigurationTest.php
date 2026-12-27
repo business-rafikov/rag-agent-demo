@@ -21,6 +21,8 @@ class ConfigurationTest extends TestCase
     public function test_every_language_is_complete(): void
     {
         $installed = explode("\n", Process::fromShellCommandline('tesseract --list-langs')->mustRun()->getOutput());
+        $files = array_map(fn($file) => basename($file, '.php'), glob(config_path('languages/*.php')));
+        $this->assertEqualsCanonicalizing($files, Language::getCodes());
         foreach (config('languages') as $code => $language) {
             $this->assertContains($language['ocr'], $installed, "Text recognition for $code");
             $this->assertNotFalse(preg_match("/{$language['text_for_ai']['names']}/iu", 'a'));
