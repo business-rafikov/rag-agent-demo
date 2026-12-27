@@ -57,7 +57,18 @@ The model writes its answer as text and marks the outcome with `<answered/>`, `<
 | A scan is read up to three times (`Ocr::recognise`) | First to find the script, then with the right models, then in English, whose clearly read codes and numbers replace the others |
 | Values that look wrong are stored unchanged (`FieldReader`) | Errors in the documents are what the auditor looks for. Doubtful readings are only marked as uncertain |
 | Names of suppliers, products and labels are compared by letters (`Text::calculateSimilarity`), although embeddings are available | [Comparison of names](#comparison-of-names-by-letters) |
+| Every language has a list of words printed on forms (`forms` in `app/config/languages/`), although an AI model could read the forms | [Word lists for forms](#word-lists-for-forms) |
 | Thresholds are in `reading.php`, not in `.env` | They were measured, and a change needs a new import and check: [coding.md](coding.md) |
+
+### Word lists for forms
+
+The import knows that "Total à payer" and "المبلغ المستحق" both mean the total, because these words are in the lists. No AI model reads the forms.
+
+- **No cost:** reading a document costs nothing, also when all documents are imported again.
+- **Always the same result:** the same file gives the same values, so a change can be tested.
+- **No invented numbers:** a value is either read from the page or missing.
+
+Weak point: the lists were written for the forms of our invented dataset. A value beside an unknown word is not stored until the word is added; the document can still be found by search. For a company with many unknown forms, an AI model could read only those where the lists find nothing, and its values would be marked as uncertain. This is not built.
 
 ### Comparison of names by letters
 
