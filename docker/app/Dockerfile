@@ -13,7 +13,8 @@ RUN --mount=type=secret,id=proxy_ca,required=false,mode=0444 set -eux; \
     ca=""; if [ -s /run/secrets/proxy_ca ]; then ca="-o Acquire::https::CAInfo=/run/secrets/proxy_ca"; \
       sed -i 's#http://#https://#' /etc/apt/sources.list.d/debian.sources; fi; \
     apt-get $ca update; \
-    apt-get $ca install -y --no-install-recommends libicu-dev libpng-dev libzip-dev libffi-dev; \
+    apt-get $ca install -y --no-install-recommends libicu-dev libpng-dev libzip-dev libffi-dev libstemmer0d; \
+    ln -s /usr/lib/*/libstemmer.so.0d /usr/lib/libstemmer.so; \
     docker-php-ext-install -j"$(nproc)" gd intl zip pdo_mysql pcntl ffi; \
     rm -rf /var/lib/apt/lists/*
 COPY docker/app/php.ini /usr/local/etc/php/conf.d/demo.ini
@@ -21,6 +22,7 @@ COPY docker/app/pool.conf /usr/local/etc/php-fpm.d/zz-demo.conf
 COPY docker/app/start.sh /start.sh
 WORKDIR /srv/app
 COPY --from=vendor --chown=www-data:www-data /src ./
+COPY docker/app/preload.php ./
 RUN mkdir -p /state storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache; \
     chown -R www-data:www-data /state storage bootstrap/cache
 USER www-data

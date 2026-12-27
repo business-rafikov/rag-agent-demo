@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Languages\Custom\Amharic;
-use App\Languages\Custom\Russian;
 use App\Languages\Keywords\SpacedWords;
 use App\Languages\Keywords\SpacelessPieces;
 
@@ -20,6 +19,7 @@ use App\Languages\Keywords\SpacelessPieces;
  * text_for_ai    patterns for the warning about text for AI systems: names of such systems, and orders given to them
  *
  * Only where needed:
+ * stemmer        name of the Snowball algorithm that removes the endings of words, for SpacedWords
  * words          common words, for languages in the Latin script
  * letters        letters that show this language if the words do not decide
  * sentence_end   characters that end a sentence, besides . ! and ?
@@ -42,6 +42,7 @@ return [
         'direction' => 'ltr',
         'script' => null,
         'keywords' => SpacedWords::class,
+        'stemmer' => 'english',
         'ocr' => 'eng',
         'words' =>
             'the and of to is are was were for with by not this that which what who from all any been has have paid invoice customer supplier quantity unit price amount number item valid please how many did does',
@@ -78,6 +79,7 @@ return [
         'direction' => 'ltr',
         'script' => null,
         'keywords' => SpacedWords::class,
+        'stemmer' => 'french',
         'ocr' => 'fra',
         'words' =>
             'le la les des du de et est sont pour avec sur par pas ce cette qui que quel quelle quels quelles une un aux au dans facture prix montant quantité client fournisseur vous nous votre été combien',
@@ -112,6 +114,7 @@ return [
         'direction' => 'rtl',
         'script' => 'Arabic',
         'keywords' => SpacedWords::class,
+        'stemmer' => 'arabic',
         'ocr' => 'ara',
         'ocr_numbers' => false,
         'digits' => ['٠١٢٣٤٥٦٧٨٩', '۰۱۲۳۴۵۶۷۸۹'],
@@ -138,6 +141,7 @@ return [
         'direction' => 'ltr',
         'script' => 'Devanagari',
         'keywords' => SpacedWords::class,
+        'stemmer' => 'hindi',
         'ocr' => 'hin',
         'digits' => ['०१२३४५६७८९'],
         'sentence_end' => '।',
@@ -159,7 +163,9 @@ return [
         'name' => 'Russian',
         'direction' => 'ltr',
         'script' => 'Cyrillic',
-        'keywords' => Russian::class,
+        'keywords' => SpacedWords::class,
+        'stemmer' => 'russian',
+        'same_letters' => ['ё' => 'е', 'Ё' => 'Е'],
         'ocr' => 'rus',
         'messages' => [
             'record' => 'Внесите возможные нарушения из последнего ответа в список находок.',

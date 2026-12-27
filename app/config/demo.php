@@ -144,8 +144,8 @@ return [
         // Drafts and documents not valid on the date in question move down by this factor.
         'doubtful' => 0.6,
         'results' => (int) env('SEARCH_RESULTS', 8),
-        // Words of a question: shortest and largest number. Words from "cut_from" letters are searched by their first part, so that other endings match.
-        'words' => ['min' => 3, 'max' => 40, 'cut_from' => 6, 'cut_to' => 0.75],
+        // Words of a question: shortest and largest number.
+        'words' => ['min' => 3, 'max' => 40],
         // Largest number of pieces of a question without spaces, and of passages found with them before filters apply
         'pieces' => 60,
         'piece_results' => 200,

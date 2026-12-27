@@ -10,8 +10,8 @@ use App\Import\Catalog;
 use App\Import\Content;
 use App\Import\FieldReader;
 use App\Import\Readers\SafeXml;
-use App\Languages\Custom\Russian;
 use App\Languages\Keywords\KeywordSearches;
+use App\Languages\Keywords\SpacedWords;
 use App\Languages\Language;
 use App\Languages\TextForAi;
 use App\Search\Filters;
@@ -66,17 +66,30 @@ class DocumentsTest extends TestCase
         }
     }
 
-    public function test_russian_words_are_found_with_other_endings(): void
+    public function test_words_are_found_with_other_endings(): void
     {
-        $getStems = fn(string $text) => app(KeywordSearches::class)->getColumns($text)['russian_stems'];
-        foreach (['цена цены цену цен ценой', 'счёт счета счетов', 'акт акты актов', 'касса кассы кассе'] as $forms) {
-            $this->assertCount(1, array_unique(explode(' ', $getStems($forms))), $forms);
+        foreach (
+            [
+                'invoice invoices' => 1,
+                'paiement paiements' => 1,
+                'العقد عقد' => 1,
+                'गोदाम गोदामों' => 1,
+                'цена цены цену цен ценой' => 1,
+                'счёт счета счетов' => 1,
+                'заплатил заплатили заплатить' => 1,
+                'дом дол дать день' => 4,
+                '204 205' => 2,
+            ] as $words => $different
+        ) {
+            $stems = array_map(
+                fn($word) => app(KeywordSearches::class)->getColumns($word)['stems'],
+                explode(' ', $words),
+            );
+            $this->assertCount($different, array_unique($stems), $words);
         }
-        // Short words with other meanings stay different.
-        $this->assertCount(4, array_unique(explode(' ', $getStems('дом дол дать день'))));
 
-        $russian = new Russian(['ru' => config('languages.ru')]);
-        $found = $russian->find('цена', new FullText(Filters::make([])));
+        $spaced = array_filter(config('languages'), fn($language) => $language['keywords'] === SpacedWords::class);
+        $found = new SpacedWords($spaced)->find('цена', new FullText(Filters::make([])));
         $texts = DB::table('docs.chunks')->whereIn('id', $found)->pluck('text');
         $this->assertTrue($texts->contains(fn($text) => !preg_match('/\bцена\b/iu', $text)));
     }

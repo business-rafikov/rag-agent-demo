@@ -44,7 +44,7 @@ class ConfigurationTest extends TestCase
             }
         }
         $columns = app(KeywordSearches::class)->getColumns('ደረሰኝ цена');
-        $this->assertEqualsCanonicalizing(['amharic_exact', 'amharic_loose', 'russian_stems'], array_keys($columns));
+        $this->assertEqualsCanonicalizing(['amharic_exact', 'amharic_loose', 'stems'], array_keys($columns));
         $this->assertTrue(Schema::hasColumns('docs.search_text', array_keys($columns)));
     }
 

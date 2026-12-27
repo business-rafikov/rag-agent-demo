@@ -6,8 +6,7 @@ Status: built and measured on the sample, see "Results". Decision and test resul
 |---|---|---|---|
 | Asian spaceless: Chinese, Khmer | `Keywords/SpacelessPieces` | Mroonga, tokenizer `TokenBigramSplitSymbolAlphaDigit` | Mroonga |
 | Amharic | `Custom/Amharic` | Our prepared columns, FULLTEXT | InnoDB |
-| Russian | `Custom/Russian` | Our prepared column, FULLTEXT | InnoDB |
-| All others | `Keywords/SpacedWords` | Plain FULLTEXT | InnoDB |
+| English, French, Arabic, Hindi, Russian | `Keywords/SpacedWords` | Words without endings (Snowball), FULLTEXT | InnoDB |
 
 The classes are in `app/app/Languages/`.
 
@@ -33,13 +32,14 @@ The same function runs on import and on the search words:
 
 Exact matches always rank above loose ones, because loose matching also finds unrelated words with the same consonants. A version number of the rules is stored; a change rebuilds only these columns, without AI cost.
 
-## Russian: our preparation
+## Languages with spaces between words: Snowball
 
-Russian words change their endings: цена, цены, цену, цен. The same function runs on import and on the search words: ё becomes е, and the longest known ending of a noun or adjective is removed, but at least three letters stay. All forms above become "цен" in the column `russian_stems`.
+The Snowball library removes the endings of words: "цена", "цены" and "цен" become "цен", "invoices" becomes "invoic". The same function runs on import and on the search words and fills the column `stems`.
 
-- Before, words under 6 letters were searched exactly, so "цена" did not find "цены".
-- Counted on the Russian e-mails and Word files of the full dataset, compared with the Snowball stemmer: 89% of other word forms are found, before 35%. Of the words found, 1% are other words, before 11%.
-- Known limits: verb forms such as "заплатил" and "заплатить" stay different, because verb endings would damage nouns such as "материал". Words whose stem changes are not found either: "день" and "дни".
+- The setting `stemmer` in `config/languages.php` names the Snowball algorithm of a language: English, French, Arabic, Hindi and Russian have one. A language without it is searched by exact words.
+- Letters show the language of a word, so a passage in several languages needs no detection. English and French share the Latin script, so each such word is stored with both stems.
+- Snowball has no Amharic, and no PHP library for it was found (searched on Packagist, 2026-12-27). Two small ones with an MIT licence need JavaScript, but the project uses [PHP only](../decisions/005-php-only.md). So Amharic keeps our own preparation.
+- Known limit: words whose stem changes, such as "день" and "дни", are not found by each other.
 
 ## Combined result
 
@@ -51,19 +51,19 @@ Results of all indexes and of vector search are merged by rank. Codes have weigh
 
 | Full dataset, 3,063 files | Right document first | In the top 5 | Time per question |
 |---|---|---|---|
-| **Meaning and keywords (used)** | 20 of 32 | **29 of 32** | about 0.1 s |
+| **Meaning and keywords (used)** | 22 of 32 | **28 of 32** | about 0.1 s |
 | The same, meaning counts twice (as before) | 24 of 32 | 27 of 32 | about 0.1 s |
 | Meaning only | 24 of 32 | 27 of 32 | about 0.1 s |
-| Keywords only | 18 of 32 | 23 of 32 | 3 ms |
+| Keywords only | 19 of 32 | 24 of 32 | 4 to 7 ms |
+| Before Snowball: meaning and keywords | 20 of 32 | 29 of 32 | about 0.1 s |
+| Before Snowball: keywords only | 18 of 32 | 22 of 32 | 3 ms |
 | Before: with the vector index, meaning counts twice | 21 of 32 | 23 of 32 | 62 ms |
 
 - With the sample of 103 files the earlier settings found 32 of 32. More files make search harder.
 - The vector index lost right documents, so all passages are compared now: [../decisions/001-database.md](../decisions/001-database.md).
 - The settings were chosen with these same 32 questions, so the result is slightly too good. The 100 final test questions were not used.
-- Not found: a Chinese question about a price in an English contract, a Khmer question about the deposit for a flat (rental invoices for scaffolding came first), and an Amharic question for invoices of guard services (e-mails about them came first).
+- Not found: an English question about a price increase for floor tiles agreed by phone (since Snowball, "tiles" also finds "tile" in many invoices, which come first), a Chinese question about a price in an English contract, a Khmer question about the deposit for a flat (rental invoices for scaffolding came first), and an Amharic question for invoices of guard services (e-mails about them came first).
 - Six single words each in Chinese, Khmer and Amharic: all passages with the word were found, or the first 30, and always ranked before others.
-
-- Effect of the Russian preparation: keywords alone find 3 instead of 2 of the 4 Russian questions. Together with search by meaning nothing changed, because that already found all 4.
-- Russian words in the full dataset, before and after: "цена" 162 and 173 passages, "счёт" 282 and 314. "договор" 49 and 29: the 20 others were words such as "договорились" (agreed). All 29 are now among the first 30, before 27.
+- Russian words are now all found: "договор" 29 of 29 passages, before 27.
 
 MariaDB settings: `innodb_ft_min_token_size=1`, stopwords off, Mroonga plugin loaded at start.

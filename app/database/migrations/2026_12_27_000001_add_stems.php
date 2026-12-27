@@ -11,7 +11,7 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::table('docs.search_text', function (Blueprint $t): void {
-            $t->mediumText('russian_stems')->nullable()->after('amharic_loose')->fulltext();
+            $t->mediumText('stems')->nullable()->after('body')->fulltext();
         });
     }
 };
