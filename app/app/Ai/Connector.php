@@ -8,12 +8,12 @@ namespace App\Ai;
 final class Connector
 {
     /** Why no AI call is possible, or null if everything is set. */
-    public function problem(): ?string
+    public function findProblem(): ?string
     {
         if (!$this->isOn()) {
             return 'The AI system is switched off.';
         }
-        if (!isset(config('providers')[$this->provider()])) {
+        if (!isset(config('providers')[$this->getProvider()])) {
             return 'AI_PROVIDER has an unknown value.';
         }
         foreach (
@@ -23,15 +23,15 @@ final class Connector
                 'model' => 'AI_MODEL is not set.',
             ] as $name => $problem
         ) {
-            if (in_array($name, $this->setting('requires'), true) && !config("demo.ai.$name")) {
+            if (in_array($name, $this->getSetting('requires'), true) && !config("demo.ai.$name")) {
                 return $problem;
             }
         }
-        if ($this->prices() === null) {
+        if ($this->getPrices() === null) {
             return 'The prices of the AI model are missing or invalid.';
         }
         foreach (['cost_per_question', 'daily_budget', 'monthly_budget'] as $limit) {
-            if ($this->amount(config("demo.limits.$limit")) === null) {
+            if ($this->parseAmount(config("demo.limits.$limit")) === null) {
                 return 'A financial limit is missing or invalid.';
             }
         }
@@ -62,53 +62,53 @@ final class Connector
         return filter_var(config('demo.ai.enabled'), FILTER_VALIDATE_BOOL);
     }
 
-    public function provider(): string
+    public function getProvider(): string
     {
         return strtolower(trim((string) config('demo.ai.provider')));
     }
 
-    public function model(): string
+    public function getModel(): string
     {
-        return $this->isSimulated() ? $this->provider() : (string) config('demo.ai.model');
+        return $this->isSimulated() ? $this->getProvider() : (string) config('demo.ai.model');
     }
 
     /** Programs on the own computer cost nothing; no price can make them stop. */
     public function isFree(): bool
     {
-        return (bool) $this->setting('free');
+        return (bool) $this->getSetting('free');
     }
 
     /** Runs on the own computer, so nothing is sent to others. */
     public function isLocal(): bool
     {
-        return (bool) $this->setting('local');
+        return (bool) $this->getSetting('local');
     }
 
     /** Fixed rules answer instead of an AI system. */
     public function isSimulated(): bool
     {
-        return (bool) $this->setting('simulated');
+        return (bool) $this->getSetting('simulated');
     }
 
     /** Whether a request can say that no tool may be used. */
     public function canForbidTools(): bool
     {
-        return (bool) $this->setting('can_forbid_tools');
+        return (bool) $this->getSetting('can_forbid_tools');
     }
 
     /** @return array<string, mixed> extra values that this provider needs in every request */
-    public function options(): array
+    public function getOptions(): array
     {
-        return $this->setting('options') ?? [];
+        return $this->getSetting('options') ?? [];
     }
 
     /** @return array{input: float, output: float, cache_read: float, cache_write: float}|null $ per million tokens */
-    public function prices(): ?array
+    public function getPrices(): ?array
     {
         $prices = [];
         foreach (['input', 'output', 'cache_read', 'cache_write'] as $kind) {
-            $price = $this->isFree() ? 0.0 : $this->amount(config("demo.ai.prices.$kind"));
-            if ($price === null || ($price <= 0 && $this->setting('always_paid'))) {
+            $price = $this->isFree() ? 0.0 : $this->parseAmount(config("demo.ai.prices.$kind"));
+            if ($price === null || ($price <= 0 && $this->getSetting('always_paid'))) {
                 return null;
             }
             $prices[$kind] = $price;
@@ -117,9 +117,9 @@ final class Connector
         return $prices;
     }
 
-    public function limit(string $name): float
+    public function getLimit(string $name): float
     {
-        return $this->amount(config("demo.limits.$name")) ?? 0.0;
+        return $this->parseAmount(config("demo.limits.$name")) ?? 0.0;
     }
 
     /** Registers the settings with the AI library and returns the name to use there. */
@@ -127,22 +127,22 @@ final class Connector
     {
         config([
             'ai.providers.demo' => [
-                'driver' => $this->setting('driver'),
+                'driver' => $this->getSetting('driver'),
                 'key' => (string) config('demo.ai.key'),
-                'url' => config('demo.ai.base_url') ?: $this->setting('url'),
+                'url' => config('demo.ai.base_url') ?: $this->getSetting('url'),
             ],
         ]);
 
         return 'demo';
     }
 
-    private function setting(string $name): mixed
+    private function getSetting(string $name): mixed
     {
-        return config('providers')[$this->provider()][$name] ?? null;
+        return config('providers')[$this->getProvider()][$name] ?? null;
     }
 
     /** Null if the value cannot be a real price or budget. */
-    private function amount(mixed $value): ?float
+    private function parseAmount(mixed $value): ?float
     {
         return is_numeric($value) && $value >= 0 && $value <= (float) config('demo.ai.max_amount')
             ? (float) $value

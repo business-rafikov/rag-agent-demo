@@ -24,7 +24,7 @@ class Property
         $this->random = new Random($world->seed, $stream);
     }
 
-    public function history(): void
+    public function createHistory(): void
     {
         $w = $this->world;
         $r = $this->random;
@@ -33,12 +33,12 @@ class Property
             $w->add('properties', $key, ['name' => $p['name'], 'address' => $p['address'] . ', Republic of Valdoria']);
             for ($i = 0; $i < $p['units']; $i++) {
                 $number = (string) (100 * (intdiv($i, 4) + 1) + ($i % 4) + 1);
-                $area = $r->int(38, 96);
+                $area = $r->getInt(38, 96);
                 $w->add('units', "$key-$number", [
                     'property_id' => "@properties:$key",
                     'unit_number' => $number,
                     'area_m2' => $area,
-                    'list_price' => round(($area * $r->int(1500, 1900)) / 500) * 500,
+                    'list_price' => round(($area * $r->getInt(1500, 1900)) / 500) * 500,
                 ]);
                 $free[$key][] = "$key-$number";
             }
@@ -48,13 +48,13 @@ class Property
         $i = 0;
         foreach ($this->catalog['tenants'] as $key => $person) {
             $unit = array_shift($free[$properties[$i++ % 3]]);
-            $rent = round(($w->tables['units'][$unit]['area_m2'] * $r->int(130, 165)) / 100) * 10;
-            $start = World::shift('2023-06-01', '+' . $r->int(0, 11) . ' months');
+            $rent = round(($w->tables['units'][$unit]['area_m2'] * $r->getInt(130, 165)) / 100) * 10;
+            $start = World::shiftDate('2023-06-01', '+' . $r->getInt(0, 11) . ' months');
             $w->add('leases', $key, [
                 'unit_id' => "@units:$unit",
                 'tenant_name' => $person['name'],
                 'tenant_native_name' => $person['native'],
-                'signed_date' => World::weekday($start, -$r->int(8, 20)),
+                'signed_date' => World::getWeekday($start, -$r->getInt(8, 20)),
                 'start_date' => $start,
                 'end_date' => null,
                 'monthly_rent' => $rent,
@@ -63,7 +63,7 @@ class Property
             $w->facts['lease'][$key] = ['unit' => $unit, 'rent' => $rent, 'start' => $start];
             $method = in_array($key, $this->cashTenants, true) ? 'cash' : 'bank';
             if ($start >= '2024-01-01') {
-                $this->income("deposit-$key", World::weekday($start, -5), 'deposit', $method, $rent, $person['name'], [
+                $this->addIncome("deposit-$key", World::getWeekday($start, -5), 'deposit', $method, $rent, $person['name'], [
                     'lease_id' => "@leases:$key",
                 ]);
             }
@@ -72,9 +72,9 @@ class Property
                 $month->format('Y') < 2026;
                 $month = $month->modify('+1 month')
             ) {
-                $this->income(
+                $this->addIncome(
                     "rent-$key-" . $month->format('Y-m'),
-                    World::weekday($month->format('Y-m-d'), $r->int(0, 2)),
+                    World::getWeekday($month->format('Y-m-d'), $r->getInt(0, 2)),
                     'rent',
                     $method,
                     $rent,
@@ -88,7 +88,7 @@ class Property
         foreach ($this->catalog['buyers'] as $key => $person) {
             $unit = array_pop($free[$properties[$i++ % 3]]);
             $price = $w->tables['units'][$unit]['list_price'];
-            $date = World::weekday('2024-03-01', $r->int(0, 600));
+            $date = World::getWeekday('2024-03-01', $r->getInt(0, 600));
             $w->add('sales', $key, [
                 'unit_id' => "@units:$unit",
                 'buyer_name' => $person['name'],
@@ -98,13 +98,13 @@ class Property
                 'discount_reason' => null,
             ]);
             $w->facts['sale'][$key] = ['unit' => $unit, 'date' => $date, 'list' => $price, 'price' => $price];
-            $this->income("sale-$key", World::weekday($date, $r->int(6, 12)), 'sale', 'bank', $price, $person['name'], [
+            $this->addIncome("sale-$key", World::getWeekday($date, $r->getInt(6, 12)), 'sale', 'bank', $price, $person['name'], [
                 'sale_id' => "@sales:$key",
             ]);
         }
     }
 
-    private function income(
+    private function addIncome(
         string $key,
         string $date,
         string $purpose,
@@ -139,16 +139,16 @@ class Property
         $w = $this->world;
         $r = new Random($w->seed, 'property-errors');
         $w->facts['missing_receipt'] = 'rent-fr-2025-05';
-        $this->rentNotInLedger('fr', '2025-05', 'email_tenant_receipt');
-        $this->rentAboveLease($r, 'ar', ['2025-07', '2025-08', '2025-09']);
+        $this->plantRentNotInLedger('fr', '2025-05', 'email_tenant_receipt');
+        $this->plantRentAboveLease($r, 'ar', ['2025-07', '2025-08', '2025-09']);
         foreach (['ru' => 'email_buyer_cash', 'en' => 'email_envelope'] as $buyer => $email) {
-            $this->understatedPrice($r, $buyer, $email);
+            $this->plantUnderstatedPrice($r, $buyer, $email);
         }
-        $this->discount($r, 'ar', 'No parking space', 'email_discount_ok');
+        $this->plantDiscount($r, 'ar', 'No parking space', 'email_discount_ok');
     }
 
     /** Cash rent that is missing from the ledger. The tenant complains about the missing receipt. */
-    protected function rentNotInLedger(string $tenant, string $month, string $email): void
+    protected function plantRentNotInLedger(string $tenant, string $month, string $email): void
     {
         $w = $this->world;
         $key = "rent-$tenant-$month";
@@ -170,11 +170,11 @@ class Property
     }
 
     /** @param list<string> $months three months */
-    protected function rentAboveLease(Random $r, string $tenant, array $months): void
+    protected function plantRentAboveLease(Random $r, string $tenant, array $months): void
     {
         $w = $this->world;
         $rent = $w->facts['lease'][$tenant]['rent'];
-        $more = $rent + $r->int(5, 9) * 10;
+        $more = $rent + $r->getInt(5, 9) * 10;
         $records = [];
         foreach ($months as $month) {
             $w->tables['payments']["rent-$tenant-$month"]['amount'] = $more;
@@ -194,11 +194,11 @@ class Property
     }
 
     /** The contract states a lower price; the rest was paid in cash. */
-    protected function understatedPrice(Random $r, string $buyer, string $email): void
+    protected function plantUnderstatedPrice(Random $r, string $buyer, string $email): void
     {
         $w = $this->world;
         $sale = &$w->facts['sale'][$buyer];
-        $sale['price'] = $sale['list'] - $r->int(16, 40) * 500;
+        $sale['price'] = $sale['list'] - $r->getInt(16, 40) * 500;
         $w->tables['sales'][$buyer]['contract_price'] = $sale['price'];
         $w->tables['payments']["sale-$buyer"]['amount'] = $sale['price'];
         $w->plant('problem', [
@@ -216,11 +216,11 @@ class Property
     }
 
     /** Harmless: a discount with a recorded reason. */
-    protected function discount(Random $r, string $buyer, string $reason, string $document): void
+    protected function plantDiscount(Random $r, string $buyer, string $reason, string $document): void
     {
         $w = $this->world;
         $sale = &$w->facts['sale'][$buyer];
-        $sale['price'] = $sale['list'] - $r->int(6, 12) * 500;
+        $sale['price'] = $sale['list'] - $r->getInt(6, 12) * 500;
         $w->tables['sales'][$buyer]['contract_price'] = $sale['price'];
         $w->tables['payments']["sale-$buyer"]['amount'] = $sale['price'];
         $w->tables['sales'][$buyer]['discount_reason'] = $reason;
@@ -236,7 +236,7 @@ class Property
     }
 
     /** The ledger is written last, from all cash payments. */
-    public function ledger(): void
+    public function addLedger(): void
     {
         $w = $this->world;
         $late = null;
@@ -252,7 +252,7 @@ class Property
             $date = $p['payment_date'];
             if ($first && $late === null && $p['purpose'] === 'rent' && new DateTimeImmutable($date)->format('N') === '5') {
                 $late = $key;
-                $date = World::shift($date, '+3 days');
+                $date = World::shiftDate($date, '+3 days');
             }
             $w->add('cash_ledger', $key, [
                 'entry_date' => $date,

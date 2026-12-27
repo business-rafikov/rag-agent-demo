@@ -14,5 +14,5 @@ export const labels = reactive({
 })
 
 /** "English, French or Arabic" */
-export const languageList = () =>
+export const getLanguageList = () =>
   new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(Object.values(labels.languages))

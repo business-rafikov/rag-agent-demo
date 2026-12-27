@@ -14,7 +14,7 @@ final readonly class Index
     public function __construct(private KeywordSearches $languages) {}
 
     /** Text sent to the embedding model: the passage with a short description of its document. */
-    public static function embeddingText(object $document, string $passage): string
+    public static function getEmbeddingText(object $document, string $passage): string
     {
         $about = array_filter([
             str_replace('_', ' ', $document->type),
@@ -27,13 +27,13 @@ final readonly class Index
     }
 
     /** The row of a passage in docs.search_text. */
-    public function row(int $chunk, string $text): array
+    public function getRow(int $chunk, string $text): array
     {
         return [
             'chunk_id' => $chunk,
             'body' => Language::normalise($text),
-            'rules_version' => $this->languages->version(),
-            ...$this->languages->columns($text),
+            'rules_version' => $this->languages->getVersion(),
+            ...$this->languages->getColumns($text),
         ];
     }
 
@@ -43,13 +43,13 @@ final readonly class Index
         $db = DB::connection('app');
         $count = 0;
         $db->table('docs.search_text')
-            ->where('rules_version', '<>', $this->languages->version())
+            ->where('rules_version', '<>', $this->languages->getVersion())
             ->orderBy('chunk_id')
             ->pluck('chunk_id')
             ->chunk(config('demo.database.batch'))
             ->each(function ($ids) use ($db, &$count): void {
                 foreach ($db->table('docs.chunks')->whereIn('id', $ids)->pluck('text', 'id') as $id => $text) {
-                    $db->table('docs.search_text')->where('chunk_id', $id)->update($this->row($id, $text));
+                    $db->table('docs.search_text')->where('chunk_id', $id)->update($this->getRow($id, $text));
                     $count++;
                 }
             });

@@ -62,7 +62,7 @@ class FindingController extends Controller
         return ['ok' => true];
     }
 
-    public function export(Request $request): array
+    public function startExport(Request $request): array
     {
         $id = DB::table('exports')->insertGetId([
             'user_id' => $request->user()->id,
@@ -74,15 +74,15 @@ class FindingController extends Controller
         return ['id' => $id];
     }
 
-    public function exportState(Request $request, int $id): array
+    public function getExportState(Request $request, int $id): array
     {
         return ['status' => $this->find($request, $id)->status];
     }
 
-    public function exportFile(Request $request, int $id): BinaryFileResponse
+    public function getExportFile(Request $request, int $id): BinaryFileResponse
     {
         $export = $this->find($request, $id);
-        $file = ExportFindings::folder() . '/' . basename((string) $export->file);
+        $file = ExportFindings::getFolder() . '/' . basename((string) $export->file);
         abort_unless($export->status === ExportStatus::Ready->value && is_file($file), 404);
 
         return response()->download($file, 'findings.xlsx');

@@ -26,7 +26,7 @@ final class Chromium
     private function __construct(private $process, private $input, private $output) {}
 
     /** @param array<string, string> $pages HTML by path of the PDF file */
-    public static function pdf(array $pages, string $work): void
+    public static function savePdf(array $pages, string $work): void
     {
         $browser = self::start("$work/profile");
         foreach ($pages as $path => $html) {
@@ -45,11 +45,11 @@ final class Chromium
     }
 
     /** An image of the page for a scan. */
-    public static function png(string $html, string $path, string $work): void
+    public static function savePng(string $html, string $path, string $work): void
     {
         file_put_contents("$work/page.html", $html);
         $command = [
-            ...self::command("$work/profile"),
+            ...self::getCommand("$work/profile"),
             '--window-size=794,1123',
             '--force-device-scale-factor=1.6',
             '--hide-scrollbars',
@@ -63,7 +63,7 @@ final class Chromium
     }
 
     /** @return list<string> */
-    private static function command(string $profile): array
+    private static function getCommand(string $profile): array
     {
         return [
             getenv('CHROMIUM') ?: '/usr/bin/chromium',
@@ -78,7 +78,7 @@ final class Chromium
 
     private static function start(string $profile): self
     {
-        $command = [...self::command($profile), '--remote-debugging-pipe'];
+        $command = [...self::getCommand($profile), '--remote-debugging-pipe'];
         $process = proc_open(
             $command,
             [1 => ['file', '/dev/null', 'w'], 2 => ['file', "$profile.log", 'w'], 3 => ['pipe', 'r'], 4 => ['pipe', 'w']],

@@ -20,9 +20,9 @@ final class Budget
 
     public function __construct(private Connector $connector) {}
 
-    public function cost(TextUsage $usage): float
+    public function calculateCost(TextUsage $usage): float
     {
-        $prices = $this->connector->prices();
+        $prices = $this->connector->getPrices();
 
         return (max(0, $usage->uncachedInputTokens()) * $prices['input'] +
             $usage->outputTokens * $prices['output'] +
@@ -32,9 +32,9 @@ final class Budget
     }
 
     /** The highest possible price of input: all of it could be written to the cache. */
-    public function inputCost(int $tokens): float
+    public function calculateInputCost(int $tokens): float
     {
-        $prices = $this->connector->prices();
+        $prices = $this->connector->getPrices();
 
         return ($tokens * max($prices['input'], $prices['cache_write'])) / self::PRICED_TOKENS;
     }
@@ -80,7 +80,7 @@ final class Budget
             ) {
                 if (
                     $rows[$period]->spent + $rows[$period]->reserved + $amount >
-                    $this->connector->limit($limit) + 1e-9
+                    $this->connector->getLimit($limit) + 1e-9
                 ) {
                     throw new RunStopped(AnswerStatus::Budget, "The budget for AI answers is used up for $name.");
                 }
@@ -142,7 +142,7 @@ final class Budget
     }
 
     /** @return array{day: array{spent: float, limit: float}, month: array{spent: float, limit: float}} reserved amounts count as spent */
-    public function status(): array
+    public function getStatus(): array
     {
         $rows = DB::table('budget_periods')
             ->whereIn('period', [now()->format('Y-m-d'), now()->format('Y-m')])
@@ -154,14 +154,14 @@ final class Budget
         );
 
         return [
-            'day' => ['spent' => $spent(now()->format('Y-m-d')), 'limit' => $this->connector->limit('daily_budget')],
-            'month' => ['spent' => $spent(now()->format('Y-m')), 'limit' => $this->connector->limit('monthly_budget')],
+            'day' => ['spent' => $spent(now()->format('Y-m-d')), 'limit' => $this->connector->getLimit('daily_budget')],
+            'month' => ['spent' => $spent(now()->format('Y-m')), 'limit' => $this->connector->getLimit('monthly_budget')],
         ];
     }
 
     public function isUsedUp(): bool
     {
-        foreach ($this->status() as $period) {
+        foreach ($this->getStatus() as $period) {
             if (!$this->connector->isFree() && $period['spent'] >= $period['limit']) {
                 return true;
             }

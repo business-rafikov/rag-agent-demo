@@ -39,7 +39,7 @@ final class StepGuard
 
     public function handle(PendingStep $step, Closure $next): StepResult
     {
-        if ($problem = $this->connector->problem()) {
+        if ($problem = $this->connector->findProblem()) {
             throw new RunStopped(AnswerStatus::Off, $problem);
         }
         if ($this->run->stop) {
@@ -48,12 +48,12 @@ final class StepGuard
         if (connection_aborted()) {
             throw new RunStopped(AnswerStatus::Incomplete, 'The question was cancelled.');
         }
-        $bytes = $this->bytes($step);
+        $bytes = $this->countBytes($step);
         // A token is at least one byte long, so the number of bytes is never too low.
         $tokens = $this->last ? $this->last['tokens'] + max(0, $bytes - $this->last['bytes']) : $bytes;
-        $output = $this->budget->cost(new TextUsage(0, (int) config('demo.limits.output_tokens')));
-        $highest = $this->budget->inputCost($tokens) + $output;
-        $limit = $this->connector->limit('cost_per_question');
+        $output = $this->budget->calculateCost(new TextUsage(0, (int) config('demo.limits.output_tokens')));
+        $highest = $this->budget->calculateInputCost($tokens) + $output;
+        $limit = $this->connector->getLimit('cost_per_question');
         if (!$this->connector->isFree() && $this->run->cost + $highest > $limit) {
             throw new RunStopped(
                 AnswerStatus::Incomplete,
@@ -66,7 +66,7 @@ final class StepGuard
             || (!$this->connector->isFree()
                 && $this->run->cost +
                     2 * $highest +
-                    $this->budget->inputCost((int) config('demo.limits.tool_result_chars')) >
+                    $this->budget->calculateInputCost((int) config('demo.limits.tool_result_chars')) >
                     $limit);
         if ($isLast && $step->tools) {
             $step = $step->withMessages([
@@ -90,27 +90,27 @@ final class StepGuard
             $start = microtime(true);
             try {
                 $result = $this->connector->isSimulated()
-                    ? new StepResult($this->simulator->reply($step, $this->run))
+                    ? new StepResult($this->simulator->getReply($step, $this->run))
                     : $next($step);
                 $response = $result->response();
                 if ($response === null) {
                     throw new RuntimeException('The AI system gave no reply');
                 }
             } catch (Throwable $e) {
-                $this->failed($e, $reservation, $start, $attempt);
+                $this->handleFailure($e, $reservation, $start, $attempt);
 
                 continue;
             }
-            $this->succeeded($response, $reservation, $start, $bytes);
+            $this->saveSuccess($response, $reservation, $start, $bytes);
 
             return $result;
         }
     }
 
-    private function succeeded(StepResponse $response, int $reservation, float $start, int $bytes): void
+    private function saveSuccess(StepResponse $response, int $reservation, float $start, int $bytes): void
     {
         $usage = $response->usage;
-        $cost = $this->budget->cost($usage);
+        $cost = $this->budget->calculateCost($usage);
         $this->budget->settle($reservation, $cost);
         $this->run->cost += $cost;
         if ($usage->inputTokens > 0) {
@@ -118,7 +118,7 @@ final class StepGuard
         }
         $calls = implode(', ', array_map(fn($c) => $c->name, $response->toolCalls));
         // The unchecked reply is kept for the admin page.
-        $this->run->log(
+        $this->run->saveStep(
             StepKind::Model,
             $response->text === '' ? null : ['reply' => $response->text, 'finished' => $response->finishReason->value],
             $calls ? "Asked for: $calls" : 'Answer',
@@ -134,7 +134,7 @@ final class StepGuard
     }
 
     /** Returns if the call can be repeated, otherwise ends the run. */
-    private function failed(Throwable $e, int $reservation, float $start, int $attempt): void
+    private function handleFailure(Throwable $e, int $reservation, float $start, int $attempt): void
     {
         $status = $e instanceof RequestException ? $e->response->status() : null;
         $notProcessed =
@@ -147,7 +147,7 @@ final class StepGuard
         if (!$notProcessed && !$this->connector->isFree()) {
             $this->run->cost += (float) DB::table('budget_reservations')->where('id', $reservation)->value('actual');
         }
-        $this->run->log(
+        $this->run->saveStep(
             StepKind::Model,
             null,
             null,
@@ -178,7 +178,7 @@ final class StepGuard
         );
     }
 
-    private function bytes(PendingStep $step): int
+    private function countBytes(PendingStep $step): int
     {
         ['call' => $forCall, 'tool' => $forTool, 'message' => $forMessage, 'tool_call' => $forToolCall] = config(
             'demo.ai.overhead',

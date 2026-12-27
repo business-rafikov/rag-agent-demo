@@ -52,7 +52,7 @@ final class World
     }
 
     /** A path that no other document has: "a/b.pdf", then "a/b_2.pdf". */
-    public function path(string $name, string $extension): string
+    public function getPath(string $name, string $extension): string
     {
         $taken = array_column($this->docs, 'path', 'path');
         for ($path = "$name.$extension", $n = 2; isset($taken[$path]); $n++) {
@@ -70,7 +70,7 @@ final class World
         $this->tables[$table][$key] = $row;
     }
 
-    public function doc(string $name, array $doc): void
+    public function addDocument(string $name, array $doc): void
     {
         if (isset($this->docs[$name])) {
             throw new RuntimeException("Document $name exists already");
@@ -134,7 +134,7 @@ final class World
     }
 
     /** Next weekday, the date itself included. */
-    public static function weekday(string $date, int $plusDays = 0): string
+    public static function getWeekday(string $date, int $plusDays = 0): string
     {
         $d = new DateTimeImmutable($date)->modify(sprintf('%+d days', $plusDays));
         while ((int) $d->format('N') > 5) {
@@ -144,7 +144,7 @@ final class World
         return $d->format('Y-m-d');
     }
 
-    public static function shift(string $date, string $change): string
+    public static function shiftDate(string $date, string $change): string
     {
         return new DateTimeImmutable($date)->modify($change)->format('Y-m-d');
     }

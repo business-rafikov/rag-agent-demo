@@ -27,7 +27,7 @@ final class SafeZip
         return $zip;
     }
 
-    public static function entry(string $file, string $entry): string
+    public static function readEntry(string $file, string $entry): string
     {
         $content = self::open($file)->getFromName($entry);
 

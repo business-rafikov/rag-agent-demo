@@ -48,21 +48,21 @@ final class ComparedDocuments
             ->whereIn('document_id', $documents->pluck('id'))
             ->orderBy('position')
             ->get()
-            ->each(fn($line) => $this->numbers($line, ['quantity', 'quantity_ordered', 'unit_price', 'amount']))
+            ->each(fn($line) => $this->convertNumbers($line, ['quantity', 'quantity_ordered', 'unit_price', 'amount']))
             ->groupBy('document_id');
 
         return $documents->each(function ($document) use ($lines): void {
-            $this->numbers($document, ['subtotal', 'vat', 'total']);
+            $this->convertNumbers($document, ['subtotal', 'vat', 'total']);
             $document->lines = $lines[$document->id] ?? collect();
         });
     }
 
     /** @return Collection<int, stdClass> */
-    public function invoicesWithNumber(string $number): Collection
+    public function findInvoicesWithNumber(string $number): Collection
     {
         return $this->load(
             DB::table('docs.documents')
-                ->whereIn('type', DocumentType::invoices())
+                ->whereIn('type', DocumentType::getInvoices())
                 ->where('doc_number', $number)
                 ->limit(config('demo.tools.compare_same_number'))
                 ->pluck('id'),
@@ -70,7 +70,7 @@ final class ComparedDocuments
     }
 
     /** @return Collection<int, stdClass> delivery notes for the order or with the number that the invoice names */
-    public function deliveryNotes(object $invoice): Collection
+    public function findDeliveryNotes(object $invoice): Collection
     {
         if (!$invoice->order_number && !$invoice->delivery_note_number) {
             return collect();
@@ -93,11 +93,11 @@ final class ComparedDocuments
      * @param  list<int>  $suppliers
      * @return Collection<int, stdClass> contracts and price lists
      */
-    public function priceSources(array $suppliers): Collection
+    public function findPriceSources(array $suppliers): Collection
     {
         return $this->load(
             DB::table('docs.documents')
-                ->whereIn('type', DocumentType::priceSources())
+                ->whereIn('type', DocumentType::getPriceSources())
                 ->whereIn('supplier_id', $suppliers)
                 ->pluck('id'),
         );
@@ -107,7 +107,7 @@ final class ComparedDocuments
      * @param  list<int>  $suppliers
      * @return Collection<int, stdClass> other invoices for the same delivery, or with the same total for the same period
      */
-    public function invoicesForTheSame(object $invoice, array $suppliers): Collection
+    public function findInvoicesForTheSame(object $invoice, array $suppliers): Collection
     {
         $hasPeriod = $invoice->service_from && $invoice->total !== null;
         if (!$invoice->delivery_note_number && !$hasPeriod) {
@@ -117,7 +117,7 @@ final class ComparedDocuments
         return $this->load(
             DB::table('docs.documents as d')
                 ->join('docs.doc_totals as t', 't.document_id', '=', 'd.id')
-                ->whereIn('d.type', DocumentType::invoices())
+                ->whereIn('d.type', DocumentType::getInvoices())
                 ->where('d.id', '<>', $invoice->id)
                 ->whereIn('d.supplier_id', $suppliers)
                 ->where(
@@ -140,7 +140,7 @@ final class ComparedDocuments
     }
 
     /** The database returns decimal numbers as text. */
-    private function numbers(object $row, array $fields): void
+    private function convertNumbers(object $row, array $fields): void
     {
         foreach ($fields as $field) {
             $row->$field = $row->$field === null ? null : (float) $row->$field;

@@ -13,7 +13,7 @@ use InvalidArgumentException;
 
 class Calculate extends BaseTool
 {
-    protected function kind(): StepKind
+    protected function getKind(): StepKind
     {
         return StepKind::Calculate;
     }
@@ -23,7 +23,7 @@ class Calculate extends BaseTool
         return ['expression' => $schema->string()->required()];
     }
 
-    protected function rules(): array
+    protected function getRules(): array
     {
         return ['expression' => 'required|string|max:' . config('demo.tools.calculation_chars')];
     }

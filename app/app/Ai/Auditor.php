@@ -37,17 +37,17 @@ class Auditor implements Agent, Conversational, HasMiddleware, HasProviderOption
     {
         return strtr(File::get(resource_path('prompts/' . config('agent.prompt') . '.md')), [
             '{company}' => config('company.name'),
-            '{language}' => Language::names()[$this->run->language],
-            '{languages}' => Language::list(),
+            '{language}' => Language::getNames()[$this->run->language],
+            '{languages}' => Language::getList(),
             '{steps}' => (string) $this->maxSteps(),
         ]);
     }
 
     /** The question with a reminder of the rules that models forget most often in long runs. */
-    public function question(): string
+    public function getQuestion(): string
     {
         $reminder = strtr(File::get(resource_path('prompts/reminder.md')), [
-            '{language}' => Language::names()[$this->run->language],
+            '{language}' => Language::getNames()[$this->run->language],
         ]);
 
         return $this->run->question . "\n\n" . trim($reminder);
@@ -91,6 +91,6 @@ class Auditor implements Agent, Conversational, HasMiddleware, HasProviderOption
 
     public function providerOptions(Lab|string $provider): array
     {
-        return $this->connector->options();
+        return $this->connector->getOptions();
     }
 }

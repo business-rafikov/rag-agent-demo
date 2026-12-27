@@ -32,11 +32,11 @@ markdown.renderer.rules.table_close = () => '</table></div>'
 /** Markdown to HTML. */
 export const render = (text) => markdown.render(text)
 
-export const money = (value) =>
+export const formatMoney = (value) =>
   (value ?? '') === '' ? '' : Number(value).toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 /** The server sends UTC without a mark. */
-export const time = (value) =>
+export const formatTime = (value) =>
   value
     ? new Date(value.replace(' ', 'T') + 'Z').toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
     : ''

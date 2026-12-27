@@ -17,7 +17,7 @@ enum StepKind: string
     case Calculate = 'calculate';
     case SaveFinding = 'save_finding';
 
-    public function label(): string
+    public function getLabel(): string
     {
         return match ($this) {
             self::Model => 'AI call',

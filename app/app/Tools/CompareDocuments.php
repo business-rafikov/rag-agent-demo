@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 /** Compares values that were read during import. The differences are calculated here, when asked; none are stored. */
 class CompareDocuments extends BaseTool
 {
-    protected function kind(): StepKind
+    protected function getKind(): StepKind
     {
         return StepKind::CompareDocuments;
     }
@@ -33,7 +33,7 @@ class CompareDocuments extends BaseTool
         ];
     }
 
-    protected function rules(): array
+    protected function getRules(): array
     {
         return [
             'invoice_number' => 'required_without:document_ids|string|max:' . config('demo.lengths.number'),
@@ -48,7 +48,7 @@ class CompareDocuments extends BaseTool
         $documents = new ComparedDocuments();
         $given = $documents->load($input['document_ids'] ?? []);
         if (isset($input['invoice_number'])) {
-            $given = $given->merge($documents->invoicesWithNumber($input['invoice_number']))->unique('id');
+            $given = $given->merge($documents->findInvoicesWithNumber($input['invoice_number']))->unique('id');
         }
         if ($given->isEmpty()) {
             throw new ToolError(

@@ -37,7 +37,7 @@ final class ScopeCheck implements Agent, HasMiddleware, HasProviderOptions
                 JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE,
             ),
             provider: $this->connector->register(),
-            model: $this->connector->model(),
+            model: $this->connector->getModel(),
         )->text;
 
         // Any other reply blocks the question.
@@ -47,17 +47,17 @@ final class ScopeCheck implements Agent, HasMiddleware, HasProviderOptions
             : QuestionScope::Unrelated;
     }
 
-    public static function rules(): string
+    public static function getRules(): string
     {
         return strtr(File::get(resource_path('prompts/scope.md')), [
             '{company}' => config('company.name'),
-            '{languages}' => Language::list(),
+            '{languages}' => Language::getList(),
         ]);
     }
 
     public function instructions(): string
     {
-        return self::rules();
+        return self::getRules();
     }
 
     public function middleware(): array
@@ -77,6 +77,6 @@ final class ScopeCheck implements Agent, HasMiddleware, HasProviderOptions
 
     public function providerOptions(Lab|string $provider): array
     {
-        return $this->connector->options();
+        return $this->connector->getOptions();
     }
 }

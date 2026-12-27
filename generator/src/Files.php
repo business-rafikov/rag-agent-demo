@@ -47,14 +47,14 @@ final class Files
             match ($doc['render']) {
                 'pdf' => ($pages[$path] = Html::render($doc)),
                 'scan' => ($scans[$name] = $path),
-                'docx' => $this->docx($doc, $path),
-                'xlsx' => $this->xlsx($doc['data'], $path),
-                'csv' => $this->csv($doc['data'], $path),
-                'xml' => $this->xml($doc['data'], $path),
-                'eml' => $this->eml($doc, $path),
+                'docx' => $this->saveDocx($doc, $path),
+                'xlsx' => $this->saveXlsx($doc['data'], $path),
+                'csv' => $this->saveCsv($doc['data'], $path),
+                'xml' => $this->saveXml($doc['data'], $path),
+                'eml' => $this->saveEml($doc, $path),
             };
         }
-        Chromium::pdf($pages, $this->work);
+        Chromium::savePdf($pages, $this->work);
         foreach (array_keys($pages) as $path) {
             $pdf = preg_replace(
                 "/\/(CreationDate|ModDate) \(D:\d{14}\+00'00'\)/",
@@ -64,19 +64,19 @@ final class Files
             file_put_contents($path, $pdf);
         }
         foreach ($scans as $name => $path) {
-            Chromium::png(Html::render($this->world->docs[$name]), "$this->work/scan.png", $this->work);
-            $this->scan($name, "$this->work/scan.png", $path);
+            Chromium::savePng(Html::render($this->world->docs[$name]), "$this->work/scan.png", $this->work);
+            $this->saveScan($name, "$this->work/scan.png", $path);
             unlink("$this->work/scan.png");
         }
     }
 
     /** Turns a clean page image into a crooked, noisy scan inside a PDF without text. */
-    private function scan(string $name, string $png, string $path): void
+    private function saveScan(string $name, string $png, string $path): void
     {
         $r = new Random($this->world->seed, "scan/$name");
         $image = imagecreatefrompng($png);
         [$width, $height] = [imagesx($image), imagesy($image)];
-        $angle = ($r->int(4, 14) / 10) * ($r->chance(50) ? 1 : -1);
+        $angle = ($r->getInt(4, 14) / 10) * ($r->isDrawn(50) ? 1 : -1);
         $turned = imagerotate($image, $angle, imagecolorallocate($image, 244, 243, 238));
         $page = imagecreatetruecolor($width, $height);
         imagecopy(
@@ -90,23 +90,23 @@ final class Files
             $height,
         );
         imagefilter($page, IMG_FILTER_GAUSSIAN_BLUR);
-        imagefilter($page, IMG_FILTER_BRIGHTNESS, -$r->int(4, 14));
+        imagefilter($page, IMG_FILTER_BRIGHTNESS, -$r->getInt(4, 14));
         for ($i = 0; $i < 45000; $i++) {
-            $grey = $r->int(150, 235);
+            $grey = $r->getInt(150, 235);
             imagesetpixel(
                 $page,
-                $r->int(0, $width - 1),
-                $r->int(0, $height - 1),
+                $r->getInt(0, $width - 1),
+                $r->getInt(0, $height - 1),
                 imagecolorallocate($page, $grey, $grey, $grey),
             );
         }
         for ($i = 0; $i < 60; $i++) {
             imagefilledellipse(
                 $page,
-                $r->int(0, $width),
-                $r->int(0, $height),
-                $r->int(1, 3),
-                $r->int(1, 3),
+                $r->getInt(0, $width),
+                $r->getInt(0, $height),
+                $r->getInt(1, 3),
+                $r->getInt(1, 3),
                 imagecolorallocate($page, 90, 90, 90),
             );
         }
@@ -139,7 +139,7 @@ final class Files
         );
     }
 
-    private function clauseCell(Table $table, string $title, ?string $text): void
+    private function addClauseCell(Table $table, string $title, ?string $text): void
     {
         $cell = $table->addCell(4600);
         $cell->addText($title, ['bold' => true]);
@@ -148,13 +148,13 @@ final class Files
         }
     }
 
-    private function docx(array $doc, string $path): void
+    private function saveDocx(array $doc, string $path): void
     {
         $d = $doc['data'];
         $lang = $d['lang'] ?? 'en';
         $rtl = Languages::isRtl($lang);
         $word = new PhpWord();
-        $word->setDefaultFontName(Languages::font($lang));
+        $word->setDefaultFontName(Languages::getFont($lang));
         $word->setDefaultFontSize(11);
         $info = $word->getDocInfo();
         $info
@@ -197,8 +197,8 @@ final class Files
             $table = $section->addTable($style);
             foreach ($clauses as $c) {
                 $table->addRow();
-                $this->clauseCell($table, $c['title'], $c['text']);
-                $this->clauseCell($table, $c['title_en'], $c['text_en']);
+                $this->addClauseCell($table, $c['title'], $c['text']);
+                $this->addClauseCell($table, $c['title_en'], $c['text_en']);
                 foreach ($c['text'] === null ? $d['prices']['rows'] : [] as $row) {
                     $table->addRow();
                     $table->addCell(4600)->addText($row[0]);
@@ -221,7 +221,7 @@ final class Files
         $this->fixZip($path);
     }
 
-    private function xlsx(array $d, string $path): void
+    private function saveXlsx(array $d, string $path): void
     {
         $book = new Spreadsheet();
         $book
@@ -246,7 +246,7 @@ final class Files
         $this->fixZip($path);
     }
 
-    private function csv(array $d, string $path): void
+    private function saveCsv(array $d, string $path): void
     {
         $file = fopen($path, 'w');
         foreach ([[$d['supplier'], $d['latin']], ['Valid from', $d['from']], $d['head'], ...$d['rows']] as $row) {
@@ -255,7 +255,7 @@ final class Files
         fclose($file);
     }
 
-    private function eml(array $doc, string $path): void
+    private function saveEml(array $doc, string $path): void
     {
         $d = $doc['data'];
         $header = fn(string $text) => preg_match('/^[\x20-\x7e]*$/', $text)
@@ -287,22 +287,22 @@ final class Files
     }
 
     /** Three invented formats, as different suppliers would use. */
-    private function xml(array $d, string $path): void
+    private function saveXml(array $d, string $path): void
     {
         $dom = new DOMDocument('1.0', 'UTF-8');
         $dom->formatOutput = true;
         $dom->appendChild($dom->createComment(' Synthetic demo document '));
         $tax = $d['omit'] === 'supplier_tax' ? null : $d['party']['tax_number'];
         match ($d['xml']) {
-            'nested' => $this->nestedXml($dom, $d, $tax),
-            'flat' => $this->flatXml($dom, $d, $tax),
-            'attributes' => $this->attributesXml($dom, $d, $tax),
+            'nested' => $this->addNestedXml($dom, $d, $tax),
+            'flat' => $this->addFlatXml($dom, $d, $tax),
+            'attributes' => $this->addAttributesXml($dom, $d, $tax),
         };
         $dom->save($path);
     }
 
     /** Adds an element. Amounts get two decimals. */
-    private function node(DOMNode $parent, string $name, mixed $value = null, array $attributes = []): DOMElement
+    private function addNode(DOMNode $parent, string $name, mixed $value = null, array $attributes = []): DOMElement
     {
         $text = fn(mixed $v) => is_float($v) ? number_format($v, 2, '.', '') : (string) $v;
         $dom = $parent instanceof DOMDocument ? $parent : $parent->ownerDocument;
@@ -319,21 +319,21 @@ final class Files
     }
 
     /** Adds one element for each value that is not empty. */
-    private function nodes(DOMNode $parent, array $values): void
+    private function addNodes(DOMNode $parent, array $values): void
     {
         foreach ($values as $name => $value) {
             if ($value !== null) {
-                $this->node($parent, $name, $value);
+                $this->addNode($parent, $name, $value);
             }
         }
     }
 
-    private function nestedXml(DOMDocument $dom, array $d, ?string $tax): void
+    private function addNestedXml(DOMDocument $dom, array $d, ?string $tax): void
     {
         $p = $d['party'];
         $c = $d['company'];
-        $root = $this->node($dom, 'Invoice', null, ['version' => '2.1', 'language' => $d['lang']]);
-        $this->nodes($this->node($root, 'Header'), [
+        $root = $this->addNode($dom, 'Invoice', null, ['version' => '2.1', 'language' => $d['lang']]);
+        $this->addNodes($this->addNode($root, 'Header'), [
             'Number' => $d['number'],
             'IssueDate' => $d['date'],
             'DueDate' => $d['due'],
@@ -341,35 +341,35 @@ final class Files
             'OrderReference' => $d['order_number'],
             'DeliveryNoteReference' => $d['notes'][0]['number'] ?? null,
         ]);
-        $this->nodes($this->node($root, 'Seller'), [
+        $this->addNodes($this->addNode($root, 'Seller'), [
             'Name' => $p['name'],
             'TaxNumber' => $tax,
             'Address' => $p['address'],
         ]);
-        $this->nodes($this->node($root, 'Buyer'), [
+        $this->addNodes($this->addNode($root, 'Buyer'), [
             'Name' => $c['name'],
             'TaxNumber' => $c['tax'],
             'Address' => $c['address'],
         ]);
-        $lines = $this->node($root, 'Lines');
+        $lines = $this->addNode($root, 'Lines');
         foreach ($d['lines'] as $i => $line) {
-            $row = $this->node($lines, 'Line', null, ['no' => $i + 1]);
-            $this->node($row, 'Description', $line['description']);
-            $this->node($row, 'Quantity', $line['qty'], ['unit' => $line['unit']]);
-            $this->node($row, 'UnitPrice', (float) $line['price']);
-            $this->node($row, 'Amount', (float) $line['amount']);
+            $row = $this->addNode($lines, 'Line', null, ['no' => $i + 1]);
+            $this->addNode($row, 'Description', $line['description']);
+            $this->addNode($row, 'Quantity', $line['qty'], ['unit' => $line['unit']]);
+            $this->addNode($row, 'UnitPrice', (float) $line['price']);
+            $this->addNode($row, 'Amount', (float) $line['amount']);
         }
-        $totals = $this->node($root, 'Totals');
-        $this->node($totals, 'Net', (float) $d['subtotal']);
-        $this->node($totals, 'Tax', (float) $d['vat'], ['rate' => 10]);
-        $this->node($totals, 'Payable', (float) $d['total']);
+        $totals = $this->addNode($root, 'Totals');
+        $this->addNode($totals, 'Net', (float) $d['subtotal']);
+        $this->addNode($totals, 'Tax', (float) $d['vat'], ['rate' => 10]);
+        $this->addNode($totals, 'Payable', (float) $d['total']);
     }
 
-    private function flatXml(DOMDocument $dom, array $d, ?string $tax): void
+    private function addFlatXml(DOMDocument $dom, array $d, ?string $tax): void
     {
         $date = fn(string $value) => new DateTimeImmutable($value)->format('d.m.Y');
-        $root = $this->node($dom, 'einvoice');
-        $this->nodes($root, [
+        $root = $this->addNode($dom, 'einvoice');
+        $this->addNodes($root, [
             'inv_no' => $d['number'],
             'inv_date' => $date($d['date']),
             'due' => $date($d['due']),
@@ -383,7 +383,7 @@ final class Files
             'delivery_note' => $d['notes'][0]['number'] ?? null,
         ]);
         foreach ($d['lines'] as $line) {
-            $this->nodes($this->node($root, 'item'), [
+            $this->addNodes($this->addNode($root, 'item'), [
                 'text' => $line['description'],
                 'text_en' => $d['lang'] === 'en' ? null : $line['alt'],
                 'qty' => $line['qty'],
@@ -392,18 +392,18 @@ final class Files
                 'sum' => (float) $line['amount'],
             ]);
         }
-        $this->nodes($root, [
+        $this->addNodes($root, [
             'net' => (float) $d['subtotal'],
             'vat_10' => (float) $d['vat'],
             'gross' => (float) $d['total'],
         ]);
     }
 
-    private function attributesXml(DOMDocument $dom, array $d, ?string $tax): void
+    private function addAttributesXml(DOMDocument $dom, array $d, ?string $tax): void
     {
         $p = $d['party'];
         $c = $d['company'];
-        $root = $this->node($dom, 'Document', null, [
+        $root = $this->addNode($dom, 'Document', null, [
             'type' => 'INV',
             'id' => $d['number'],
             'date' => str_replace('-', '', $d['date']),
@@ -411,17 +411,17 @@ final class Files
             'cur' => 'VCR',
         ]);
         $supplier = ['role' => 'S', 'name' => $p['name'], 'alt' => $p['latin'], 'tax' => $tax];
-        $this->node($root, 'Party', null, array_filter($supplier));
-        $this->node($root, 'Party', null, ['role' => 'C', 'name' => $c['name'], 'tax' => $c['tax']]);
+        $this->addNode($root, 'Party', null, array_filter($supplier));
+        $this->addNode($root, 'Party', null, ['role' => 'C', 'name' => $c['name'], 'tax' => $c['tax']]);
         $references = [
             'po' => $d['order_number'],
             'dn' => $d['notes'][0]['number'] ?? null,
             'from' => $d['service'][0] ?? null,
             'to' => $d['service'][1] ?? null,
         ];
-        $this->node($root, 'Ref', null, array_filter($references));
+        $this->addNode($root, 'Ref', null, array_filter($references));
         foreach ($d['lines'] as $line) {
-            $this->node($root, 'L', null, [
+            $this->addNode($root, 'L', null, [
                 'item' => $line['description'],
                 'q' => $line['qty'],
                 'u' => $line['unit'],
@@ -429,7 +429,7 @@ final class Files
                 'a' => (float) $line['amount'],
             ]);
         }
-        $this->node($root, 'Sum', null, [
+        $this->addNode($root, 'Sum', null, [
             'net' => (float) $d['subtotal'],
             'vat' => (float) $d['vat'],
             'total' => (float) $d['total'],

@@ -40,7 +40,7 @@ final readonly class FullText
      * @param  list<int>  $ids
      * @return list<int> the selected ones of these passages in the same order
      */
-    public function selected(array $ids): array
+    public function filterIds(array $ids): array
     {
         $allowed = $this->filters
             ->apply(DB::table('docs.chunks as c')->join('docs.documents as d', 'd.id', '=', 'c.document_id'))

@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useConversation } from '../composables/useConversation'
 import { AnswerStatus } from '../enums'
-import { labels, languageList } from '../labels'
+import { labels, getLanguageList } from '../labels'
 import ChatMessage from './ChatMessage.vue'
 import FilterPanel from './FilterPanel.vue'
 
@@ -41,7 +41,7 @@ function send() {
 }
 
 /** Only the last answer can be recorded, once, and only with verified sources. */
-const recordable = (message, index) =>
+const isRecordable = (message, index) =>
   index === messages.value.length - 1 &&
   !running.value &&
   !props.state.ai.problem &&
@@ -96,8 +96,8 @@ function choose(example) {
           <h1>What do you want to know?</h1>
           <p>
             You review {{ labels.company }}, an invented construction and property company, after a change of ownership.
-            Ask in {{ languageList() }}. Answers name their sources. The assistant reports possible violations; it does
-            not decide who is guilty.
+            Ask in {{ getLanguageList() }}. Answers name their sources. The assistant reports possible violations; it
+            does not decide who is guilty.
           </p>
           <p v-if="state.ai.problem" class="notice">
             {{ state.ai.problem }} You can still read the saved answers to the example questions.
@@ -118,7 +118,7 @@ function choose(example) {
           :key="m.id ?? `new-${i}`"
           :message="m"
           :source="source"
-          :recordable="recordable(m, i)"
+          :recordable="isRecordable(m, i)"
           @open="emit('open', $event)"
           @record="chat.send(null, filters)"
         />

@@ -45,7 +45,7 @@ final class Content
         $this->pages[] = ['text' => $text, 'width' => null, 'height' => null, 'words' => null, 'rows' => $cells];
     }
 
-    public function text(): string
+    public function getText(): string
     {
         return implode("\n", array_column($this->pages, 'text'));
     }

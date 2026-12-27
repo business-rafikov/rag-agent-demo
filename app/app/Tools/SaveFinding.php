@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 /** Stores a proposal. Only the user can turn it into a finding, with a button that the model cannot reach. */
 class SaveFinding extends BaseTool
 {
-    protected function kind(): StepKind
+    protected function getKind(): StepKind
     {
         return StepKind::SaveFinding;
     }
@@ -25,7 +25,7 @@ class SaveFinding extends BaseTool
     {
         return [
             'title' => $schema->string()->description('What seems to be wrong, in one sentence')->required(),
-            'type' => $schema->string()->enum(FindingType::values())->required(),
+            'type' => $schema->string()->enum(FindingType::getValues())->required(),
             'explanation' => $schema->string()->required(),
             'law' => $schema->string()->description('Law and article, or company rule'),
             'amount' => $schema->number()->description('Amount in question, in ' . config('company.currency')),
@@ -44,13 +44,13 @@ class SaveFinding extends BaseTool
         ];
     }
 
-    protected function rules(): array
+    protected function getRules(): array
     {
         $limits = config('demo.tools.finding');
 
         return [
             'title' => "required|string|max:{$limits['title']}",
-            'type' => 'required|in:' . implode(',', FindingType::values()),
+            'type' => 'required|in:' . implode(',', FindingType::getValues()),
             'explanation' => "required|string|max:{$limits['explanation']}",
             'law' => "string|max:{$limits['law']}",
             'amount' => "numeric|between:-{$limits['amount']},{$limits['amount']}",
@@ -74,9 +74,9 @@ class SaveFinding extends BaseTool
         $evidence = [];
         foreach ($input['evidence'] as $item) {
             $checked = isset($item['passage_id'], $item['quote'])
-                ? $citations->passage((int) $item['passage_id'], $item['quote'])
+                ? $citations->findPassage((int) $item['passage_id'], $item['quote'])
                 : (isset($item['table'], $item['record_id'])
-                    ? $citations->record($item['table'], (int) $item['record_id'])
+                    ? $citations->findRecord($item['table'], (int) $item['record_id'])
                     : null);
             $checked && ($evidence[] = $checked);
         }

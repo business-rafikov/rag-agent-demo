@@ -15,12 +15,12 @@ final class SavedEmbeddings
     /** @return array<string, string> hash => vector */
     public function load(): array
     {
-        if ($this->model() !== config('demo.embeddings.model')) {
+        if ($this->getModel() !== config('demo.embeddings.model')) {
             return [];
         }
         $size = 32 + 4 * config('demo.embeddings.dimensions');
         $result = [];
-        foreach (File::glob($this->directory() . '/part-*.gz') as $file) {
+        foreach (File::glob($this->getDirectory() . '/part-*.gz') as $file) {
             foreach (str_split((string) gzdecode(File::get($file)), $size) as $record) {
                 if (strlen($record) === $size) {
                     $result[bin2hex(substr($record, 0, 32))] = substr($record, 32);
@@ -34,13 +34,13 @@ final class SavedEmbeddings
     /** @param iterable<string, string> $vectors hash => vector */
     public function save(iterable $vectors): int
     {
-        File::ensureDirectoryExists($this->directory(), 0777);
-        File::delete(File::glob($this->directory() . '/part-*.gz'));
+        File::ensureDirectoryExists($this->getDirectory(), 0777);
+        File::delete(File::glob($this->getDirectory() . '/part-*.gz'));
         $part = 1;
         $count = 0;
         $buffer = '';
         $write = function () use (&$part, &$buffer): void {
-            File::put(sprintf('%s/part-%03d.gz', $this->directory(), $part++), gzencode($buffer, 9));
+            File::put(sprintf('%s/part-%03d.gz', $this->getDirectory(), $part++), gzencode($buffer, 9));
             $buffer = '';
         };
         foreach ($vectors as $hash => $vector) {
@@ -49,19 +49,19 @@ final class SavedEmbeddings
             strlen($buffer) >= config('demo.embeddings.part_bytes') && $write();
         }
         $buffer !== '' && $write();
-        File::put($this->directory() . '/model.txt', config('demo.embeddings.model') . "\n");
+        File::put($this->getDirectory() . '/model.txt', config('demo.embeddings.model') . "\n");
 
         return $count;
     }
 
-    public function model(): ?string
+    public function getModel(): ?string
     {
-        $file = $this->directory() . '/model.txt';
+        $file = $this->getDirectory() . '/model.txt';
 
         return File::isFile($file) ? trim(File::get($file)) : null;
     }
 
-    private function directory(): string
+    private function getDirectory(): string
     {
         return config('demo.embeddings.path');
     }

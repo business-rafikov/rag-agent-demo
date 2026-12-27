@@ -13,7 +13,7 @@ enum FindingStatus: string
     case Approved = 'approved';
     case Rejected = 'rejected';
 
-    public function label(): string
+    public function getLabel(): string
     {
         return match ($this) {
             self::Proposed => 'Not decided',

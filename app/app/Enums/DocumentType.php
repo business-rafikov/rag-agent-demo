@@ -20,7 +20,7 @@ enum DocumentType: string
     /** A file in an unknown folder. */
     case Other = 'other';
 
-    public function label(): string
+    public function getLabel(): string
     {
         return match ($this) {
             self::Invoice => 'Invoice',
@@ -36,33 +36,33 @@ enum DocumentType: string
     }
 
     /** @return array<string, string> the types that can be chosen in a filter, with their labels */
-    public static function choices(): array
+    public static function getChoices(): array
     {
         $types = array_filter(self::cases(), fn(self $type) => $type !== self::Other);
 
-        return array_combine(array_column($types, 'value'), array_map(fn(self $type) => $type->label(), $types));
+        return array_combine(array_column($types, 'value'), array_map(fn(self $type) => $type->getLabel(), $types));
     }
 
     /** @return list<self> */
-    public static function invoices(): array
+    public static function getInvoices(): array
     {
         return [self::Invoice, self::ElectronicInvoice];
     }
 
     /** @return list<self> documents that agree on prices */
-    public static function priceSources(): array
+    public static function getPriceSources(): array
     {
         return [self::Contract, self::PriceList];
     }
 
     public function isInvoice(): bool
     {
-        return in_array($this, self::invoices(), true);
+        return in_array($this, self::getInvoices(), true);
     }
 
     public function agreesPrices(): bool
     {
-        return in_array($this, self::priceSources(), true);
+        return in_array($this, self::getPriceSources(), true);
     }
 
     /** Business forms with a number, parties, a table and totals. */

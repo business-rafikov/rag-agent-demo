@@ -28,14 +28,14 @@ foreach ($runs['questions'] as $name => $results) {
         round(array_sum(array_column($results, 'ms')) / count($results)) . ' ms',
     ];
 }
-table(['Method', 'First', 'Top 5', ...$languages, 'Time'], $out);
+print_table(['Method', 'First', 'Top 5', ...$languages, 'Time'], $out);
 echo "\nNot in the top 5:\n", implode("\n", $missed), "\n\n";
 
 $out = [];
 foreach ($data['keywords'] as $i => $k) {
     $pattern = '/' . ($k['stem'] ?? preg_quote($k['text'], '/')) . '/u';
     $right = array_column(
-        array_filter(rows('SELECT id, text FROM chunks'), fn($c) => preg_match($pattern, $c['text'])),
+        array_filter(fetch_rows('SELECT id, text FROM chunks'), fn($c) => preg_match($pattern, $c['text'])),
         'id',
     );
     $found = array_column($runs['keywords'][$i]['found'], 'chunk');
@@ -43,4 +43,4 @@ foreach ($data['keywords'] as $i => $k) {
     $hits = count(array_intersect(array_slice($found, 0, count($right)), $right));
     $out[] = [$k['lang'], $k['text'], count($right), count(array_intersect($found, $right)) . ' of ' . $limit, $hits];
 }
-table(['Language', 'Word', 'Passages with the word', 'Found in the top 30', 'Of these, ranked before others'], $out);
+print_table(['Language', 'Word', 'Passages with the word', 'Found in the top 30', 'Of these, ranked before others'], $out);

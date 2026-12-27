@@ -13,15 +13,15 @@ final readonly class KeywordSearches
     public function __construct(public Collection $all) {}
 
     /** @return array<string, string> own columns of all classes for one passage */
-    public function columns(string $text): array
+    public function getColumns(string $text): array
     {
-        return $this->all->flatMap(fn(KeywordSearch $search) => $search->columns($text))->all();
+        return $this->all->flatMap(fn(KeywordSearch $search) => $search->getColumns($text))->all();
     }
 
     /** Changes when the rules of any class change. */
-    public function version(): int
+    public function getVersion(): int
     {
-        return $this->all->sum(fn(KeywordSearch $search) => $search->version());
+        return $this->all->sum(fn(KeywordSearch $search) => $search->getVersion());
     }
 
     /** @return array{added: int, removed: int} */

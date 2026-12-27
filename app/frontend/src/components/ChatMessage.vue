@@ -22,7 +22,7 @@ function click(event) {
   if (citation) emit('open', { citation: citation.id })
 }
 
-const detail = (step) => {
+const getDetail = (step) => {
   const { query, sql, expression, title, ...rest } = step.input ?? {}
   const more = Object.entries(rest)
     .filter(([k]) => ['types', 'date_from', 'date_to', 'valid_on', 'language'].includes(k))
@@ -53,7 +53,7 @@ const detail = (step) => {
         <li v-for="(s, i) in message.steps" :key="i" :class="s.state">
           <strong>{{ labels.steps[s.tool] ?? s.tool }}</strong>
           <span class="soft">{{ s.state === StepState.Running ? '…' : s.summary }}</span>
-          <code v-if="detail(s)" dir="auto">{{ detail(s) }}</code>
+          <code v-if="getDetail(s)" dir="auto">{{ getDetail(s) }}</code>
           <span v-if="s.documents?.length" class="files">
             <button
               v-for="d in s.documents"

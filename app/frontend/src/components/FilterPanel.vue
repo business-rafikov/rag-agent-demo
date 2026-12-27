@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref, watch } from 'vue'
-import { api } from '../api'
+import { sendRequest } from '../api'
 import { wait } from '../config'
 import { labels } from '../labels'
 
@@ -8,12 +8,12 @@ const emit = defineEmits(['open'])
 /** Filters for the search. The backend applies them to every search of the agent. */
 const filters = defineModel({ type: Object, required: true })
 const options = ref({ suppliers: [], properties: [] })
-const empty = () => ({ types: [], date_from: '', date_to: '', language: '', supplier_id: '', property_id: '' })
-const values = ref(empty())
+const createEmpty = () => ({ types: [], date_from: '', date_to: '', language: '', supplier_id: '', property_id: '' })
+const values = ref(createEmpty())
 const name = ref('')
 const found = ref(null)
 
-const active = () =>
+const getActive = () =>
   Object.fromEntries(Object.entries(values.value).filter(([, v]) => (Array.isArray(v) ? v.length : v !== '')))
 
 let timer
@@ -21,17 +21,17 @@ function look() {
   clearTimeout(timer)
   timer = setTimeout(async () => {
     const query = new URLSearchParams()
-    for (const [key, value] of Object.entries({ ...active(), ...(name.value && { name: name.value }) })) {
+    for (const [key, value] of Object.entries({ ...getActive(), ...(name.value && { name: name.value }) })) {
       for (const v of [value].flat()) query.append(Array.isArray(value) ? `${key}[]` : key, v)
     }
-    found.value = await api(`documents?${query}`).catch(() => null)
+    found.value = await sendRequest(`documents?${query}`).catch(() => null)
   }, wait.typing)
 }
 
 watch(
   values,
   () => {
-    filters.value = active()
+    filters.value = getActive()
     look()
   },
   { deep: true },
@@ -39,11 +39,11 @@ watch(
 watch(name, look)
 onMounted(async () => {
   look()
-  options.value = await api('options').catch(() => options.value)
+  options.value = await sendRequest('options').catch(() => options.value)
 })
 
 function reset() {
-  values.value = empty()
+  values.value = createEmpty()
 }
 </script>
 
@@ -51,7 +51,7 @@ function reset() {
   <section>
     <h2>
       Search only in
-      <button v-if="Object.keys(active()).length" type="button" class="plain" @click="reset">Reset</button>
+      <button v-if="Object.keys(getActive()).length" type="button" class="plain" @click="reset">Reset</button>
     </h2>
     <div class="types">
       <label v-for="(label, type) in labels.document_types" :key="type">
@@ -90,7 +90,7 @@ function reset() {
         </select>
       </label>
     </div>
-    <p v-if="Object.keys(active()).length" class="soft small">
+    <p v-if="Object.keys(getActive()).length" class="soft small">
       The filters apply to documents. Questions to the database are not limited by them.
     </p>
     <details class="browse">

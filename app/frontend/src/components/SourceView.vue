@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { api } from '../api'
+import { sendRequest } from '../api'
 import { labels } from '../labels'
 import PdfView from './PdfView.vue'
 
@@ -16,7 +16,9 @@ watch(
     const [kind, id] = Object.entries(source)[0]
     error.value = ''
     try {
-      const result = await api(`${{ citation: 'citations', evidence: 'evidence', document: 'documents' }[kind]}/${id}`)
+      const result = await sendRequest(
+        `${{ citation: 'citations', evidence: 'evidence', document: 'documents' }[kind]}/${id}`,
+      )
       if (props.source !== source) return
       data.value = result
       await nextTick()
@@ -33,7 +35,7 @@ const document = computed(() => data.value?.document)
 const highlight = computed(() => data.value?.highlight)
 
 /** The text of a page in three parts: before, inside and after the quote. Positions count whole characters, as in the backend. */
-function parts(page) {
+function getParts(page) {
   const h = highlight.value
   if (!h || h.page !== page.number) return [page.text, '', '']
   const letters = [...page.text]
@@ -101,7 +103,7 @@ function parts(page) {
         v-for="page in data.pages"
         :key="page.number"
         dir="auto"
-      ><template v-for="(part, i) in parts(page)" :key="i"><mark v-if="i === 1 && part">{{ part }}</mark><template v-else>{{ part }}</template></template></pre>
+      ><template v-for="(part, i) in getParts(page)" :key="i"><mark v-if="i === 1 && part">{{ part }}</mark><template v-else>{{ part }}</template></template></pre>
     </div>
     <dl v-else-if="data?.record" class="record">
       <template v-for="(value, key) in data.record.values" :key="key">

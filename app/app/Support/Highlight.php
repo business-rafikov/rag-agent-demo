@@ -34,7 +34,7 @@ final class Highlight
      * @param  list<array{int, int, float, float, float, float}>  $words  start, length, left, top, right, bottom
      * @return list<array{float, float, float, float}>
      */
-    public static function rectangles(array $words, int $start, int $length): array
+    public static function getRectangles(array $words, int $start, int $length): array
     {
         $lines = [];
         foreach ($words as [$from, $count, $left, $top, $right, $bottom]) {

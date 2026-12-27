@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
-import { api } from './api'
+import { sendRequest } from './api'
 import { wait } from './config'
 import { labels } from './labels'
 import AdminPage from './components/AdminPage.vue'
@@ -19,7 +19,7 @@ let timer
 async function load() {
   clearTimeout(timer)
   try {
-    const result = await api('state')
+    const result = await sendRequest('state')
     Object.assign(labels, result.labels)
     state.value = result
     error.value = ''
@@ -38,18 +38,18 @@ function show(name) {
 }
 
 async function logout() {
-  await api('logout', 'POST').catch(() => {})
+  await sendRequest('logout', 'POST').catch(() => {})
   source.value = null
   page.value = 'chat'
   load()
 }
 
-const loggedOut = () => (state.value = { user: null })
+const clearUser = () => (state.value = { user: null })
 onMounted(() => {
   load()
-  window.addEventListener('logged-out', loggedOut)
+  window.addEventListener('logged-out', clearUser)
 })
-onUnmounted(() => window.removeEventListener('logged-out', loggedOut))
+onUnmounted(() => window.removeEventListener('logged-out', clearUser))
 </script>
 
 <template>

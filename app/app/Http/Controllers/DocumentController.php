@@ -48,10 +48,10 @@ class DocumentController extends Controller
 
     public function show(int $id): array
     {
-        return $this->document($id);
+        return $this->getDocument($id);
     }
 
-    public function file(int $id): BinaryFileResponse
+    public function getFile(int $id): BinaryFileResponse
     {
         $document =
             DB::table('docs.documents')
@@ -66,7 +66,7 @@ class DocumentController extends Controller
             404,
         );
         $response = response()->file($file, [
-            'Content-Type' => $format->mime(),
+            'Content-Type' => $format->getMime(),
             'Cache-Control' => 'private, max-age=' . config('demo.interface.file_cache_seconds'),
         ]);
 
@@ -77,7 +77,7 @@ class DocumentController extends Controller
         );
     }
 
-    public function citation(Request $request, int $id): array
+    public function getCitation(Request $request, int $id): array
     {
         $citation =
             DB::table('citations as c')
@@ -87,10 +87,10 @@ class DocumentController extends Controller
                 ->where('c.id', $id)
                 ->first(['c.*']) ?? abort(404);
 
-        return $this->source($citation);
+        return $this->getSource($citation);
     }
 
-    public function evidence(Request $request, int $id): array
+    public function getEvidence(Request $request, int $id): array
     {
         $evidence =
             DB::table('finding_evidence as e')
@@ -99,14 +99,14 @@ class DocumentController extends Controller
                 ->where('e.id', $id)
                 ->first(['e.*']) ?? abort(404);
 
-        return $this->source($evidence);
+        return $this->getSource($evidence);
     }
 
     /** The document with the place of the quote, or the database record. */
-    private function source(object $source): array
+    private function getSource(object $source): array
     {
         if ($source->record_table !== null) {
-            abort_unless(in_array($source->record_table, AgentViews::names(), true), 404);
+            abort_unless(in_array($source->record_table, AgentViews::getNames(), true), 404);
 
             return [
                 'record' => [
@@ -126,10 +126,10 @@ class DocumentController extends Controller
                 ->where('status', DocumentStatus::Ready)
                 ->value('id') ?? abort(404, 'This document no longer exists.');
 
-        return $this->document($id) + ['highlight' => $this->locate($id, $source->chunk_id, $source->quote)];
+        return $this->getDocument($id) + ['highlight' => $this->locate($id, $source->chunk_id, $source->quote)];
     }
 
-    private function document(int $id): array
+    private function getDocument(int $id): array
     {
         $document =
             DB::table('docs.documents as d')
@@ -175,7 +175,7 @@ class DocumentController extends Controller
                 ->first(['page', 'text', 'start_char'])
             : null;
         if ($row && ($found = Highlight::find($row->text, (string) $quote))) {
-            return $this->place($document, $row->page, $row->start_char + $found[0], $found[1]);
+            return $this->getPlace($document, $row->page, $row->start_char + $found[0], $found[1]);
         }
         foreach (
             DB::table('docs.pages')
@@ -184,14 +184,14 @@ class DocumentController extends Controller
                 ->get(['number', 'text']) as $page
         ) {
             if ($found = Highlight::find($page->text, (string) $quote)) {
-                return $this->place($document, $page->number, ...$found);
+                return $this->getPlace($document, $page->number, ...$found);
             }
         }
 
         return null;
     }
 
-    private function place(int $document, int $page, int $start, int $length): array
+    private function getPlace(int $document, int $page, int $start, int $length): array
     {
         $words =
             json_decode(
@@ -205,7 +205,7 @@ class DocumentController extends Controller
             'page' => $page,
             'start' => $start,
             'length' => $length,
-            'rectangles' => Highlight::rectangles($words, $start, $length),
+            'rectangles' => Highlight::getRectangles($words, $start, $length),
         ];
     }
 }

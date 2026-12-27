@@ -19,7 +19,7 @@ return new class extends Migration {
             $t->string('path', 300)->unique();
             $t->char('hash', 64);
             $t->unsignedSmallInteger('reader_version');
-            $t->enum('status', DocumentStatus::values());
+            $t->enum('status', DocumentStatus::getValues());
             $t->text('error')->nullable();
             $t->string('type', 20);
             $t->string('format', 10);
@@ -40,7 +40,7 @@ return new class extends Migration {
             $t->index(['type', 'doc_date']);
         });
         Schema::create('docs.pages', function (Blueprint $t): void {
-            $this->document($t);
+            $this->addDocumentColumn($t);
             $t->unsignedSmallInteger('number');
             $t->mediumText('text');
             $t->decimal('width', 8, 2)->nullable();
@@ -52,10 +52,10 @@ return new class extends Migration {
         });
         Schema::create('docs.chunks', function (Blueprint $t): void {
             $t->increments('id');
-            $this->document($t);
+            $this->addDocumentColumn($t);
             $t->unsignedSmallInteger('page');
             $t->unsignedSmallInteger('position');
-            $t->enum('kind', PassageKind::values());
+            $t->enum('kind', PassageKind::getValues());
             $t->mediumText('text');
             $t->unsignedInteger('start_char');
             $t->char('content_hash', 64);
@@ -91,16 +91,16 @@ return new class extends Migration {
 
         Schema::create('docs.doc_parties', function (Blueprint $t): void {
             $t->increments('id');
-            $this->document($t);
+            $this->addDocumentColumn($t);
             $t->unsignedSmallInteger('page');
             $t->string('role', 20);
             $t->string('name', 200);
             $t->string('tax_number', 40)->nullable();
-            $this->reading($t);
+            $this->addReadingColumns($t);
         });
         Schema::create('docs.doc_lines', function (Blueprint $t): void {
             $t->increments('id');
-            $this->document($t);
+            $this->addDocumentColumn($t);
             $t->unsignedSmallInteger('page');
             $t->unsignedSmallInteger('position');
             $t->string('description', 300);
@@ -110,10 +110,10 @@ return new class extends Migration {
             $t->decimal('quantity', 14, 3)->nullable();
             $t->decimal('unit_price', 14, 4)->nullable();
             $t->decimal('amount', 14, 2)->nullable();
-            $this->reading($t);
+            $this->addReadingColumns($t);
         });
         Schema::create('docs.doc_totals', function (Blueprint $t): void {
-            $this->document($t)->primary();
+            $this->addDocumentColumn($t)->primary();
             $t->unsignedSmallInteger('page');
             $t->string('order_number', 60)->nullable();
             $t->string('delivery_note_number', 60)->nullable();
@@ -122,7 +122,7 @@ return new class extends Migration {
             $t->decimal('subtotal', 14, 2)->nullable();
             $t->decimal('vat', 14, 2)->nullable();
             $t->decimal('total', 14, 2)->nullable();
-            $this->reading($t);
+            $this->addReadingColumns($t);
         });
 
         Schema::create('docs.import_state', function (Blueprint $t): void {
@@ -133,7 +133,7 @@ return new class extends Migration {
     }
 
     /** The document to which a row belongs. The row is deleted together with it. */
-    private function document(Blueprint $t): ColumnDefinition
+    private function addDocumentColumn(Blueprint $t): ColumnDefinition
     {
         $t->foreign('document_id')->references('id')->on('docs.documents')->cascadeOnDelete();
 
@@ -141,9 +141,9 @@ return new class extends Migration {
     }
 
     /** How a value was read, and whether the reading is doubtful. */
-    private function reading(Blueprint $t): void
+    private function addReadingColumns(Blueprint $t): void
     {
-        $t->enum('method', ReadMethod::values());
+        $t->enum('method', ReadMethod::getValues());
         $t->boolean('uncertain');
     }
 };

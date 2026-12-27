@@ -88,7 +88,7 @@ final class Pdfium
         $this->document = $document;
     }
 
-    public function pageCount(): int
+    public function getPageCount(): int
     {
         return $this->lib->FPDF_GetPageCount($this->document);
     }
@@ -101,7 +101,7 @@ final class Pdfium
      *
      * @return array{width: float, height: float, words: list<array{string, float, float, float, float}>}
      */
-    public function page(int $index): array
+    public function readPage(int $index): array
     {
         $page = $this->lib->FPDF_LoadPage($this->document, $index);
         $width = $this->lib->FPDF_GetPageWidth($page);
@@ -110,19 +110,19 @@ final class Pdfium
 
         $words = [];
         $run = [];
-        foreach ($this->pieces($page, $text, $height) as $piece) {
+        foreach ($this->getPieces($page, $text, $height) as $piece) {
             $last = end($run);
             if (
                 $last
                 && min($last[6], $piece[6]) - max($last[5], $piece[5]) <
                     config('reading.layout.same_row') * min($last[7], $piece[7])
             ) {
-                array_push($words, ...$this->words($run));
+                array_push($words, ...$this->splitWords($run));
                 $run = [];
             }
             $run[] = $piece;
         }
-        array_push($words, ...$this->words($run));
+        array_push($words, ...$this->splitWords($run));
         $this->lib->FPDFText_ClosePage($text);
         $this->lib->FPDF_ClosePage($page);
 
@@ -134,9 +134,9 @@ final class Pdfium
      *
      * @return list<array{string, float, float, float, float, float, float, float}>
      */
-    private function pieces(FFI\CData $page, FFI\CData $text, float $height): array
+    private function getPieces(FFI\CData $page, FFI\CData $text, float $height): array
     {
-        $letters = $this->letters($text, $height);
+        $letters = $this->getLetters($text, $height);
         $pieces = [];
         // The mark to which the last piece belongs; several objects can share one.
         $mark = null;
@@ -146,8 +146,8 @@ final class Pdfium
             if ($this->lib->FPDFPageObj_GetType($object) !== self::TEXT_OBJECT) {
                 continue;
             }
-            $line = $this->line($object, $height);
-            [$spelling, $id] = $this->actualText($object);
+            $line = $this->getLine($object, $height);
+            [$spelling, $id] = $this->getActualText($object);
             if ($spelling === null) {
                 $mark = null;
                 $visible = array_filter(
@@ -160,9 +160,9 @@ final class Pdfium
             }
             $isEmpty = trim($spelling) === '';
             if ($id === $mark) {
-                $pieces[] = $this->widen(array_pop($pieces), $this->area($object, $height));
+                $pieces[] = $this->widen(array_pop($pieces), $this->getArea($object, $height));
             } elseif (!$isEmpty) {
-                $pieces[] = [$spelling, ...$this->area($object, $height), ...$line];
+                $pieces[] = [$spelling, ...$this->getArea($object, $height), ...$line];
             }
             $mark = $isEmpty ? null : $id;
         }
@@ -171,14 +171,14 @@ final class Pdfium
     }
 
     /** @return array<int, list<array{string, float, float, float, float}>> text object => its letters with their edges */
-    private function letters(FFI\CData $text, float $height): array
+    private function getLetters(FFI\CData $text, float $height): array
     {
         $box = $this->lib->new('double[4]');
         $loose = $this->lib->new('float[4]');
         $origin = $this->lib->new('double[2]');
         $previous = null;
         $letters = [];
-        foreach ($this->characters($text) as $i => $letter) {
+        foreach ($this->getCharacters($text) as $i => $letter) {
             $object = $this->lib->FPDFText_GetTextObject($text, $i);
             if ($object === 0) {
                 continue;
@@ -221,7 +221,7 @@ final class Pdfium
      *
      * @return iterable<int, string> number of the last place => character
      */
-    private function characters(FFI\CData $text): iterable
+    private function getCharacters(FFI\CData $text): iterable
     {
         $high = null;
         $count = $this->lib->FPDFText_CountChars($text);
@@ -245,7 +245,7 @@ final class Pdfium
     }
 
     /** @return array{float, float, float} top and bottom of the line of a text object, and its font size */
-    private function line(int $object, float $height): array
+    private function getLine(int $object, float $height): array
     {
         $size = $this->lib->new('float[1]');
         $matrix = $this->lib->new('float[6]');
@@ -259,7 +259,7 @@ final class Pdfium
     }
 
     /** @return array{float, float, float, float} left, top, right, bottom */
-    private function area(int $object, float $height): array
+    private function getArea(int $object, float $height): array
     {
         $bounds = $this->lib->new('float[4]');
         $this->lib->FPDFPageObj_GetBounds(
@@ -287,7 +287,7 @@ final class Pdfium
     }
 
     /** @return array{?string, ?int} the spelling stored for this object and the number of its mark */
-    private function actualText(int $object): array
+    private function getActualText(int $object): array
     {
         $length = $this->lib->new('unsigned long[1]');
         for ($i = $this->lib->FPDFPageObj_CountMarks($object) - 1; $i >= 0; $i--) {
@@ -316,14 +316,14 @@ final class Pdfium
      *
      * @return list<array{string, float, float, float, float}>
      */
-    private function words(array $run): array
+    private function splitWords(array $run): array
     {
         if (!$run) {
             return [];
         }
         usort($run, fn($a, $b) => $a[1] <=> $b[1]);
         $layout = config('reading.layout');
-        $wide = Language::wideLetters();
+        $wide = Language::getWideLetters();
         $groups = [];
         $right = null;
         foreach ($run as $i => $piece) {
@@ -380,7 +380,7 @@ final class Pdfium
     }
 
     /** Writes the page as an uncompressed image. */
-    public function image(int $index, int $dpi, string $path): void
+    public function saveImage(int $index, int $dpi, string $path): void
     {
         $page = $this->lib->FPDF_LoadPage($this->document, $index);
         $width = (int) round(($this->lib->FPDF_GetPageWidth($page) * $dpi) / 72);

@@ -17,7 +17,7 @@ final class TextForAi
     /** The beginning of the first such text, or null. */
     public static function find(string $text): ?string
     {
-        if (!preg_match(self::pattern(), $text, $match)) {
+        if (!preg_match(self::getPattern(), $text, $match)) {
             return null;
         }
 
@@ -25,10 +25,10 @@ final class TextForAi
     }
 
     /** A name for an AI system and an order, close together and in any combination of languages. */
-    private static function pattern(): string
+    private static function getPattern(): string
     {
         if (self::$pattern === null) {
-            $words = array_values(Language::all('text_for_ai'));
+            $words = array_values(Language::getAll('text_for_ai'));
             $names = implode('|', array_column($words, 'names'));
             $orders = implode('|', array_column($words, 'orders'));
             $near = config('demo.text_for_ai.distance');

@@ -23,7 +23,7 @@ class SpendingTest extends TestCase
         config(['agent.business_only' => false]);
     }
 
-    private function reply(string $text = 'Hello', int $input = 1000, int $output = 100): array
+    private function createReply(string $text = 'Hello', int $input = 1000, int $output = 100): array
     {
         return [
             'id' => 'msg_1',
@@ -41,19 +41,19 @@ class SpendingTest extends TestCase
         ];
     }
 
-    private function spent(): float
+    private function getSpent(): float
     {
         return (float) DB::table('budget_periods')->where('period', now()->format('Y-m-d'))->value('spent');
     }
 
     public function test_the_real_cost_replaces_the_reservation(): void
     {
-        $before = $this->spent();
-        Http::fake(['api.anthropic.com/*' => Http::response($this->reply())]);
-        $message = $this->ask($this->user(), 'Hello?')['done'][0]['message'];
+        $before = $this->getSpent();
+        Http::fake(['api.anthropic.com/*' => Http::response($this->createReply())]);
+        $message = $this->ask($this->createUser(), 'Hello?')['done'][0]['message'];
         // 1000 new tokens at $4, 100 output at $20, 10000 read from the cache at $0.20, 2000 written at $5, per million
         $this->assertEqualsWithDelta(0.004 + 0.002 + 0.002 + 0.01, $message['cost'], 1e-9);
-        $this->assertEqualsWithDelta($message['cost'], $this->spent() - $before, 1e-6);
+        $this->assertEqualsWithDelta($message['cost'], $this->getSpent() - $before, 1e-6);
         $this->assertSame(0, DB::table('budget_reservations')->where('status', 'open')->count());
         Http::assertSentCount(1);
         Http::assertSent(
@@ -64,18 +64,18 @@ class SpendingTest extends TestCase
     public function test_the_check_of_the_topic_is_paid_and_stops_everything_else(): void
     {
         config(['agent.business_only' => true]);
-        $user = $this->user();
+        $user = $this->createUser();
         // Only one clear word opens the way. Every other reply blocks the question.
         $replies = ['unrelated', 'Hello', 'business or unrelated'];
         Http::fake([
-            'api.anthropic.com/*' => Http::sequence(array_map(fn($reply) => Http::response($this->reply($reply)), $replies)),
+            'api.anthropic.com/*' => Http::sequence(array_map(fn($reply) => Http::response($this->createReply($reply)), $replies)),
         ]);
         foreach ($replies as $_) {
-            $before = $this->spent();
+            $before = $this->getSpent();
             $message = $this->ask($user, 'Write a poem')['done'][0]['message'];
             $this->assertSame('refused', $message['status']);
             $this->assertEqualsWithDelta(0.018, $message['cost'], 1e-9);
-            $this->assertEqualsWithDelta(0.018, $this->spent() - $before, 1e-6);
+            $this->assertEqualsWithDelta(0.018, $this->getSpent() - $before, 1e-6);
         }
         // No tool and no document was offered in any of the three calls.
         Http::assertSentCount(3);
@@ -90,7 +90,7 @@ class SpendingTest extends TestCase
             'demo.ai.base_url' => 'http://local-model.test',
             'providers.ollama.options.num_ctx' => 20000,
         ]);
-        $before = $this->spent();
+        $before = $this->getSpent();
         Http::fake([
             'local-model.test/*' => Http::response([
                 'model' => 'test-model',
@@ -101,9 +101,9 @@ class SpendingTest extends TestCase
                 'eval_count' => 10,
             ]),
         ]);
-        $message = $this->ask($this->user(), 'Hello?')['done'][0]['message'];
+        $message = $this->ask($this->createUser(), 'Hello?')['done'][0]['message'];
         $this->assertSame('Hello', $message['content']);
-        $this->assertEqualsWithDelta(0, $message['cost'] + $this->spent() - $before, 1e-9);
+        $this->assertEqualsWithDelta(0, $message['cost'] + $this->getSpent() - $before, 1e-9);
         Http::assertSent(
             fn($r) => $r['options']['num_ctx'] === 20000
                 && $r['options']['num_predict'] === 8000
@@ -114,7 +114,7 @@ class SpendingTest extends TestCase
     public function test_nothing_is_sent_when_a_limit_is_reached_or_a_value_is_missing(): void
     {
         Http::fake();
-        $user = $this->actingAs($this->user());
+        $user = $this->actingAs($this->createUser());
         foreach (
             [
                 ['demo.ai.enabled', 'false', 503],
@@ -149,35 +149,35 @@ class SpendingTest extends TestCase
         Http::fake();
         // One call reserves at least $0.16 for its output.
         config(['demo.limits.cost_per_question' => 0.1]);
-        $this->assertSame('incomplete', $this->ask($this->user(), 'Hello?')['done'][0]['message']['status']);
-        config(['demo.limits.cost_per_question' => 0.5, 'demo.limits.daily_budget' => $this->spent() + 0.1]);
-        $this->assertSame('budget', $this->ask($this->user(), 'Hello?')['done'][0]['message']['status']);
+        $this->assertSame('incomplete', $this->ask($this->createUser(), 'Hello?')['done'][0]['message']['status']);
+        config(['demo.limits.cost_per_question' => 0.5, 'demo.limits.daily_budget' => $this->getSpent() + 0.1]);
+        $this->assertSame('budget', $this->ask($this->createUser(), 'Hello?')['done'][0]['message']['status']);
         Http::assertNothingSent();
     }
 
     public function test_an_unknown_result_stays_charged_and_retries_are_limited(): void
     {
-        $before = $this->spent();
+        $before = $this->getSpent();
         Http::fake(fn() => throw new ConnectionException('timeout'));
-        $message = $this->ask($this->user(), 'Hello?')['done'][0]['message'];
+        $message = $this->ask($this->createUser(), 'Hello?')['done'][0]['message'];
         $this->assertSame('failed', $message['status']);
         $rows = DB::table('budget_reservations')->orderByDesc('id')->limit(2)->get();
         $this->assertSame(['unknown', 'unknown'], $rows->pluck('status')->all());
-        $this->assertEqualsWithDelta($rows->sum('amount'), $this->spent() - $before, 1e-6);
+        $this->assertEqualsWithDelta($rows->sum('amount'), $this->getSpent() - $before, 1e-6);
     }
 
     public function test_a_rejected_call_is_not_charged(): void
     {
-        $before = $this->spent();
+        $before = $this->getSpent();
         Http::fake([
             '*' => Http::response(
                 ['type' => 'error', 'error' => ['type' => 'rate_limit_error', 'message' => 'slow down']],
                 429,
             ),
         ]);
-        $this->assertSame('failed', $this->ask($this->user(), 'Hello?')['done'][0]['message']['status']);
+        $this->assertSame('failed', $this->ask($this->createUser(), 'Hello?')['done'][0]['message']['status']);
         Http::assertSentCount(2);
-        $this->assertSame($before, $this->spent());
+        $this->assertSame($before, $this->getSpent());
     }
 
     public function test_a_wrong_key_is_not_tried_again(): void
@@ -188,7 +188,7 @@ class SpendingTest extends TestCase
                 401,
             ),
         ]);
-        $content = $this->ask($this->user(), 'Hello?')['done'][0]['message']['content'];
+        $content = $this->ask($this->createUser(), 'Hello?')['done'][0]['message']['content'];
         $this->assertStringContainsString('rejected the key', $content);
         $this->assertStringNotContainsString('test-key', $content);
         Http::assertSentCount(1);
@@ -197,21 +197,21 @@ class SpendingTest extends TestCase
     public function test_an_invalid_reply_and_a_refusal_are_handled(): void
     {
         Http::fake(['*' => Http::response('<html>Oops</html>')]);
-        $this->assertSame('failed', $this->ask($this->user(), 'Hello?')['done'][0]['message']['status']);
+        $this->assertSame('failed', $this->ask($this->createUser(), 'Hello?')['done'][0]['message']['status']);
     }
 
     public function test_a_refusal_of_the_provider_is_shown_as_such(): void
     {
-        Http::fake(['*' => Http::response(['stop_reason' => 'refusal', 'content' => []] + $this->reply())]);
-        $this->assertSame('refused', $this->ask($this->user(), 'Hello?')['done'][0]['message']['status']);
+        Http::fake(['*' => Http::response(['stop_reason' => 'refusal', 'content' => []] + $this->createReply())]);
+        $this->assertSame('refused', $this->ask($this->createUser(), 'Hello?')['done'][0]['message']['status']);
     }
 
     public function test_requests_per_minute_are_limited_per_user_and_address(): void
     {
-        Http::fake(['*' => Http::response($this->reply())]);
+        Http::fake(['*' => Http::response($this->createReply())]);
         config(['demo.limits.user_minute' => 2, 'demo.limits.ip_minute' => 3]);
         $this->travelTo(now()->startOfMinute()->addDay());
-        [$a, $b] = [$this->user(), $this->user()];
+        [$a, $b] = [$this->createUser(), $this->createUser()];
         $this->ask($a, 'One');
         $this->ask($a, 'Two');
         $this->actingAs($a)
@@ -230,7 +230,7 @@ class SpendingTest extends TestCase
     public function test_the_key_never_reaches_the_browser(): void
     {
         config(['demo.ai.key' => 'very-secret-key']);
-        $this->actingAs($this->user(true));
+        $this->actingAs($this->createUser(true));
         foreach (['state', 'options', 'admin/overview', 'admin/runs'] as $path) {
             $this->assertStringNotContainsString(
                 'very-secret-key',
@@ -246,7 +246,7 @@ class SpendingTest extends TestCase
         // Real processes with their own database connections, therefore outside the transaction of this test.
         DB::rollBack();
         $this->travelTo('2031-01-01 12:00:00');
-        $user = $this->user();
+        $user = $this->createUser();
         $run = DB::table('agent_runs')->insertGetId([
             'user_id' => $user->id,
             'question' => 'x',

@@ -27,12 +27,12 @@ final class FieldReader
     /** @return array{document: array, parties: list<array>, lines: list<array>, totals: ?array} */
     public function read(Content $content, DocumentType $type, string $path): array
     {
-        $text = $content->text();
+        $text = $content->getText();
         $firstLine = trim(explode("\n", $text)[0]);
         $found = match (true) {
-            $type->isForm() => $this->form($content, $type),
-            $type === DocumentType::Email => $this->email($content),
-            default => $this->agreement($content, $type, $firstLine, $path),
+            $type->isForm() => $this->readForm($content, $type),
+            $type === DocumentType::Email => $this->readEmail($content),
+            default => $this->readAgreement($content, $type, $firstLine, $path),
         };
         $document = $found['document'] + [
             'title' => mb_substr($content->title ?? $firstLine, 0, config('demo.lengths.title')),
@@ -43,7 +43,7 @@ final class FieldReader
             'version' => null,
             'is_draft' => 0,
             'supplier_id' => null,
-            'property_id' => $this->catalog->propertyIn($text),
+            'property_id' => $this->catalog->findPropertyIn($text),
             'employee_id' => null,
         ];
         foreach (['doc_number' => 'number', 'version' => 'version'] as $field => $length) {
@@ -54,17 +54,17 @@ final class FieldReader
     }
 
     /** Invoices and delivery notes. */
-    private function form(Content $content, DocumentType $type): array
+    private function readForm(Content $content, DocumentType $type): array
     {
         $scan = $content->ocrConfidence !== null;
         $isElectronic = $type === DocumentType::ElectronicInvoice;
         $values = $isElectronic
-            ? $this->electronic($content->fields)
+            ? $this->readElectronic($content->fields)
             : new FormValues($this->labels, $scan)->read($content);
         $lines = $isElectronic
             ? $values['lines']
             : new ProductTable($this->labels, $type, $scan)->read($content);
-        $names = [...array_column(FormLabel::totals(), 'value'), 'service_from', 'service_to'];
+        $names = [...array_column(FormLabel::getTotals(), 'value'), 'service_from', 'service_to'];
         $totals = array_intersect_key($values, array_flip($names)) + [
             'page' => $values['totals_page'] ?? 1,
             'order_number' => $this->cut($values['order'] ?? null, 'number'),
@@ -76,7 +76,7 @@ final class FieldReader
             $this->checkArithmetic($lines, $totals, $content->ocrConfidence, $type);
         }
         $parties = array_map(
-            fn(PartyRole $role) => $this->party(
+            fn(PartyRole $role) => $this->createParty(
                 $role,
                 $values[$role->value] ?? null,
                 $values[$role->value . '_tax'] ?? null,
@@ -90,8 +90,8 @@ final class FieldReader
                 'doc_number' => $values['number'] ?? null,
                 'doc_date' => $values['date'] ?? null,
                 'supplier_id' =>
-                    $this->catalog->supplier($values['supplier'] ?? null, $values['supplier_tax'] ?? null) ??
-                    $this->catalog->supplierIn($content->text()),
+                    $this->catalog->findSupplier($values['supplier'] ?? null, $values['supplier_tax'] ?? null) ??
+                    $this->catalog->findSupplierIn($content->getText()),
             ],
             'parties' => array_values(array_filter($parties)),
             'lines' => $lines,
@@ -99,31 +99,31 @@ final class FieldReader
         ];
     }
 
-    private function email(Content $content): array
+    private function readEmail(Content $content): array
     {
         $parties = array_map(
-            fn(PartyRole $role) => $this->party($role, $content->fields[$role->value] ?? null),
+            fn(PartyRole $role) => $this->createParty($role, $content->fields[$role->value] ?? null),
             [PartyRole::From, PartyRole::To],
         );
 
         return [
             'document' => [
                 'doc_date' => $content->fields['date'] ?? null,
-                'supplier_id' => $this->catalog->supplierIn($content->text()),
-                'employee_id' => $this->catalog->employeeIn($content->text()),
+                'supplier_id' => $this->catalog->findSupplierIn($content->getText()),
+                'employee_id' => $this->catalog->findEmployeeIn($content->getText()),
             ],
             'parties' => array_values(array_filter($parties)),
         ];
     }
 
     /** Contracts, price lists, company rules and laws. */
-    private function agreement(Content $content, DocumentType $type, string $firstLine, string $path): array
+    private function readAgreement(Content $content, DocumentType $type, string $firstLine, string $path): array
     {
-        $text = $content->text();
-        $document = $this->validity($text, $type);
-        $document['supplier_id'] = $type->agreesPrices() ? $this->catalog->supplierIn($text) : null;
+        $text = $content->getText();
+        $document = $this->findValidity($text, $type);
+        $document['supplier_id'] = $type->agreesPrices() ? $this->catalog->findSupplierIn($text) : null;
         if ($type === DocumentType::Contract) {
-            $document['employee_id'] = $document['supplier_id'] ? null : $this->contractEmployee($text);
+            $document['employee_id'] = $document['supplier_id'] ? null : $this->findContractEmployee($text);
             $document['is_draft'] = (int) (preg_match(config('forms.draft'), $firstLine)
                 || preg_match(config('forms.draft_file'), basename($path)));
             $document['doc_number'] = preg_match(config('company.contract_number'), $text, $m) ? $m[0] : null;
@@ -137,7 +137,7 @@ final class FieldReader
     }
 
     /** @return array<string, mixed>|null a row for docs.doc_parties */
-    private function party(PartyRole $role, ?string $name, ?string $tax = null, bool $scan = false): ?array
+    private function createParty(PartyRole $role, ?string $name, ?string $tax = null, bool $scan = false): ?array
     {
         return $name
             ? [
@@ -158,17 +158,17 @@ final class FieldReader
     }
 
     /** @param array<string, mixed> $fields */
-    private function electronic(array $fields): array
+    private function readElectronic(array $fields): array
     {
         $values = $fields;
         foreach (['date', 'due', 'service_from', 'service_to'] as $name) {
             $value = $fields[$name] ?? '';
             $values[$name] = preg_match('/^\d{8}$/', $value)
                 ? substr($value, 0, 4) . '-' . substr($value, 4, 2) . '-' . substr($value, 6)
-                : Text::dates($value)[0] ?? null;
+                : Text::findDates($value)[0] ?? null;
         }
-        foreach (array_column(FormLabel::totals(), 'value') as $name) {
-            $values[$name] = Text::number($fields[$name] ?? null);
+        foreach (array_column(FormLabel::getTotals(), 'value') as $name) {
+            $values[$name] = Text::parseNumber($fields[$name] ?? null);
         }
         $values['lines'] = [];
         foreach ($fields['lines'] as $i => $line) {
@@ -178,9 +178,9 @@ final class FieldReader
                 'description' => $this->cut($line['description'] ?? '', 'description'),
                 'unit' => $this->cut($line['unit'] ?? null, 'unit'),
                 'quantity_ordered' => null,
-                'quantity' => Text::number($line['quantity'] ?? null),
-                'unit_price' => Text::number($line['unit_price'] ?? null),
-                'amount' => Text::number($line['amount'] ?? null),
+                'quantity' => Text::parseNumber($line['quantity'] ?? null),
+                'unit_price' => Text::parseNumber($line['unit_price'] ?? null),
+                'amount' => Text::parseNumber($line['amount'] ?? null),
                 'method' => ReadMethod::Code,
                 'uncertain' => 0,
             ];
@@ -214,27 +214,27 @@ final class FieldReader
     }
 
     /** Validity period, version and date of contracts, price lists, rules and laws. */
-    private function validity(string $text, DocumentType $type): array
+    private function findValidity(string $text, DocumentType $type): array
     {
         $result = ['valid_from' => null, 'valid_to' => null, 'version' => null, 'doc_date' => null];
         // Sentences and lines about the period of validity
-        $parts = preg_split('/\n|(?<=[' . Language::sentenceEnds() . '])\s+(?=[^\d(])/u', $text);
+        $parts = preg_split('/\n|(?<=[' . Language::getSentenceEnds() . '])\s+(?=[^\d(])/u', $text);
         foreach ($parts as $part) {
-            $dates = Text::dates($part);
+            $dates = Text::findDates($part);
             $labelled =
                 $type === DocumentType::PriceList
-                && $this->labels->label(trim(explode('|', $part)[0], " :\t"), false, [FormLabel::ValidFrom]);
+                && $this->labels->findLabel(trim(explode('|', $part)[0], " :\t"), false, [FormLabel::ValidFrom]);
             if ($dates && ($labelled || preg_match(config('forms.validity'), $part))) {
                 $result['valid_from'] = $dates[0];
                 $result['valid_to'] = isset($dates[1]) && $dates[1] > $dates[0] ? $dates[1] : null;
                 break;
             }
         }
-        if (preg_match(config('forms.version'), Text::asciiDigits($text), $m)) {
+        if (preg_match(config('forms.version'), Text::convertDigits($text), $m)) {
             $result['version'] = rtrim($m[1], '.');
         }
         // The date of signature stands at the end.
-        $dates = Text::dates($text);
+        $dates = Text::findDates($text);
         $result['doc_date'] = $type === DocumentType::Contract && $dates ? end($dates) : $result['valid_from'];
         if (
             $type === DocumentType::Contract
@@ -247,8 +247,8 @@ final class FieldReader
     }
 
     /** The employee in an employment contract. The representative of the company signs too, so the beginning counts. */
-    private function contractEmployee(string $text): ?int
+    private function findContractEmployee(string $text): ?int
     {
-        return $this->catalog->employeeIn(mb_substr($text, 0, config('reading.contract_beginning')));
+        return $this->catalog->findEmployeeIn(mb_substr($text, 0, config('reading.contract_beginning')));
     }
 }

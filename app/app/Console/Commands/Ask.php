@@ -26,7 +26,7 @@ class Ask extends Command
 
     public function handle(AskQuestion $ask, Connector $connector): int
     {
-        if ($problem = $connector->problem()) {
+        if ($problem = $connector->findProblem()) {
             $this->error($problem);
 
             return self::FAILURE;
@@ -36,8 +36,8 @@ class Ask extends Command
         }
         $user = User::firstOrCreate(['name' => $this->option('user')], ['password' => Str::password()]);
         foreach (json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR) as $question) {
-            $id = $ask->answer($user, null, $question['text'], Filters::make([]), [], fn() => null);
-            $answer = ['id' => $question['id'], 'model' => $connector->model()] + ChatController::message($id);
+            $id = $ask->answerAndSave($user, null, $question['text'], Filters::make([]), [], fn() => null);
+            $answer = ['id' => $question['id'], 'model' => $connector->getModel()] + ChatController::getMessage($id);
             $this->output->writeln(json_encode($answer, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         }
 

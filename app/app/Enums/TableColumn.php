@@ -18,7 +18,7 @@ enum TableColumn: string
     case Delivered = 'delivered';
 
     /** @return list<self> columns with numbers */
-    public static function numbers(): array
+    public static function getNumbers(): array
     {
         return [self::Quantity, self::Price, self::Amount, self::Ordered, self::Delivered];
     }

@@ -27,7 +27,7 @@ enum AnswerStatus: string
     case Saved = 'saved';
 
     /** Heading above an answer without sources. */
-    public function title(): ?string
+    public function getTitle(): ?string
     {
         return match ($this) {
             self::Failed, self::Budget, self::Off => 'No answer',
@@ -37,7 +37,7 @@ enum AnswerStatus: string
     }
 
     /** Remark above the answer. */
-    public function note(): ?string
+    public function getNote(): ?string
     {
         return match ($this) {
             self::Incomplete => 'This answer is incomplete.',

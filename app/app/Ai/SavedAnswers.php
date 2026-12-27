@@ -16,19 +16,19 @@ use Illuminate\Support\Facades\DB;
 final class SavedAnswers
 {
     /** @return list<array{position: int, lang: string, question: string}> */
-    public function questions(): array
+    public function getQuestions(): array
     {
         return array_map(
             fn($i, $e) => ['position' => $i + 1, 'lang' => $e['lang'], 'question' => $e['question']],
-            array_keys($this->all()),
-            $this->all(),
+            array_keys($this->getAll()),
+            $this->getAll(),
         );
     }
 
     /** Opens the saved answer as a conversation of the user and returns its number. */
-    public function open(int $user, int $position): ?int
+    public function saveAsConversation(int $user, int $position): ?int
     {
-        $entry = $this->all()[$position - 1] ?? null;
+        $entry = $this->getAll()[$position - 1] ?? null;
         if (!$entry) {
             return null;
         }
@@ -126,7 +126,7 @@ final class SavedAnswers
         return [$text, $citations, $wrong];
     }
 
-    private function all(): array
+    private function getAll(): array
     {
         return require resource_path('data/examples.php');
     }

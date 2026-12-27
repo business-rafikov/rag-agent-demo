@@ -1,10 +1,10 @@
 <script setup>
 import { computed, onActivated, ref } from 'vue'
-import { api } from '../api'
+import { sendRequest } from '../api'
 import { wait } from '../config'
 import { ExportStatus, FindingStatus } from '../enums'
 import { labels } from '../labels'
-import { money, time } from '../text'
+import { formatMoney, formatTime } from '../text'
 
 const emit = defineEmits(['open'])
 const findings = ref(null)
@@ -16,7 +16,7 @@ const visible = computed(() => (findings.value ?? []).filter((f) => shown.value 
 
 async function load() {
   try {
-    findings.value = await api('findings')
+    findings.value = await sendRequest('findings')
   } catch (e) {
     error.value = e.message
   }
@@ -26,7 +26,7 @@ onActivated(load)
 async function save(finding, change) {
   error.value = ''
   try {
-    await api(`findings/${finding.id}`, 'PATCH', change)
+    await sendRequest(`findings/${finding.id}`, 'PATCH', change)
     Object.assign(finding, change)
   } catch (e) {
     error.value = e.message
@@ -37,9 +37,9 @@ async function exportAll() {
   error.value = ''
   exporting.value = 'Preparing the file…'
   try {
-    const { id } = await api('exports', 'POST')
+    const { id } = await sendRequest('exports', 'POST')
     for (let i = 0; i < wait.exportLooks; i++) {
-      const { status } = await api(`exports/${id}`)
+      const { status } = await sendRequest(`exports/${id}`)
       if (status === ExportStatus.Ready) {
         exporting.value = ''
         location.href = `/api/exports/${id}/file`
@@ -76,14 +76,14 @@ async function exportAll() {
       <header>
         <span class="tag warn">Possible violation</span>
         <span class="tag" :class="f.status">{{ labels.finding_statuses[f.status] }}</span>
-        <span class="soft small">{{ time(f.created_at) }}</span>
+        <span class="soft small">{{ formatTime(f.created_at) }}</span>
       </header>
       <h2 dir="auto">{{ f.title }}</h2>
       <p dir="auto">{{ f.explanation }}</p>
       <p v-if="f.law || f.amount" class="soft">
         {{ f.law }}
         <template v-if="f.law && f.amount">·</template>
-        <template v-if="f.amount">{{ money(f.amount) }} {{ labels.currency }}</template>
+        <template v-if="f.amount">{{ formatMoney(f.amount) }} {{ labels.currency }}</template>
       </p>
       <ul class="evidence">
         <li v-for="e in f.evidence" :key="e.id">

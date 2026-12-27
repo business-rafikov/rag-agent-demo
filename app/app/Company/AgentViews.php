@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 final class AgentViews
 {
     /** @return list<string> */
-    public static function names(): array
+    public static function getNames(): array
     {
         return [...config('agent.company_tables'), ...array_keys(config('agent.document_views'))];
     }
@@ -18,7 +18,7 @@ final class AgentViews
     /** Whether a record of this view can be a source. It needs a number of its own. */
     public static function isCitable(string $name): bool
     {
-        return in_array($name, self::names(), true)
+        return in_array($name, self::getNames(), true)
             && in_array('id', config('agent.document_views')[$name]['columns'] ?? ['id'], true);
     }
 
@@ -40,7 +40,7 @@ final class AgentViews
     }
 
     /** Tables with their columns and meaning, as shown to the model. The meaning: resources/prompts/tables.php. */
-    public static function description(): string
+    public static function getDescription(): string
     {
         return cache()->remember('agent-views', config('demo.database.agent_views_seconds'), function () {
             $columns = DB::connection('agent')

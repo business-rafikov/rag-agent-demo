@@ -24,7 +24,7 @@ The model writes its answer as text and marks the outcome with `<answered/>`, `<
 | A second AI call may judge the answer of the first (`AnswerCheck`) | Models forget the tag or choose the wrong one. Called only if the tag is missing, or if "not found" comes with sources |
 | An AI call before the real question (`ScopeCheck`) | It blocks questions that do not concern the company: [security.md](security.md#business-questions-only) |
 | The answer is "streamed" only after it is complete (`ChatController`) | Sources are checked first, so the user never sees one that is removed later. The steps of the agent are shown live |
-| A source with the wrong passage number can be accepted (`Citations::passage`) | Models sometimes name a neighbouring passage. A long enough quote decides, but only among passages read in this run |
+| A source with the wrong passage number can be accepted (`Citations::findPassage`) | Models sometimes name a neighbouring passage. A long enough quote decides, but only among passages read in this run |
 | On the last step the tools are sent but forbidden (`StepGuard`) | The model needs the list to understand its earlier steps. Ollama cannot forbid tools, so there the list is left out |
 | The rules are repeated after every question (`reminder.md`) | Models forget them in long runs |
 
@@ -43,7 +43,7 @@ The model writes its answer as text and marks the outcome with `<answered/>`, `<
 | Looks strange | Reason |
 |---|---|
 | A vector database without a vector index | The index missed right documents; comparing all passages takes 17 ms: [001](../decisions/001-database.md) |
-| Vectors are sent with raw SQL (`Search::byMeaning`) | Laravel's method sends them as text, which MariaDB reads again for every passage |
+| Vectors are sent with raw SQL (`Search::findByMeaning`) | Laravel's method sends them as text, which MariaDB reads again for every passage |
 | Three kinds of keyword search, in two table engines | No single one works for all 8 languages: [004](../decisions/004-language-search.md) |
 | The Mroonga table is filled after the transaction, not in it | Mroonga cannot roll back: [language-search.md](../features/language-search.md#asian-spaceless-languages-chinese-khmer-mroonga) |
 | Amharic words are stored as hexadecimal codes, once whole and once without vowels | Words change form, and MariaDB must treat each piece as one word: [language-search.md](../features/language-search.md#amharic-our-preparation) |

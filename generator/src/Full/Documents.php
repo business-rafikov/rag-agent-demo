@@ -31,17 +31,17 @@ final class Documents extends SampleDocuments
     {
         foreach ($this->w->facts['invoices'] as $key => $f) {
             if (isset($this->more['suppliers'][$f['supplier']])) {
-                $this->invoice($key);
+                $this->addInvoice($key);
             }
         }
-        $this->contracts();
-        $this->priceLists();
-        $this->emails();
-        $this->rules();
-        $this->extraKeyEntries();
+        $this->addContracts();
+        $this->addPriceLists();
+        $this->addEmails();
+        $this->addRules();
+        $this->addExtraKeyEntries();
     }
 
-    protected function contracts(): void
+    protected function addContracts(): void
     {
         $formats = ['pdf', 'docx'];
         $n = 0;
@@ -50,23 +50,23 @@ final class Documents extends SampleDocuments
                 continue;
             }
             $prices = $this->purchasing->prices[$key];
-            $this->supplyContract(
+            $this->addSupplyContract(
                 "contract_$key",
                 $key,
                 "general_{$s['lang']}",
                 $formats[$n++ % 2],
-                World::weekday('2023-12-01', $this->random->int(0, 25)),
+                World::getWeekday('2023-12-01', $this->random->getInt(0, 25)),
                 array_map(fn($steps) => $steps[0]['price'], $prices),
             );
             $from = Purchasing::AMENDMENTS[$key] ?? null;
             if ($from !== null) {
                 $product = $s['products'][0];
-                $this->supplyContract(
+                $this->addSupplyContract(
                     "contract_{$key}_amendment",
                     $key,
                     $s['lang'] === 'fr' ? 'amendment_general_fr' : "amendment_{$s['lang']}",
                     $formats[$n % 2],
-                    World::weekday($from, -$this->random->int(8, 14)),
+                    World::getWeekday($from, -$this->random->getInt(8, 14)),
                     [$product => end($prices[$product])['price']],
                     $from,
                 );
@@ -74,30 +74,30 @@ final class Documents extends SampleDocuments
         }
         foreach ($this->more['workers'] as $key => $p) {
             if (isset($this->w->tables['employment_contracts'][$key]) && !in_array($key, ['en5', 'ru8'], true)) {
-                $this->employmentContract($key, "employment_{$p['lang']}", $formats[$n++ % 2]);
+                $this->addEmploymentContract($key, "employment_{$p['lang']}", $formats[$n++ % 2]);
             }
         }
         foreach ($this->more['tenants'] as $key => $p) {
-            $this->lease($key, "lease_{$p['lang']}", $formats[$n++ % 2]);
+            $this->addLease($key, "lease_{$p['lang']}", $formats[$n++ % 2]);
         }
         foreach ($this->more['buyers'] as $key => $p) {
-            $this->sale($key, "sale_{$p['lang']}", $formats[$n++ % 2]);
+            $this->addSale($key, "sale_{$p['lang']}", $formats[$n++ % 2]);
         }
     }
 
-    protected function priceLists(): void
+    protected function addPriceLists(): void
     {
         $n = 0;
         foreach ($this->purchasing->listSuppliers() as $key) {
-            $others = $this->others($key);
+            $others = $this->getOthers($key);
             $format = self::PRICE_LIST_FORMATS[$n++ % count(self::PRICE_LIST_FORMATS)];
-            $this->priceList($key, 0, '2024-01-01', $format, $others);
-            $this->priceList($key, 1, Purchasing::NEW_LIST, $format, $others);
+            $this->addPriceList($key, 0, '2024-01-01', $format, $others);
+            $this->addPriceList($key, 1, Purchasing::NEW_LIST, $format, $others);
         }
     }
 
     /** @return list<array{string, string, string, float}> goods that the supplier offers but the company did not order */
-    private function others(string $supplier): array
+    private function getOthers(string $supplier): array
     {
         $s = $this->more['suppliers'][$supplier];
         $names = array_filter(
@@ -105,43 +105,43 @@ final class Documents extends SampleDocuments
             fn($p) => isset($p[$s['lang']]),
         );
         $others = [];
-        for ($i = $this->random->int(1, 3); $i > 0 && $names; $i--) {
+        for ($i = $this->random->getInt(1, 3); $i > 0 && $names; $i--) {
             $key = $this->random->pick(array_keys($names));
             $p = $names[$key];
             unset($names[$key]);
-            $others[] = [$p[$s['lang']], $p['alt'], $p['unit'], $this->random->money(...$p['price'])];
+            $others[] = [$p[$s['lang']], $p['alt'], $p['unit'], $this->random->getMoney(...$p['price'])];
         }
 
         return $others;
     }
 
-    protected function emails(): void
+    protected function addEmails(): void
     {
         foreach ($this->texts['emails'] as $key => $mail) {
-            $this->email($key, $mail, ...$this->w->facts['mails'][$key]);
+            $this->addEmail($key, $mail, ...$this->w->facts['mails'][$key]);
         }
-        $free = $this->purchasing->clean();
+        $free = $this->purchasing->findClean();
         for ($n = count($this->texts['emails']); $n < self::EMAILS; $n++) {
-            $i = $this->random->int(0, count($free) - 1);
-            $this->routine($free[$i]);
+            $i = $this->random->getInt(0, count($free) - 1);
+            $this->addRoutineEmail($free[$i]);
             array_splice($free, $i, 1);
         }
     }
 
     /** An everyday e-mail about an invoice without problems. */
-    private function routine(string $key): void
+    private function addRoutineEmail(string $key): void
     {
         $f = $this->w->facts['invoices'][$key];
-        $s = $this->supplier($f['supplier']);
+        $s = $this->getSupplier($f['supplier']);
         $note = $f['notes'][0] ?? null;
         $paid = $this->w->tables['payments']["inv-$key"]['payment_date'];
         $kind = $this->random->pick(['invoice', 'order', 'paid', $note === null ? 'visit' : 'announce']);
         $date = match ($kind) {
             'invoice' => $f['date'],
-            'order' => World::weekday($f['order_date'], 1),
-            'paid' => World::weekday($paid, 1),
-            'visit' => World::weekday($f['order_date'], 3),
-            'announce' => World::weekday($f['order_date'], 2),
+            'order' => World::getWeekday($f['order_date'], 1),
+            'paid' => World::getWeekday($paid, 1),
+            'visit' => World::getWeekday($f['order_date'], 3),
+            'announce' => World::getWeekday($f['order_date'], 2),
         };
         $line = $f['lines'][0];
         [$subject, $body] = $this->texts['routine'][$s['lang']][$kind];
@@ -153,10 +153,10 @@ final class Documents extends SampleDocuments
             'subject' => $subject,
             'body' => $body,
         ];
-        if ($this->random->chance(self::FORWARDED_PERCENT)) {
+        if ($this->random->isDrawn(self::FORWARDED_PERCENT)) {
             $mail = $this->forward($mail);
         }
-        $this->email("routine_$key", $mail, $date, [
+        $this->addEmail("routine_$key", $mail, $date, [
             'order' => ['text', $this->w->tables['orders'][$f['order']]['order_number']],
             'order_date' => ['date', $f['order_date']],
             'number' => ['text', $f['number']],
@@ -202,7 +202,7 @@ final class Documents extends SampleDocuments
         ] + $mail;
     }
 
-    protected function extraKeyEntries(): void
+    protected function addExtraKeyEntries(): void
     {
         $lists = $this->purchasing->listSuppliers();
         $this->w->plant('mess', [

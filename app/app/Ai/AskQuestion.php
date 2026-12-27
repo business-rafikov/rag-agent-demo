@@ -66,7 +66,7 @@ final class AskQuestion
             );
         }
         $this->limits->count($user->id, $ip);
-        if ($problem = $this->connector->problem()) {
+        if ($problem = $this->connector->findProblem()) {
             throw new RunStopped(AnswerStatus::Off, $problem);
         }
         $this->budget->closeStale();
@@ -81,7 +81,7 @@ final class AskQuestion
      * The fixed question behind the button "Record as finding". It belongs to the last answer of a conversation.
      * The user cannot add words to it, and a question that the user writes never permits the agent to record anything.
      */
-    public function recordQuestion(User $user, int $conversationId): string
+    public function getQuestionForRecording(User $user, int $conversationId): string
     {
         $last = DB::table('messages as m')
             ->join('conversations as c', 'c.id', '=', 'm.conversation_id')
@@ -96,17 +96,17 @@ final class AskQuestion
             throw new RunStopped(AnswerStatus::Limit, 'There is no answer that can be recorded as a finding.');
         }
 
-        return Language::message($last->lang, 'record');
+        return Language::getMessage($last->lang, 'record');
     }
 
     /**
      * Runs the agent and stores the answer.
      *
      * @param  Closure(StreamEvent, array): void  $emit
-     * @param  bool  $mayRecord  the question comes from recordQuestion()
+     * @param  bool  $mayRecord  the question comes from getQuestionForRecording()
      * @return int number of the answer
      */
-    public function answer(
+    public function answerAndSave(
         User $user,
         ?object $conversation,
         string $question,
@@ -116,7 +116,7 @@ final class AskQuestion
         bool $mayRecord = false,
     ): int {
         $start = microtime(true);
-        $language = Language::ofQuestion($question);
+        $language = Language::detectOfQuestion($question);
         $conversationId =
             $conversation->id ??
             DB::table('conversations')->insertGetId([
@@ -125,7 +125,7 @@ final class AskQuestion
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
-        $history = $this->history($conversationId);
+        $history = $this->getHistory($conversationId);
         DB::table('messages')->insert([
             'conversation_id' => $conversationId,
             'role' => MessageRole::User,
@@ -142,8 +142,8 @@ final class AskQuestion
             'user_id' => $user->id,
             'conversation_id' => $conversationId,
             'question' => $question,
-            'provider' => $this->connector->provider(),
-            'model' => $this->connector->model(),
+            'provider' => $this->connector->getProvider(),
+            'model' => $this->connector->getModel(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -157,7 +157,7 @@ final class AskQuestion
         $error = null;
         $citations = new Citations($run);
         try {
-            [$text, $status] = $this->run($run, $history, $citations);
+            [$text, $status] = $this->getAnswer($run, $history, $citations);
         } catch (RunStopped $e) {
             [$text, $status, $error] = [$e->getMessage(), $e->status, $e->getMessage()];
         } catch (Throwable $e) {
@@ -171,15 +171,15 @@ final class AskQuestion
             ];
         }
 
-        return $this->store($run, $conversationId, $text, $status, $error, $citations, $start);
+        return $this->saveAnswer($run, $conversationId, $text, $status, $error, $citations, $start);
     }
 
     /** @return array{string, AnswerStatus} text and status */
-    private function run(Run $run, array $history, Citations $citations): array
+    private function getAnswer(Run $run, array $history, Citations $citations): array
     {
         $guard = new StepGuard($run, $this->connector, $this->budget, $this->simulator);
         $businessOnly = config('agent.business_only') && config('agent.tools');
-        $unrelated = [Language::message($run->language, 'unrelated'), AnswerStatus::Refused];
+        $unrelated = [Language::getMessage($run->language, 'unrelated'), AnswerStatus::Refused];
         if (
             $businessOnly
             && new ScopeCheck($run, $guard, $this->connector)->decide($history) === QuestionScope::Unrelated
@@ -188,9 +188,9 @@ final class AskQuestion
         }
         $agent = new Auditor($run, $history, $guard, $this->connector);
         $response = $agent->prompt(
-            $agent->question(),
+            $agent->getQuestion(),
             provider: $this->connector->register(),
-            model: $this->connector->model(),
+            model: $this->connector->getModel(),
         );
         $reason = $response->steps->last()?->finishReason;
         if ($reason === FinishReason::ContentFilter) {
@@ -203,7 +203,7 @@ final class AskQuestion
         $raw = preg_replace('#<think(?:ing)?>.*?</think(?:ing)?>#su', '', $response->text);
         $refused = (bool) preg_match('#<refused\s*/?>#u', $raw);
         $text = AnswerFormat::fix(
-            $citations->check(AnswerCheck::withoutTags(preg_replace('#</?refused\s*/?>#u', '', $raw))),
+            $citations->replaceTags(AnswerCheck::removeTags(preg_replace('#</?refused\s*/?>#u', '', $raw))),
         );
         $notFound =
             !$refused
@@ -216,10 +216,10 @@ final class AskQuestion
             );
         }
         if ($notFound) {
-            return [trim(Language::message($run->language, 'not_found') . "\n\n" . $text), AnswerStatus::NotFound];
+            return [trim(Language::getMessage($run->language, 'not_found') . "\n\n" . $text), AnswerStatus::NotFound];
         }
         if ($refused && $text === '') {
-            $text = Language::message($run->language, 'refused');
+            $text = Language::getMessage($run->language, 'refused');
         }
         if ($businessOnly && !$refused && !$run->searched) {
             // Nothing was read from the company's data, so the answer cannot be about it. The model may have been talked into it.
@@ -240,7 +240,7 @@ final class AskQuestion
         ];
     }
 
-    private function store(
+    private function saveAnswer(
         Run $run,
         int $conversationId,
         string $text,
@@ -289,7 +289,7 @@ final class AskQuestion
     }
 
     /** Earlier questions and answers. Sources are named, but must be opened again before they can be cited. */
-    private function history(int $conversationId): array
+    private function getHistory(int $conversationId): array
     {
         $messages = [];
         foreach (DB::table('messages')->where('conversation_id', $conversationId)->orderBy('id')->get() as $message) {

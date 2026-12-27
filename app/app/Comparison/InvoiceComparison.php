@@ -43,7 +43,7 @@ final class InvoiceComparison
     public function __construct(private readonly object $invoice, private readonly ComparedDocuments $documents)
     {
         $this->rounding = config('demo.tools.rounding');
-        $this->suppliers = $this->sameSuppliers($invoice->supplier_id);
+        $this->suppliers = $this->findSameSuppliers($invoice->supplier_id);
         $this->order = $invoice->order_number
             ? DB::table('company.orders')->where('order_number', $invoice->order_number)->first()
             : null;
@@ -51,8 +51,8 @@ final class InvoiceComparison
             ? DB::table('company.order_lines')->where('order_id', $this->order->id)->get()
             : collect();
         $this->date = $this->order->order_date ?? $invoice->doc_date;
-        $this->notes = $documents->deliveryNotes($invoice);
-        $this->sources = $documents->priceSources($this->suppliers);
+        $this->notes = $documents->findDeliveryNotes($invoice);
+        $this->sources = $documents->findPriceSources($this->suppliers);
     }
 
     /** @return array{result: array<string, mixed>, documents: Collection<int, stdClass>, tables: list<string>} */
@@ -62,9 +62,9 @@ final class InvoiceComparison
             $this->tables += ['orders' => true, 'order_lines' => true];
         }
         $this->checkDeliveryNote();
-        $products = $this->invoice->lines->map($this->product(...))->values()->all();
+        $products = $this->invoice->lines->map($this->compareProduct(...))->values()->all();
         $this->checkSums();
-        $others = $this->documents->invoicesForTheSame($this->invoice, $this->suppliers);
+        $others = $this->documents->findInvoicesForTheSame($this->invoice, $this->suppliers);
         foreach ($others as $other) {
             $this->differences[] = "Invoice {$other->doc_number} ({$other->path}) names the same delivery or period; its total is {$other->total}, this one's {$this->invoice->total}.";
         }
@@ -84,7 +84,7 @@ final class InvoiceComparison
                     : null,
                 'products' => $products,
                 'invoice_record_id' => $record?->id,
-                'payments' => $record ? $this->payments($record->id) : [],
+                'payments' => $record ? $this->getPayments($record->id) : [],
                 'differences' => $this->differences,
                 'explanation' =>
                     'Differences were calculated from the values read during import. A difference is not yet a violation. For citations, use the passages below.',
@@ -103,7 +103,7 @@ final class InvoiceComparison
     }
 
     /** @return array<string, mixed> one line of the invoice with the ordered, delivered and agreed values */
-    private function product(object $line): array
+    private function compareProduct(object $line): array
     {
         $row = [
             'description' => $line->description,
@@ -123,7 +123,7 @@ final class InvoiceComparison
             $row['delivered_quantity'] = $delivered->sum('quantity');
             $this->checkQuantity($line, $row['delivered_quantity']);
         }
-        $row['agreed_prices'] = $this->agreedPrices($same);
+        $row['agreed_prices'] = $this->getAgreedPrices($same);
         // The latest valid source counts, so an amendment replaces the first contract.
         $agreed = array_find($row['agreed_prices'], fn($price) => $price['valid']);
         if (!$agreed) {
@@ -152,17 +152,17 @@ final class InvoiceComparison
     }
 
     /** @return list<array<string, mixed>> prices for one product in contracts and price lists, latest first */
-    private function agreedPrices(callable $same): array
+    private function getAgreedPrices(callable $same): array
     {
         return $this->sources
-            ->flatMap(fn($source) => $source->lines->filter($same)->map(fn($line) => $this->agreedPrice($source, $line)))
+            ->flatMap(fn($source) => $source->lines->filter($same)->map(fn($line) => $this->getAgreedPrice($source, $line)))
             ->sortByDesc('valid_from')
             ->values()
             ->all();
     }
 
     /** @return array<string, mixed> */
-    private function agreedPrice(object $source, object $line): array
+    private function getAgreedPrice(object $source, object $line): array
     {
         $isValid = !$source->is_draft && $this->isInForce($source);
 
@@ -229,7 +229,7 @@ final class InvoiceComparison
     }
 
     /** @return list<object> */
-    private function payments(int $invoice): array
+    private function getPayments(int $invoice): array
     {
         return DB::table('company.payments')
             ->where('invoice_id', $invoice)
@@ -242,7 +242,7 @@ final class InvoiceComparison
      *
      * @return list<int>
      */
-    private function sameSuppliers(?int $id): array
+    private function findSameSuppliers(?int $id): array
     {
         $tax = DB::table('company.suppliers')->where('id', $id)->value('tax_number');
 

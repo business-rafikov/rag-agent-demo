@@ -36,12 +36,12 @@ $checkLine = function (string $group, string $path, array $want, array $got) use
 };
 
 $suppliers = [];
-foreach (rows('SELECT id, name, native_name, tax_number FROM company.suppliers') as $row) {
+foreach (fetch_rows('SELECT id, name, native_name, tax_number FROM company.suppliers') as $row) {
     $suppliers[$row['id']] = $row;
 }
-foreach (expected() as $file) {
+foreach (get_expected() as $file) {
     $path = $file['path'];
-    $document = rows('SELECT * FROM documents WHERE path = ?', [$path])[0] ?? null;
+    $document = fetch_rows('SELECT * FROM documents WHERE path = ?', [$path])[0] ?? null;
     $group = $file['type'] . ($file['scan'] ? ' (scan)' : '');
     $check($group, 'read', $path, 'ready', $document['status'] ?? null);
     if (!$document) {
@@ -70,7 +70,7 @@ foreach (expected() as $file) {
             $found && in_array($want['supplier'], $found, true) ? $want['supplier'] : $found['name'] ?? null,
         );
     }
-    $totals = rows('SELECT * FROM doc_totals WHERE document_id = ?', [$document['id']])[0] ?? [];
+    $totals = fetch_rows('SELECT * FROM doc_totals WHERE document_id = ?', [$document['id']])[0] ?? [];
     $marked = (bool) ($totals['uncertain'] ?? false);
     array_key_exists('number', $want)
         && $check($group, 'number', $path, $want['number'], $document['doc_number'], $marked);
@@ -85,7 +85,7 @@ foreach (expected() as $file) {
     ) {
         array_key_exists($key, $want) && $check($group, $key, $path, $want[$key], $totals[$column] ?? null, $marked);
     }
-    $lines = rows('SELECT * FROM doc_lines WHERE document_id = ? ORDER BY position', [$document['id']]);
+    $lines = fetch_rows('SELECT * FROM doc_lines WHERE document_id = ? ORDER BY position', [$document['id']]);
     if (isset($want['lines'])) {
         $check($group, 'line count', $path, count($want['lines']), count($lines));
         foreach ($want['lines'] as $i => $line) {
@@ -116,7 +116,7 @@ foreach ($score as $group => $fields) {
         implode(', ', array_keys(array_filter($fields, fn($f) => $f[0] < $f[1]))),
     ];
 }
-table(['Documents', 'Values read correctly', '%', 'Fields with errors'], $out);
+print_table(['Documents', 'Values read correctly', '%', 'Fields with errors'], $out);
 echo "\n", implode("\n", $errors), "\n";
-$linked = rows('SELECT COUNT(*) n, SUM(product_id IS NOT NULL) p, SUM(uncertain) u FROM doc_lines')[0];
+$linked = fetch_rows('SELECT COUNT(*) n, SUM(product_id IS NOT NULL) p, SUM(uncertain) u FROM doc_lines')[0];
 echo "\nProduct lines: {$linked['n']}, connected with the product list: {$linked['p']}, uncertain: {$linked['u']}\n";

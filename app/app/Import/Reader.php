@@ -20,7 +20,7 @@ final class Reader
         if (filesize($file) > config('demo.import.max_file_bytes')) {
             throw new RuntimeException('The file is too large');
         }
-        $reader = match (DocumentFormat::ofFile($file)) {
+        $reader = match (DocumentFormat::findByFile($file)) {
             DocumentFormat::Pdf => new PdfReader(),
             DocumentFormat::Word => new WordReader(),
             DocumentFormat::Excel, DocumentFormat::Csv => new SheetReader(),

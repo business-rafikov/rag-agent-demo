@@ -30,7 +30,7 @@ class ConfigurationTest extends TestCase
                 $language['script'] ? preg_match("/\\p{{$language['script']}}/u", 'a') : isset($language['words']),
             );
             // The answer must stay in the language of the conversation.
-            $this->assertSame($code, Language::ofQuestion($language['messages']['record']));
+            $this->assertSame($code, Language::detectOfQuestion($language['messages']['record']));
             $this->assertNotEmpty($language['messages']['not_found']);
             $this->assertNotEmpty($language['messages']['refused']);
             $this->assertNotEmpty($language['messages']['unrelated']);
@@ -43,7 +43,7 @@ class ConfigurationTest extends TestCase
                 $this->assertGreaterThan(0, $language['piece_length']);
             }
         }
-        $columns = app(KeywordSearches::class)->columns('ደረሰኝ');
+        $columns = app(KeywordSearches::class)->getColumns('ደረሰኝ');
         $this->assertNotEmpty($columns);
         $this->assertTrue(Schema::hasColumns('docs.search_text', array_keys($columns)));
     }
@@ -62,18 +62,18 @@ class ConfigurationTest extends TestCase
                 'messages' => ['not_found' => '-', 'refused' => '-', 'unrelated' => '-'],
             ],
         ]);
-        $this->assertSame('th', Language::ofQuestion('ราคาเท่าไหร่'));
+        $this->assertSame('th', Language::detectOfQuestion('ราคาเท่าไหร่'));
         $this->assertSame(['th'], Language::detect('ใบแจ้งหนี้สำหรับปูนซีเมนต์'));
         $search = new SpacelessPieces(['th' => config('languages.th')]);
-        $this->assertNotEmpty($search->pieces('ราคาเท่าไหร่'));
-        $this->assertSame('Thai', $this->actingAs($this->user())->getJson('/api/state')->json('labels.languages.th'));
+        $this->assertNotEmpty($search->getPieces('ราคาเท่าไหร่'));
+        $this->assertSame('Thai', $this->actingAs($this->createUser())->getJson('/api/state')->json('labels.languages.th'));
     }
 
     public function test_the_model_sees_every_table_with_its_meaning(): void
     {
-        $description = AgentViews::description();
-        $this->assertCount(count(AgentViews::names()), explode("\n", $description));
-        foreach (AgentViews::names() as $table) {
+        $description = AgentViews::getDescription();
+        $this->assertCount(count(AgentViews::getNames()), explode("\n", $description));
+        foreach (AgentViews::getNames() as $table) {
             $this->assertMatchesRegularExpression("/^$table\([a-z].*\): \w/m", $description);
         }
     }
@@ -87,7 +87,7 @@ class ConfigurationTest extends TestCase
             'demo.ai.model' => 'm',
             'demo.ai.base_url' => '',
         ]);
-        $this->assertSame('AI_PROVIDER has an unknown value.', $connector->problem());
+        $this->assertSame('AI_PROVIDER has an unknown value.', $connector->findProblem());
         config([
             'providers.example' =>
                 [
@@ -97,9 +97,9 @@ class ConfigurationTest extends TestCase
                     'always_paid' => true,
                 ] + config('providers.anthropic'),
         ]);
-        $this->assertSame('No key for the AI system is set.', $connector->problem());
+        $this->assertSame('No key for the AI system is set.', $connector->findProblem());
         config(['demo.ai.key' => 'k']);
-        $this->assertNull($connector->problem());
+        $this->assertNull($connector->findProblem());
         $connector->register();
         $this->assertSame(
             ['driver' => 'mistral', 'key' => 'k', 'url' => 'https://ai.example'],
@@ -127,7 +127,7 @@ class ConfigurationTest extends TestCase
 
     public function test_the_words_on_forms_fit_the_enums(): void
     {
-        $this->assertSame(FormLabel::values(), array_keys(config('forms.labels')));
-        $this->assertSame(TableColumn::values(), array_keys(config('forms.columns')));
+        $this->assertSame(FormLabel::getValues(), array_keys(config('forms.labels')));
+        $this->assertSame(TableColumn::getValues(), array_keys(config('forms.columns')));
     }
 }

@@ -28,19 +28,19 @@ final class ProductTable
     public function read(Content $content): array
     {
         foreach ($content->pages as $n => $page) {
-            $this->page($page['rows'], $n + 1);
+            $this->readPage($page['rows'], $n + 1);
         }
 
         return array_map($this->finish(...), $this->lines);
     }
 
-    private function page(array $rows, int $page): void
+    private function readPage(array $rows, int $page): void
     {
         $this->columns = null;
         $this->texts = [];
         $first = count($this->lines);
         foreach ($rows as $row) {
-            if (!$this->row($row, $page)) {
+            if (!$this->readRow($row, $page)) {
                 break;
             }
         }
@@ -50,55 +50,55 @@ final class ProductTable
     }
 
     /** @return bool false if the table has ended */
-    private function row(array $row, int $page): bool
+    private function readRow(array $row, int $page): bool
     {
-        if ($columns = $this->headings($row)) {
+        if ($columns = $this->findHeadings($row)) {
             $this->columns = $columns;
             $this->texts = [];
 
             return true;
         }
         if (!$this->columns) {
-            $this->type === DocumentType::Contract && $this->priceWithoutTable($row, $page);
+            $this->type === DocumentType::Contract && $this->readPriceWithoutTable($row, $page);
 
             return true;
         }
         // The totals below the table end it.
-        if (count($row) >= 2 && $this->labels->label($row[0]['text'], $this->scan, FormLabel::totals())) {
+        if (count($row) >= 2 && $this->labels->findLabel($row[0]['text'], $this->scan, FormLabel::getTotals())) {
             return false;
         }
-        $values = $this->values($row);
+        $values = $this->getValues($row);
         $middle = ($row[0]['top'] + $row[0]['bottom']) / 2;
         $numbers = [];
-        foreach (TableColumn::numbers() as $column) {
-            $numbers[$column->value] = Text::number($values[$column->value] ?? null);
+        foreach (TableColumn::getNumbers() as $column) {
+            $numbers[$column->value] = Text::parseNumber($values[$column->value] ?? null);
         }
         $numbers = array_filter($numbers, fn($v) => $v !== null);
         if (!$numbers) {
-            return $this->rowWithoutNumbers($row, $values, $middle);
+            return $this->readRowWithoutNumbers($row, $values, $middle);
         }
         if (isset($values['description']) || count($numbers) >= 2) {
-            $this->lines[] = $this->product($values, $numbers, $page) + ['middle' => $middle];
+            $this->lines[] = $this->createProduct($values, $numbers, $page) + ['middle' => $middle];
         }
 
         return true;
     }
 
     /** Some contracts list "product | price / unit" without column headings. */
-    private function priceWithoutTable(array $row, int $page): void
+    private function readPriceWithoutTable(array $row, int $page): void
     {
         if (count($row) !== 2 || !preg_match(config('forms.price_per_unit'), $row[1]['text'], $m)) {
             return;
         }
-        $price = Text::number($m[1]);
+        $price = Text::parseNumber($m[1]);
         if ($price !== null) {
             $values = ['description' => $row[0]['text'], 'unit' => trim($m[2])];
-            $this->lines[] = $this->product($values, ['price' => $price], $page) + ['middle' => $row[0]['top']];
+            $this->lines[] = $this->createProduct($values, ['price' => $price], $page) + ['middle' => $row[0]['top']];
         }
     }
 
     /** @return bool false if the table has ended */
-    private function rowWithoutNumbers(array $row, array $values, float $middle): bool
+    private function readRowWithoutNumbers(array $row, array $values, float $middle): bool
     {
         if (count($row) === 1 && isset($values['description'])) {
             $this->texts[] = [$middle, $values['description']];
@@ -110,9 +110,9 @@ final class ProductTable
     }
 
     /** @return list<array{TableColumn, float, float}>|null the columns if this row contains headings */
-    private function headings(array $row): ?array
+    private function findHeadings(array $row): ?array
     {
-        $found = array_merge(...array_map($this->headingsIn(...), $row));
+        $found = array_merge(...array_map($this->findHeadingsIn(...), $row));
         $names = array_unique(array_map(fn($f) => $f[0]->value, $found));
         $hasPrices = !array_diff([TableColumn::Price->value, TableColumn::Description->value], $names);
 
@@ -120,9 +120,9 @@ final class ProductTable
     }
 
     /** @return list<array{TableColumn, float, float}> */
-    private function headingsIn(array $cell): array
+    private function findHeadingsIn(array $cell): array
     {
-        if ($name = $this->labels->column($cell['text'], $this->scan)) {
+        if ($name = $this->labels->findColumn($cell['text'], $this->scan)) {
             return [[$name, $cell['left'], $cell['right']]];
         }
         // Two narrow headings can be read as one cell in a scan.
@@ -133,7 +133,7 @@ final class ProductTable
         $found = [];
         $half = ($cell['right'] - $cell['left']) / 2;
         foreach ($words as $i => $word) {
-            $name = $this->labels->column($word, true);
+            $name = $this->labels->findColumn($word, true);
             $name && ($found[] = [$name, $cell['left'] + $i * $half, $cell['left'] + ($i + 1) * $half]);
         }
 
@@ -141,11 +141,11 @@ final class ProductTable
     }
 
     /** @return array<string, string> column => text */
-    private function values(array $row): array
+    private function getValues(array $row): array
     {
         $values = [];
         foreach ($row as $cell) {
-            $column = $this->column($cell);
+            $column = $this->getColumn($cell);
             $between = $column === TableColumn::Description ? ' / ' : ' ';
             $values[$column->value] = isset($values[$column->value])
                 ? $values[$column->value] . $between . $cell['text']
@@ -155,7 +155,7 @@ final class ProductTable
         return $values;
     }
 
-    private function column(array $cell): TableColumn
+    private function getColumn(array $cell): TableColumn
     {
         $best = [INF, TableColumn::Description];
         foreach ($this->columns as [$name, $left, $right]) {
@@ -170,7 +170,7 @@ final class ProductTable
         return $best[1];
     }
 
-    private function product(array $values, array $numbers, int $page): array
+    private function createProduct(array $values, array $numbers, int $page): array
     {
         return [
             'page' => $page,

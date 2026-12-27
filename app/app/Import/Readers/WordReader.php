@@ -24,16 +24,16 @@ final class WordReader implements FormatReader
 
     public function read(string $file): Content
     {
-        $this->xpath = new DOMXPath(SafeXml::parse(SafeZip::entry($file, $this->structure['file'])));
+        $this->xpath = new DOMXPath(SafeXml::parse(SafeZip::readEntry($file, $this->structure['file'])));
         $this->xpath->registerNamespace($this->structure['prefix'], $this->structure['namespace']);
         $lines = $rows = [];
         foreach ($this->xpath->query($this->structure['blocks']) as $block) {
             if ($block->localName === $this->structure['paragraph']) {
-                $lines[] = $this->paragraph($block);
+                $lines[] = $this->readParagraph($block);
             }
             $isTable = $block->localName === $this->structure['table'];
             foreach ($isTable ? $this->xpath->query($this->structure['rows'], $block) : [] as $row) {
-                $this->row($this->cells($row), $lines, $rows);
+                $this->addRow($this->readCells($row), $lines, $rows);
             }
         }
         $content = new Content();
@@ -42,7 +42,7 @@ final class WordReader implements FormatReader
         return $content;
     }
 
-    private function paragraph(DOMNode $paragraph): string
+    private function readParagraph(DOMNode $paragraph): string
     {
         $text = '';
         foreach ($this->xpath->query($this->structure['pieces'], $paragraph) as $node) {
@@ -53,13 +53,13 @@ final class WordReader implements FormatReader
     }
 
     /** @return list<string> */
-    private function cells(DOMNode $row): array
+    private function readCells(DOMNode $row): array
     {
         $text = fn($cell) => implode(
             "\n",
             array_filter(
                 array_map(
-                    fn($p) => $this->paragraph($p),
+                    fn($p) => $this->readParagraph($p),
                     iterator_to_array($this->xpath->query($this->structure['cell_paragraphs'], $cell), false),
                 ),
                 fn($t) => $t !== '',
@@ -69,7 +69,7 @@ final class WordReader implements FormatReader
         return array_map($text, iterator_to_array($this->xpath->query($this->structure['cells'], $row), false));
     }
 
-    private function row(array $cells, array &$lines, array &$rows): void
+    private function addRow(array $cells, array &$lines, array &$rows): void
     {
         // Two languages side by side: each cell is a text of its own.
         if (max(array_map(mb_strlen(...), $cells) ?: [0]) > config('reading.word_cell')) {

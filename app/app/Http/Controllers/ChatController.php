@@ -45,7 +45,7 @@ class ChatController extends Controller
         return [
             'id' => $conversation->id,
             'title' => $conversation->title,
-            'messages' => $messages->map(fn($m) => self::message($m))->all(),
+            'messages' => $messages->map(fn($m) => self::getMessage($m))->all(),
         ];
     }
 
@@ -76,7 +76,7 @@ class ChatController extends Controller
             'filters.types.*' => Rule::enum(DocumentType::class),
             'filters.date_from' => 'nullable|date_format:Y-m-d',
             'filters.date_to' => 'nullable|date_format:Y-m-d',
-            'filters.language' => ['nullable', Rule::in(Language::codes())],
+            'filters.language' => ['nullable', Rule::in(Language::getCodes())],
             'filters.supplier_id' => 'nullable|integer|min:1',
             'filters.property_id' => 'nullable|integer|min:1',
         ]);
@@ -88,7 +88,7 @@ class ChatController extends Controller
                 $user,
                 (string) $request->ip(),
                 $values['conversation_id'] ?? null,
-                $mayRecord ? $ask->recordQuestion($user, (int) $values['conversation_id']) : $values['question'],
+                $mayRecord ? $ask->getQuestionForRecording($user, (int) $values['conversation_id']) : $values['question'],
             );
         } catch (RunStopped $e) {
             return response()->json(
@@ -102,7 +102,7 @@ class ChatController extends Controller
                 // The end of the connection is checked before every AI call, so a cancelled question is stored correctly.
                 ignore_user_abort(true);
                 set_time_limit(0);
-                $id = $ask->answer(
+                $id = $ask->answerAndSave(
                     $user,
                     $conversation,
                     $question,
@@ -111,7 +111,7 @@ class ChatController extends Controller
                     self::send(...),
                     $mayRecord,
                 );
-                $message = self::message($id);
+                $message = self::getMessage($id);
                 foreach (mb_str_split($message['content'], config('demo.interface.stream_chars')) as $part) {
                     self::send(StreamEvent::Text, ['text' => $part]);
                 }
@@ -126,9 +126,9 @@ class ChatController extends Controller
         );
     }
 
-    public function saved(Request $request, SavedAnswers $saved, int $position): array
+    public function openSaved(Request $request, SavedAnswers $saved, int $position): array
     {
-        return ['conversation_id' => $saved->open($request->user()->id, $position) ?? abort(404)];
+        return ['conversation_id' => $saved->saveAsConversation($request->user()->id, $position) ?? abort(404)];
     }
 
     private static function send(StreamEvent $event, array $data): void
@@ -142,7 +142,7 @@ class ChatController extends Controller
         }
     }
 
-    public static function message(int $id): array
+    public static function getMessage(int $id): array
     {
         $message = DB::table('messages')->where('id', $id)->first();
         $run = DB::table('agent_runs')
@@ -188,7 +188,7 @@ class ChatController extends Controller
                     )
                     ->all()
                 : [],
-            'text_for_ai' => $run ? self::textForAi($run->id) : [],
+            'text_for_ai' => $run ? self::findTextForAi($run->id) : [],
             'rejected' => $run->citations_rejected ?? 0,
             'cost' => $run ? (float) $run->cost : null,
             'milliseconds' => $run->milliseconds ?? null,
@@ -199,7 +199,7 @@ class ChatController extends Controller
         ];
     }
     /** Documents read for the answer that contain text addressed to an AI system. */
-    private static function textForAi(int $run): array
+    private static function findTextForAi(int $run): array
     {
         $read = DB::table('agent_steps')
             ->where('agent_run_id', $run)

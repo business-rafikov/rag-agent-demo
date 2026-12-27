@@ -65,7 +65,7 @@ onBeforeUnmount(() => {
 })
 watch(() => props.highlight, show)
 
-const place = ([left, top, right, bottom], page) => ({
+const getPlace = ([left, top, right, bottom], page) => ({
   left: `${(left / page.width) * 100}%`,
   top: `${(top / page.height) * 100}%`,
   width: `${((right - left) / page.width) * 100}%`,
@@ -85,7 +85,7 @@ const place = ([left, top, right, bottom], page) => ({
     >
       <canvas :aria-label="`Page ${page.number}`" role="img" />
       <template v-if="highlight?.page === page.number">
-        <span v-for="(r, i) in highlight.rectangles" :key="i" class="mark" :style="place(r, page)" />
+        <span v-for="(r, i) in highlight.rectangles" :key="i" class="mark" :style="getPlace(r, page)" />
       </template>
     </div>
   </div>
